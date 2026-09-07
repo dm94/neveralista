@@ -28,6 +28,12 @@ export const KEY_SETTINGS = 'neveralista.settings.v1' as const;
 export const KEY_UI_PREFERENCES = 'neveralista.prefs.v1' as const;
 
 /**
+ * Estado de la fase de notificaciones: dedupe por día natural y registro
+ * de la última sincronización. Un único blob JSON.
+ */
+export const KEY_NOTIFICATIONS = 'neveralista.notifications.v1' as const;
+
+/**
  * Lista canónica de todas las claves v1. Cualquier clave fuera de esta lista,
  * o con otro prefijo de versión, se considera ajena y se ignora al leer.
  */
@@ -36,6 +42,7 @@ export const ALL_V1_KEYS: readonly string[] = [
   KEY_EAN,
   KEY_SETTINGS,
   KEY_UI_PREFERENCES,
+  KEY_NOTIFICATIONS,
 ] as const;
 
 /** True cuando `key` pertenece al namespace v1 de esta app. */

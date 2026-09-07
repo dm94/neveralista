@@ -27,6 +27,11 @@ import {
   settingsRepository,
 } from './AsyncStorageRepository';
 import { preferencesRepository } from './preferencesRepository';
+import {
+  loadNotificationState,
+  saveNotificationState,
+} from './notificationStateRepository';
+import type { NotificationState } from './notificationStateRepository';
 import type {
   EanRepository,
   ProductRepository,
@@ -34,12 +39,42 @@ import type {
 } from './types';
 import type { PreferencesRepository } from './preferencesRepository';
 
+/** Persistencia del estado de la fase de notificaciones (dedupe por día). */
+export interface NotificationStateRepository {
+  load(): Promise<NotificationState>;
+  save(state: NotificationState): Promise<void>;
+}
+
+function createInMemoryNotificationStateRepository(): NotificationStateRepository {
+  let state: NotificationState = {
+    notifiedToday: [],
+    day: '',
+  };
+  return {
+    async load(): Promise<NotificationState> {
+      return state;
+    },
+    async save(next: NotificationState): Promise<void> {
+      state = next;
+    },
+  };
+}
+
+function createAsyncStorageNotificationStateRepository(): NotificationStateRepository {
+  return {
+    load: loadNotificationState,
+    save: saveNotificationState,
+  };
+}
+
 export interface Repositories {
   readonly productRepository: ProductRepository;
   readonly eanRepository: EanRepository;
   readonly settingsRepository: SettingsRepository;
   /** Preferencias de UI (tema). No es parte del dominio NeveraLista. */
   readonly preferencesRepository: PreferencesRepository;
+  /** Estado de notificaciones (dedupe por día natural). */
+  readonly notificationStateRepository: NotificationStateRepository;
 }
 
 /** True cuando el proceso actual es un test de Jest (no E2E, no browser). */
@@ -82,6 +117,7 @@ export function createRepositories(): Repositories {
       eanRepository: createEanRepository(store),
       settingsRepository: createSettingsRepository(store),
       preferencesRepository: createInMemoryPreferencesRepository(),
+      notificationStateRepository: createInMemoryNotificationStateRepository(),
     });
   }
 
@@ -91,6 +127,7 @@ export function createRepositories(): Repositories {
     eanRepository,
     settingsRepository,
     preferencesRepository,
+    notificationStateRepository: createAsyncStorageNotificationStateRepository(),
   });
 }
 
