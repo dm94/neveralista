@@ -1,164 +1,99 @@
-// ─── In-memory repository (for integration tests) ────────────────────────────
-// Full contract implementation backed by plain JavaScript Maps.
-// Satisfies the same three repository interfaces as AsyncStorageRepository,
-// so the integration test suite can run the complete contract without I/O.
+// ─── In-memory repository (para tests e integración) ─────────────────────────
+// Implementación completa de los tres contratos sobre Maps de JS. Satisface
+// las mismas interfaces que AsyncStorageRepository, así la suite de tests
+// puede correr el contrato completo sin I/O.
 //
-// This is the spec for any future backend (SQLite, REST, etc.): drop in a
-// different adapter with the same interface and all integration tests keep
-// passing.
+// Es la especificación de cualquier backend futuro (SQLite, REST, …): basta
+// con soltar otro adaptador con la misma interfaz.
 
+import type { AppSettings, EanRecord, Product } from '../../domain/types';
+import { DEFAULT_APP_SETTINGS } from '../../domain/types';
+import { validateSettings } from '../../domain/validation';
 import type {
-  Exercise,
-  Session,
-  WorkoutTemplate,
-} from '../../domain/types';
-import type {
-  ExerciseRepository,
-  Preferences,
-  PreferencesRepository,
-  SessionRepository,
-  WorkoutTemplateRepository,
+  EanRepository,
+  ProductRepository,
+  SettingsRepository,
 } from './types';
-import { getLocalExerciseCatalog } from '../../domain/catalog';
 
-// ─── State ──────────────────────────────────────────────────────────────────
+// ─── State ───────────────────────────────────────────────────────────────────
 
-interface InMemoryStore {
-  templates: Map<string, WorkoutTemplate>;
-  sessions: Map<string, Session>;
-  activeSession: Session | null;
-  exercises: Map<string, Exercise>;
-  preferences: Preferences | null;
+export interface InMemoryStore {
+  products: Map<string, Product>;
+  ean: Map<string, EanRecord>;
+  settings: AppSettings | null;
 }
 
-/** Create a fresh, empty in-memory store. */
+/** Crea un store en-memory vacío y fresco. */
 export function createInMemoryStore(): InMemoryStore {
   return {
-    templates: new Map<string, WorkoutTemplate>(),
-    sessions: new Map<string, Session>(),
-    activeSession: null,
-    exercises: new Map<string, Exercise>(),
-    preferences: null,
+    products: new Map<string, Product>(),
+    ean: new Map<string, EanRecord>(),
+    settings: null,
   };
 }
 
-// ─── WorkoutTemplateRepository ───────────────────────────────────────────────
+// ─── ProductRepository ───────────────────────────────────────────────────────
 
-export function createWorkoutTemplateRepository(
-  store: InMemoryStore,
-): WorkoutTemplateRepository {
+export function createProductRepository(store: InMemoryStore): ProductRepository {
   return {
-    async getAll(): Promise<readonly WorkoutTemplate[]> {
-      return Array.from(store.templates.values());
+    async list(): Promise<readonly Product[]> {
+      return Array.from(store.products.values());
     },
 
-    async getById(id: string): Promise<WorkoutTemplate | null> {
-      return store.templates.get(id) ?? null;
+    async getById(id: string): Promise<Product | null> {
+      return store.products.get(id) ?? null;
     },
 
-    async save(template: WorkoutTemplate): Promise<void> {
-      store.templates.set(template.id, template);
+    async save(product: Product): Promise<void> {
+      store.products.set(product.id, product);
     },
 
-    async update(template: WorkoutTemplate): Promise<void> {
-      if (!store.templates.has(template.id)) {
-        throw new Error(`update: template ${template.id} not found`);
-      }
-      store.templates.set(template.id, template);
-    },
-
-    async delete(id: string): Promise<void> {
-      store.templates.delete(id);
+    async remove(id: string): Promise<void> {
+      store.products.delete(id);
     },
   };
 }
 
-// ─── SessionRepository ───────────────────────────────────────────────────────
+// ─── EanRepository ───────────────────────────────────────────────────────────
 
-export function createSessionRepository(store: InMemoryStore): SessionRepository {
+export function createEanRepository(store: InMemoryStore): EanRepository {
   return {
-    async saveActive(session: Session | null): Promise<void> {
-      store.activeSession = session;
+    async getByEan(ean: string): Promise<EanRecord | null> {
+      return store.ean.get(ean) ?? null;
     },
 
-    async getActive(): Promise<Session | null> {
-      return store.activeSession;
+    async upsert(record: EanRecord): Promise<void> {
+      store.ean.set(record.ean, record);
     },
 
-    async saveCompleted(session: Session): Promise<void> {
-      // Move from active into history, removing any stale entry for the same id
-      if (store.activeSession?.id === session.id) {
-        store.activeSession = null;
-      }
-      store.sessions.set(session.id, session);
-    },
-
-    async getHistory(): Promise<readonly Session[]> {
-      return Array.from(store.sessions.values())
-        .filter((s) => s.endedAt !== undefined && s.endedAt !== null)
-        .sort((a, b) => b.startedAt - a.startedAt);
-    },
-
-    async getById(id: string): Promise<Session | null> {
-      if (store.activeSession?.id === id) return store.activeSession;
-      return store.sessions.get(id) ?? null;
-    },
-
-    async delete(id: string): Promise<void> {
-      store.sessions.delete(id);
-      if (store.activeSession?.id === id) {
-        store.activeSession = null;
-      }
+    async incrementUsage(ean: string, nowMs?: number): Promise<EanRecord | null> {
+      const existing = store.ean.get(ean);
+      if (existing === undefined) return null;
+      const updated: EanRecord = {
+        ...existing,
+        timesUsed: existing.timesUsed + 1,
+        lastSeenAt: nowMs ?? Date.now(),
+      };
+      store.ean.set(ean, updated);
+      return updated;
     },
   };
 }
 
-// ─── ExerciseRepository ──────────────────────────────────────────────────────
+// ─── SettingsRepository ──────────────────────────────────────────────────────
 
-export function createExerciseRepository(store: InMemoryStore): ExerciseRepository {
+export function createSettingsRepository(store: InMemoryStore): SettingsRepository {
   return {
-    async getAll(): Promise<readonly Exercise[]> {
-      return Array.from(store.exercises.values());
+    async get(): Promise<AppSettings> {
+      if (store.settings === null) return DEFAULT_APP_SETTINGS;
+      // Mismo contrato que AsyncStorage: valores fuera de rango → defaults.
+      return validateSettings(store.settings).valid
+        ? store.settings
+        : DEFAULT_APP_SETTINGS;
     },
 
-    async getById(id: string): Promise<Exercise | null> {
-      return store.exercises.get(id) ?? null;
-    },
-
-    async save(exercise: Exercise): Promise<void> {
-      store.exercises.set(exercise.id, exercise);
-    },
-
-    async update(exercise: Exercise): Promise<void> {
-      if (!store.exercises.has(exercise.id)) {
-        throw new Error(`update: exercise ${exercise.id} not found`);
-      }
-      store.exercises.set(exercise.id, exercise);
-    },
-
-    async delete(id: string): Promise<void> {
-      store.exercises.delete(id);
-    },
-
-    async seedCatalog(): Promise<void> {
-      if (store.exercises.size > 0) return;
-      const catalog = getLocalExerciseCatalog();
-      for (const ex of catalog) {
-        store.exercises.set(ex.id, ex);
-      }
-    },
-  };
-}
-
-// ─── PreferencesRepository ──────────────────────────────────────────────────
-
-export function createPreferencesRepository(store: InMemoryStore): PreferencesRepository {
-  return {
-    async getPreferences(): Promise<Preferences | null> {
-      return store.preferences;
-    },
-    async savePreferences(prefs: Preferences): Promise<void> {
-      store.preferences = prefs;
+    async save(settings: AppSettings): Promise<void> {
+      store.settings = settings;
     },
   };
 }

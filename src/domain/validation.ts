@@ -1,140 +1,172 @@
-import type { SetConfig, PerformedSet, ValidationIssue, ValidationIssueCode, ValidationResult } from './types';
+// ─── Validación de dominio (NeveraLista) ─────────────────────────────────────
+// Pure functions: no React, no storage, no network. Mensajes en español.
+// La validación no normaliza: cada función devuelve issues con códigos del
+// dominio (`ValidationIssueCode`) para que la UI los muestre tal cual.
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+import type {
+  AppSettings,
+  Product,
+  ValidationIssue,
+  ValidationResult,
+} from './types';
 
-export const MAX_WEIGHT_KG = 500;
-const MIN_POSITIVE = 1;
+// ─── Helpers internos ────────────────────────────────────────────────────────
 
-function msg(code: ValidationIssueCode, message: string): ValidationIssue {
+function issue(code: ValidationIssue['code'], message: string): ValidationIssue {
   return { code, message };
 }
 
-// ─── Template name ────────────────────────────────────────────────────────────
-
-export function validateTemplateName(name: string): ValidationResult {
-  const issues: ValidationIssue[] = [];
-  if (!name || name.trim().length === 0) {
-    issues.push(msg('TEMPLATE_NAME_REQUIRED', 'El nombre es obligatorio'));
-  }
+function result(issues: readonly ValidationIssue[]): ValidationResult {
   return { valid: issues.length === 0, issues };
 }
 
-// ─── SetConfig ────────────────────────────────────────────────────────────────
+// ─── EAN-13 ──────────────────────────────────────────────────────────────────
 
-export function validateSetConfig(config: SetConfig): ValidationResult {
-  const issues: ValidationIssue[] = [];
+/**
+ * Longitud fija de los códigos soportados (EAN-13).
+ * Un EAN-13 son 13 dígitos; el último es el dígito de control.
+ */
+export const EAN_LENGTH = 13;
 
-  // At least one mode must be defined; they are mutually exclusive
-  const hasReps = config.targetReps !== undefined;
-  const hasTime = config.targetTime !== undefined;
-
-  if (hasReps && hasTime) {
-    issues.push(msg('SET_CONFIG_MODE_EXCLUSIVE', 'No puedes usar reps y tiempo a la vez'));
-  }
-  if (!hasReps && !hasTime) {
-    issues.push(msg('SET_CONFIG_MODE_MISSING', 'Define reps o tiempo para la serie'));
-  }
-
-  // targetReps must be a positive integer
-  if (config.targetReps !== undefined) {
-    if (!Number.isInteger(config.targetReps) || config.targetReps < MIN_POSITIVE) {
-      issues.push(msg('SET_CONFIG_TARGET_REPS_INVALID', 'Las reps deben ser un número entero mayor que 0'));
-    }
+/**
+ * Valida el formato y el checksum EAN-13 (pesos 1/3 desde la izquierda).
+ *
+ * @returns `{ valid: true, issues: [] }` si es un EAN-13 correcto.
+ */
+export function validateEan(ean: string): ValidationResult {
+  // Formato: exactamente 13 dígitos numéricos.
+  if (typeof ean !== 'string' || !/^\d{13}$/.test(ean)) {
+    return result([
+      issue('EAN_FORMAT_INVALID', `El EAN debe tener ${EAN_LENGTH} dígitos numéricos`),
+    ]);
   }
 
-  // targetTime must be positive
-  if (config.targetTime !== undefined) {
-    if (config.targetTime < MIN_POSITIVE) {
-      issues.push(msg('SET_CONFIG_TARGET_TIME_INVALID', 'El tiempo debe ser mayor que 0'));
-    }
+  // Checksum EAN-13: los 12 primeros dígitos ponderados 1,3,1,3… y el
+  // dígito de control (13º) cierra al múltiplo de 10 superior.
+  let sum = 0;
+  for (let i = 0; i < 12; i += 1) {
+    sum += Number(ean[i]) * (i % 2 === 0 ? 1 : 3);
   }
-
-  // targetWeight, if defined, must be positive and ≤ MAX_WEIGHT_KG
-  if (config.targetWeight !== undefined) {
-    if (config.targetWeight <= 0) {
-      issues.push(msg('SET_CONFIG_TARGET_WEIGHT_INVALID', 'El peso debe ser mayor que 0'));
-    } else if (config.targetWeight > MAX_WEIGHT_KG) {
-      issues.push(
-        msg('SET_CONFIG_TARGET_WEIGHT_INVALID', `El peso no puede superar los ${MAX_WEIGHT_KG} kg`),
-      );
-    }
+  const expected = (10 - (sum % 10)) % 10;
+  const actual = Number(ean[12]);
+  if (actual !== expected) {
+    return result([
+      issue(
+        'EAN_CHECKSUM_INVALID',
+        `Dígito de control inválido: esperado ${expected}, encontrado ${actual}`,
+      ),
+    ]);
   }
-
-  // restSeconds must be non-negative
-  if (typeof config.restSeconds !== 'number' || config.restSeconds < 0) {
-    issues.push(msg('SET_CONFIG_REST_SECONDS_INVALID', 'El descanso no puede ser negativo'));
-  }
-
-  return { valid: issues.length === 0, issues };
+  return result([]);
 }
 
-// ─── PerformedSet ────────────────────────────────────────────────────────────
+// ─── Product ─────────────────────────────────────────────────────────────────
 
-export function validatePerformedSet(set: PerformedSet): ValidationResult {
+/** Valida un producto del inventario (nombre, cantidad, fecha y EAN). */
+export function validateProduct(product: Product): ValidationResult {
   const issues: ValidationIssue[] = [];
 
-  // performedReps must be a non-negative integer
-  if (!Number.isInteger(set.performedReps) || set.performedReps < 0) {
-    issues.push(msg('PERFORMED_REPS_INVALID', 'Las reps deben ser un número entero'));
+  // Nombre: requerido, no vacío (solo espacios no cuenta).
+  if (typeof product.name !== 'string' || product.name.trim().length === 0) {
+    issues.push(issue('PRODUCT_NAME_REQUIRED', 'El nombre del producto es obligatorio'));
   }
 
-  // weight, if defined, must be positive and ≤ MAX_WEIGHT_KG
-  if (set.weight !== undefined) {
-    if (set.weight <= 0) {
-      issues.push(msg('PERFORMED_WEIGHT_INVALID', 'El peso debe ser mayor que 0'));
-    } else if (set.weight > MAX_WEIGHT_KG) {
-      issues.push(msg('PERFORMED_WEIGHT_INVALID', `El peso no puede superar los ${MAX_WEIGHT_KG} kg`));
+  // Cantidad: número finito > 0.
+  if (
+    typeof product.quantity?.value !== 'number' ||
+    !Number.isFinite(product.quantity.value) ||
+    product.quantity.value <= 0
+  ) {
+    issues.push(issue('PRODUCT_QUANTITY_INVALID', 'La cantidad debe ser mayor que 0'));
+  }
+
+  // Fecha de caducidad: si está presente debe ser un timestamp > 0.
+  if (product.expiresAt !== undefined && !(product.expiresAt > 0)) {
+    issues.push(issue('PRODUCT_EXPIRY_INVALID', 'La fecha de caducidad no es válida'));
+  }
+
+  // EAN: si está presente debe pasar la validación EAN-13 completa.
+  if (product.ean !== undefined) {
+    const eanResult = validateEan(product.ean);
+    if (!eanResult.valid) {
+      issues.push(...eanResult.issues);
     }
   }
 
-  // duration, if defined, must be positive
-  if (set.duration !== undefined) {
-    if (set.duration < MIN_POSITIVE) {
-      issues.push(msg('PERFORMED_DURATION_INVALID', 'La duración debe ser mayor que 0'));
-    }
-  }
-
-  // completed === true requires at least one content field (reps or duration)
-  if (set.completed) {
-    const hasReps = set.performedReps > 0;
-    const hasDuration = set.duration !== undefined && set.duration > 0;
-    if (!hasReps && !hasDuration) {
-      issues.push(msg('PERFORMED_SET_EMPTY', 'Completa al menos reps o duración'));
-    }
-  }
-
-  return { valid: issues.length === 0, issues };
+  return result(issues);
 }
 
-// ─── Exercise form ────────────────────────────────────────────────────────────
+// ─── AppSettings ─────────────────────────────────────────────────────────────
 
-export function validateExerciseForm(form: { name: string; muscleGroups: readonly string[] }): ValidationResult {
+/** Rango válido para `warnDaysBefore`. */
+export const WARN_DAYS_MIN = 0;
+export const WARN_DAYS_MAX = 30;
+
+/** Rango válido para `notifyHour` (hora local del día). */
+export const NOTIFY_HOUR_MIN = 0;
+export const NOTIFY_HOUR_MAX = 23;
+
+/**
+ * Valida los ajustes de la app.
+ * `visionApiKey` es opcional y no se valida (es un secreto, no hay formato).
+ */
+export function validateSettings(settings: AppSettings): ValidationResult {
   const issues: ValidationIssue[] = [];
 
-  if (!form.name || form.name.trim().length === 0) {
-    issues.push(msg('EXERCISE_NAME_REQUIRED', 'El nombre del ejercicio es obligatorio'));
+  // warnDaysBefore: entero en [0, 30].
+  if (
+    typeof settings.warnDaysBefore !== 'number' ||
+    !Number.isInteger(settings.warnDaysBefore) ||
+    settings.warnDaysBefore < WARN_DAYS_MIN ||
+    settings.warnDaysBefore > WARN_DAYS_MAX
+  ) {
+    issues.push(
+      issue(
+        'SETTINGS_WARN_DAYS_INVALID',
+        `Los días de aviso deben ser un entero entre ${WARN_DAYS_MIN} y ${WARN_DAYS_MAX}`,
+      ),
+    );
   }
 
-  if (!form.muscleGroups || form.muscleGroups.length === 0) {
-    issues.push(msg('MUSCLE_GROUPS_REQUIRED', 'Selecciona al menos un grupo muscular'));
-  } else {
-    for (const group of form.muscleGroups) {
-      if (!group || group.trim().length === 0) {
-        issues.push(msg('MUSCLE_GROUP_INVALID', 'Los grupos musculares no pueden estar vacíos'));
-        break;
-      }
-    }
+  // notifyHour: entero en [0, 23].
+  if (
+    typeof settings.notifyHour !== 'number' ||
+    !Number.isInteger(settings.notifyHour) ||
+    settings.notifyHour < NOTIFY_HOUR_MIN ||
+    settings.notifyHour > NOTIFY_HOUR_MAX
+  ) {
+    issues.push(
+      issue(
+        'SETTINGS_NOTIFY_HOUR_INVALID',
+        `La hora de aviso debe ser un entero entre ${NOTIFY_HOUR_MIN} y ${NOTIFY_HOUR_MAX}`,
+      ),
+    );
   }
 
-  return { valid: issues.length === 0, issues };
+  // visionBaseUrl: URL http(s) válida.
+  const parsed = parseHttpUrl(settings.visionBaseUrl);
+  if (!parsed) {
+    issues.push(
+      issue('SETTINGS_BASE_URL_INVALID', 'La URL base debe ser una URL http(s) válida'),
+    );
+  }
+
+  return result(issues);
 }
 
-// ─── Set name (used for named set labels in templates) ───────────────────────
+// ─── URL parsing (compartido con los servicios) ─────────────────────────────
 
-export function validateSetName(name: string): ValidationResult {
-  const issues: ValidationIssue[] = [];
-  if (!name || name.trim().length === 0) {
-    issues.push(msg('SET_NAME_REQUIRED', 'El nombre de la serie es obligatorio'));
-  }
-  return { valid: issues.length === 0, issues };
+/**
+ * Comprueba que `raw` es una URL absoluta http(s) con host.
+ * Se implementa a mano en vez de con el constructor global `URL` porque
+ * Hermes (RN) no garantiza `URL` y el tsconfig de tests no incluye DOM.
+ * Devuelve la URL normalizada (trim) o `null` si no es válida.
+ */
+export function parseHttpUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  // Debe tener algo tras el esquema (host) y sin espacios.
+  const rest = trimmed.slice(trimmed.indexOf('://') + 3);
+  if (rest.length === 0 || /\s/.test(rest)) return null;
+  return trimmed;
 }

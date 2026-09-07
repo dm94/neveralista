@@ -1,55 +1,44 @@
-// ─── Versioned storage keys ──────────────────────────────────────────────────
-// All keys MUST start with `gymbrosaurio/v1/`. The version segment lets us
-// run a one-shot migration when the on-disk shape changes (see migration.ts):
-// bumping to v2 means reading v1 once, transforming, then writing v2.
+// ─── Versioned storage keys (NeveraLista) ────────────────────────────────────
+// Todas las claves empiezan por `neveralista.` y llevan versión (`v1`). El
+// segmento de versión permite migrar en un futuro si cambia el formato en
+// disco: bump a v2 → leer v1 una vez, transformar, escribir v2.
 //
-// Keys are intentionally descriptive of WHAT they hold, not WHO is reading:
-// the repository is the only consumer; UI never touches AsyncStorage directly.
+// Las claves describen QUÉ contienen, no QUIÉN las lee: el repositorio es el
+// único consumidor; la UI nunca toca AsyncStorage directamente.
 
-/** Namespace prefix for every key this app writes to AsyncStorage. */
-export const STORAGE_NAMESPACE = 'gymbrosaurio';
+/** Prefijo de namespace de todas las claves de la app. */
+export const STORAGE_NAMESPACE = 'neveralista';
 
-/** Current on-disk schema version. Bump this when the shape of stored data changes. */
+/** Versión del esquema en disco. Bump cuando cambie la forma de los datos. */
 export const CURRENT_VERSION = 'v1' as const;
 
-/** Prefix every key in v1 with this. */
-export const KEY_PREFIX = `${STORAGE_NAMESPACE}/${CURRENT_VERSION}` as const;
+/** Prefijo completo de la versión actual. */
+export const KEY_PREFIX = `${STORAGE_NAMESPACE}.${CURRENT_VERSION}` as const;
 
-/** User-created workout templates (US-01, US-02, US-03). */
-export const KEY_TEMPLATES = `${KEY_PREFIX}/templates` as const;
+/** Inventario del usuario: lista de productos. */
+export const KEY_PRODUCTS = 'neveralista.products.v1' as const;
 
-/** Completed (finalised) sessions, ordered by `startedAt` (US-15). */
-export const KEY_SESSIONS = `${KEY_PREFIX}/sessions` as const;
+/** BD local aprendida de códigos de barras (mapa EAN → registro). */
+export const KEY_EAN = 'neveralista.ean.v1' as const;
 
-/** The session that is in progress at the moment; null/absent = no active session (ADR-007). */
-export const KEY_ACTIVE_SESSION = `${KEY_PREFIX}/active-session` as const;
+/** Ajustes de la app (visión IA, avisos). */
+export const KEY_SETTINGS = 'neveralista.settings.v1' as const;
 
-/** Local exercise catalog (US-06). */
-export const KEY_EXERCISES = `${KEY_PREFIX}/exercises` as const;
-
-/**
- * User preferences (theme, units, …). Single JSON object keyed by `gymbrosaurio/v1/preferences`.
- * Sprint 3: introduced to persist the manual theme override chosen in Ajustes.
- */
-export const KEY_PREFERENCES = `${KEY_PREFIX}/preferences` as const;
+/** Preferencias de UI (tema claro/oscuro/sistema). Un único blob JSON. */
+export const KEY_UI_PREFERENCES = 'neveralista.prefs.v1' as const;
 
 /**
- * The canonical list of all v1 keys. Any key not in this list, or with a
- * different version prefix, is treated as foreign and ignored on read —
- * see `serializer.ts` and `migration.ts`.
+ * Lista canónica de todas las claves v1. Cualquier clave fuera de esta lista,
+ * o con otro prefijo de versión, se considera ajena y se ignora al leer.
  */
 export const ALL_V1_KEYS: readonly string[] = [
-  KEY_TEMPLATES,
-  KEY_SESSIONS,
-  KEY_ACTIVE_SESSION,
-  KEY_EXERCISES,
-  KEY_PREFERENCES,
+  KEY_PRODUCTS,
+  KEY_EAN,
+  KEY_SETTINGS,
+  KEY_UI_PREFERENCES,
 ] as const;
 
-/**
- * True when `key` is owned by the v1 namespace of this app.
- * Used as a cheap guard before reading a value back from AsyncStorage.
- */
+/** True cuando `key` pertenece al namespace v1 de esta app. */
 export function isV1Key(key: string): boolean {
-  return key.startsWith(`${KEY_PREFIX}/`);
+  return key.startsWith(`${KEY_PREFIX}.`);
 }

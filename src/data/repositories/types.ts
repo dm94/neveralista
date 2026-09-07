@@ -1,43 +1,53 @@
 // ─── Repository public surface (re-exported for the UI) ──────────────────────
-// Per the architecture rule (ADR-003 + docs/architecture/00-architecture.md):
+// Per the architecture rule (docs/architecture/00-architecture.md):
 //   ui → domain ← data
-// the **interfaces** live in `src/domain/` so the UI can depend on them
-// without knowing the storage backend. This module simply re-exports those
-// interfaces under the `@/data/repositories` path so the UI has a single
-// import line:
-//
-//   import type { WorkoutTemplateRepository } from '@/data/repositories';
-//
-// and stays decoupled from the domain import surface.
+// the **interfaces** live here under `@/data/repositories` so the UI has a
+// single import line and stays decoupled from the storage backend.
 //
 // The implementations in this folder (AsyncStorage, InMemory, …) satisfy
 // these interfaces and are constructed via `repositoryFactory`.
 
-export type {
-  ExerciseRepository,
-  SessionRepository,
-  WorkoutTemplateRepository,
-} from '../../domain/types';
+import type { AppSettings, EanRecord, Product } from '../../domain/types';
 
-/**
- * Minimal preferences shape persisted by the UI layer.
- * The type lives here (data layer) because the AsyncStorage-backed implementation
- * lives in AsyncStorageRepository. The UI layer imports and extends it with the
- * UI-specific helpers (isPreferences, mergePreferences).
- */
-export type WeightUnit = 'kg' | 'lb';
+// ─── ProductRepository ───────────────────────────────────────────────────────
 
-export interface Preferences {
-  readonly themeMode: 'light' | 'dark' | 'system';
-  readonly weightUnit: WeightUnit;
+/** Persistencia del inventario (lista de productos). */
+export interface ProductRepository {
+  /** Todos los productos del inventario. */
+  list(): Promise<readonly Product[]>;
+  /** Un producto por id; `null` si no existe. */
+  getById(id: string): Promise<Product | null>;
+  /** Inserta o actualiza (por `id`). */
+  save(product: Product): Promise<void>;
+  /** Elimina por `id` (no-op si no existe). */
+  remove(id: string): Promise<void>;
 }
 
-/**
- * Persistence surface for user preferences (theme, units).
- * Implemented over the same AsyncStorage key namespace (`gymbrosaurio/v1/preferences`)
- * by AsyncStorageRepository, and over an in-memory Map by InMemoryRepository.
- */
-export interface PreferencesRepository {
-  getPreferences(): Promise<Preferences | null>;
-  savePreferences(prefs: Preferences): Promise<void>;
+// ─── EanRepository ───────────────────────────────────────────────────────────
+
+/** Persistencia de la BD local aprendida de códigos de barras (EAN-13). */
+export interface EanRepository {
+  /** Registro aprendido para ese EAN; `null` si es desconocido. */
+  getByEan(ean: string): Promise<EanRecord | null>;
+  /** Inserta o reemplaza el registro (por `record.ean`). */
+  upsert(record: EanRecord): Promise<void>;
+  /**
+   * Marca el EAN como reutilizado: incrementa `timesUsed` y actualiza
+   * `lastSeenAt`. Devuelve el registro actualizado, o `null` si el EAN
+   * no existe en la BD local.
+   */
+  incrementUsage(ean: string, nowMs?: number): Promise<EanRecord | null>;
+}
+
+// ─── SettingsRepository ──────────────────────────────────────────────────────
+
+/** Persistencia de los ajustes de la app. */
+export interface SettingsRepository {
+  /**
+   * Ajustes guardados. Si no existen (primera ejecución) o el blob está
+   * corrupto, devuelve `DEFAULT_APP_SETTINGS` (nunca `null`).
+   */
+  get(): Promise<AppSettings>;
+  /** Guarda los ajustes completos. */
+  save(settings: AppSettings): Promise<void>;
 }
