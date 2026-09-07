@@ -30,7 +30,7 @@ export interface TextInputProps {
   /** Placeholder text shown when empty (secondary hint). */
   readonly placeholder?: string;
   /** Error message shown below the input. */
-  readonly error?: string;
+  readonly error?: string | undefined;
   /** Set to true to make the input non-editable. */
   readonly disabled?: boolean;
   /** Called on submit (returnKeyLabel). */
@@ -39,6 +39,8 @@ export interface TextInputProps {
   readonly returnKeyLabel?: string;
   /** accessibilityLabel override. */
   readonly accessibilityLabel?: string;
+  /** Enmuestra el texto (contraseñas/API keys); pasa secureTextEntry a RN. */
+  readonly secure?: boolean;
   readonly testID?: string;
 }
 
@@ -53,6 +55,7 @@ export function TextInput({
   onSubmitEditing,
   returnKeyLabel,
   accessibilityLabel,
+  secure = false,
   testID,
 }: TextInputProps): React.JSX.Element {
   const { theme } = useTheme();
@@ -92,6 +95,7 @@ export function TextInput({
           placeholderTextColor={theme.colors.onBgFaint}
           editable={!disabled}
           returnKeyLabel={returnKeyLabel}
+          secureTextEntry={secure}
           style={[
             styles.input,
             { color: disabled ? theme.colors.onBgFaint : theme.colors.onBg },

@@ -20,6 +20,16 @@ export interface HeaderProps {
   readonly onActionPress?: () => void;
   /** accessibilityLabel for the action button. */
   readonly actionAccessibilityLabel?: string;
+  /** Optional testID for the action button. */
+  readonly actionTestID?: string;
+  /** Second right-side action label (e.g. "⚙"), to the right of the primary. */
+  readonly secondaryActionLabel?: string;
+  /** Second right-side action handler. */
+  readonly onSecondaryActionPress?: () => void;
+  /** accessibilityLabel for the secondary action button. */
+  readonly secondaryActionAccessibilityLabel?: string;
+  /** Optional testID for the secondary action button. */
+  readonly secondaryActionTestID?: string;
   readonly testID?: string;
 }
 
@@ -30,6 +40,11 @@ export function Header({
   actionLabel,
   onActionPress,
   actionAccessibilityLabel,
+  actionTestID,
+  secondaryActionLabel,
+  onSecondaryActionPress,
+  secondaryActionAccessibilityLabel,
+  secondaryActionTestID,
   testID,
 }: HeaderProps): React.JSX.Element {
   const { theme } = useTheme();
@@ -59,11 +74,27 @@ export function Header({
             accessibilityRole="button"
             accessibilityLabel={actionAccessibilityLabel ?? actionLabel}
             hitSlop={8}
+            testID={actionTestID}
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
           >
             <Text style={styles.action}>{actionLabel}</Text>
           </Pressable>
         )}
+        {secondaryActionLabel !== undefined &&
+          onSecondaryActionPress !== undefined && (
+            <Pressable
+              onPress={onSecondaryActionPress}
+              accessibilityRole="button"
+              accessibilityLabel={
+                secondaryActionAccessibilityLabel ?? secondaryActionLabel
+              }
+              hitSlop={8}
+              testID={secondaryActionTestID}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+            >
+              <Text style={styles.action}>{secondaryActionLabel}</Text>
+            </Pressable>
+          )}
       </View>
     </View>
   );

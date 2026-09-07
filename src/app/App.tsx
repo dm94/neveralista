@@ -1,43 +1,89 @@
-// ─── App root ────────────────────────────────────────────────────────────────
-// Entry point mínimo para la Fase A del MVP: ThemeProvider + pantalla
-// placeholder «Inventario». Sin navegación todavía (llega en la fase UI);
-// el esqueleto de react-navigation se elimina para no importar pantallas
-// inexistentes.
+// ─── App root (NeveraLista) ──────────────────────────────────────────────────
+// Fase B: ThemeProvider → NavigationContainer → RootNavigator (pila
+// Inventario · Añadir · Ajustes). Al arrancar, `openAppSync` recalcula el
+// plan de avisos del dominio, marca los entregados y devuelve la entrada más
+// urgente → banner Toast. Sin notificaciones con la app cerrada (regla MVP).
 
-import React from 'react';
-import { SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { StatusBar, StyleSheet, View } from 'react-native';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { ThemeProvider } from '../ui/theme/ThemeContext';
 import { useTheme } from '../ui/theme/useTheme';
+import { RootNavigator } from './navigation/RootNavigator';
+import { Toast } from '../ui/components/Toast';
+import { repositories } from '../data/repositories/repositoryFactory';
+import { openAppSync, bannerMessage } from '../services/notifications';
 
-function InventoryPlaceholder(): React.JSX.Element {
-  const { theme } = useTheme();
-  return (
-    <View style={styles.container} testID="inventory-placeholder">
-      <Text
-        accessibilityRole="header"
-        style={{ ...theme.typography.h1, color: theme.colors.onBg }}
-      >
-        Inventario
-      </Text>
-      <Text style={{ ...theme.typography.body, color: theme.colors.onBgMuted }}>
-        Tu despensa, por ahora vacía. La Fase B añadirá productos, fotos y
-        códigos de barras.
-      </Text>
-    </View>
-  );
+/**
+ * Sincroniza avisos al arrancar y devuelve el mensaje del banner (o null).
+ * Fire-and-forget: un fallo nunca impide abrir la app (openAppSync traga
+ * errores de storage/red internamente).
+ */
+async function syncNotificationsOnStart(): Promise<string | null> {
+  try {
+    const [products, settings] = await Promise.all([
+      repositories.productRepository.list(),
+      repositories.settingsRepository.get(),
+    ]);
+    const entry = await openAppSync(products, settings, {
+      notificationStateRepository: repositories.notificationStateRepository,
+    });
+    return entry === null ? null : bannerMessage(entry);
+  } catch {
+    return null;
+  }
 }
 
+/** Árbol temado: StatusBar + navegación + banner de avisos. */
 function ThemedApp(): React.JSX.Element {
   const { theme } = useTheme();
   const isDark = theme.mode === 'dark';
+  const [banner, setBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void syncNotificationsOnStart().then((message) => {
+      if (!cancelled && message !== null) setBanner(message);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Colores de react-navigation alineados con el tema del design system.
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme : DefaultTheme).colors,
+      background: theme.colors.bg,
+      card: theme.colors.bg,
+      text: theme.colors.onBg,
+      border: theme.colors.outline,
+      primary: theme.colors.primary,
+      notification: theme.colors.accent,
+    },
+  };
+
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.bg }]}>
+    <View style={styles.safe}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={theme.colors.bg}
       />
-      <InventoryPlaceholder />
-    </SafeAreaView>
+      <NavigationContainer theme={navTheme}>
+        <RootNavigator />
+      </NavigationContainer>
+      {banner !== null && (
+        <Toast
+          visible={true}
+          message={banner}
+          variant="info"
+          duration={4000}
+          onDismiss={() => setBanner(null)}
+          testID="app-banner"
+        />
+      )}
+    </View>
   );
 }
 
@@ -52,12 +98,5 @@ export function App(): React.JSX.Element {
 export default App;
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    padding: 24,
-  },
+  safe: { flex: 1, backgroundColor: 'transparent' },
 });
