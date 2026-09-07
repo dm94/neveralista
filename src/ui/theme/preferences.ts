@@ -4,7 +4,7 @@
 // helpers: defaults, type guard, and a safe merge that falls back to defaults
 // when keys are missing.
 
-import type { Preferences, WeightUnit } from '../../data/repositories/types';
+import type { Preferences, WeightUnit } from '../../data/repositories/preferencesRepository';
 import type { ThemeMode } from './tokens';
 
 export type { Preferences, WeightUnit };

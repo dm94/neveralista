@@ -30,7 +30,7 @@ import {
   type WeightUnit,
 } from './preferences';
 import { repositories } from '../../data/repositories/repositoryFactory';
-import type { PreferencesRepository } from '../../data/repositories/types';
+import type { PreferencesRepository } from '../../data/repositories/preferencesRepository';
 
 export interface ThemeContextValue {
   /** Concrete tokens (always light or dark). */

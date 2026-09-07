@@ -1,42 +1,57 @@
 // ─── Repository factory ─────────────────────────────────────────────────────
-// Returns the appropriate repository implementations based on the runtime
-// environment. The factory is the only place that knows whether we are in a
-// test, dev, or production context.
+// Devuelve las implementaciones de repositorio adecuadas según el entorno de
+// ejecución. El factory es el único sitio que sabe si estamos en test, dev o
+// producción.
 //
-// Environment detection:
-//   - `process.env.NODE_ENV === 'test'` → InMemory (no AsyncStorage needed)
-//   - All other values (development, production) → AsyncStorage
+// Detección de entorno:
+//   - `process.env.NODE_ENV === 'test'` → InMemory (no necesita AsyncStorage)
+//   - resto (development, production)   → AsyncStorage
 //
-// Import this module in your app entry point:
+// Import de ejemplo en el punto de entrada:
 //
 //   import { repositories } from '@/data/repositories/repositoryFactory';
-//   const { workoutTemplateRepository, sessionRepository, exerciseRepository } = repositories;
+//   const { productRepository, eanRepository, settingsRepository } = repositories;
 //
-// The returned object is a frozen singleton per process.
+// El objeto devuelto es un singleton congelado por proceso.
 
-import { createInMemoryStore, createWorkoutTemplateRepository, createSessionRepository, createExerciseRepository, createPreferencesRepository } from './InMemoryRepository';
-import { workoutTemplateRepository, sessionRepository, exerciseRepository, preferencesRepository } from './AsyncStorageRepository';
-import type { ExerciseRepository, PreferencesRepository, SessionRepository, WorkoutTemplateRepository } from './types';
+import {
+  createEanRepository,
+  createInMemoryStore,
+  createProductRepository,
+  createSettingsRepository,
+} from './InMemoryRepository';
+import { createInMemoryPreferencesRepository } from './InMemoryPreferencesRepository';
+import {
+  eanRepository,
+  productRepository,
+  settingsRepository,
+} from './AsyncStorageRepository';
+import { preferencesRepository } from './preferencesRepository';
+import type {
+  EanRepository,
+  ProductRepository,
+  SettingsRepository,
+} from './types';
+import type { PreferencesRepository } from './preferencesRepository';
 
 export interface Repositories {
-  readonly workoutTemplateRepository: WorkoutTemplateRepository;
-  readonly sessionRepository: SessionRepository;
-  readonly exerciseRepository: ExerciseRepository;
+  readonly productRepository: ProductRepository;
+  readonly eanRepository: EanRepository;
+  readonly settingsRepository: SettingsRepository;
+  /** Preferencias de UI (tema). No es parte del dominio NeveraLista. */
   readonly preferencesRepository: PreferencesRepository;
 }
 
-/** True when the current process is a Jest test (not an E2E, not a browser). */
+/** True cuando el proceso actual es un test de Jest (no E2E, no browser). */
 export function isTestEnvironment(): boolean {
-  // Jest sets NODE_ENV=test by convention. The jest.config.js preset also
-  // injects global variables, but checking the env is the most portable signal.
-  // We access process via globalThis to keep the file compatible with the
-  // strict tsconfig that does NOT include @types/node.
+  // Jest fija NODE_ENV=test por convención. Accedemos a `process` vía
+  // globalThis para mantener compatibilidad con tsconfig estricto sin @types/node.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const g = globalThis as any;
   return g.process?.env?.NODE_ENV === 'test';
 }
 
-/** Singleton in-memory store (only created when in test environment). */
+/** Store en memoria singleton (solo se crea en entorno de test). */
 let _testStore: ReturnType<typeof createInMemoryStore> | null = null;
 
 function getTestStore() {
@@ -47,47 +62,40 @@ function getTestStore() {
 }
 
 /**
- * Reset the in-memory store between test runs.
- * Call this in a `beforeEach` or `beforeAll` to prevent cross-test pollution.
- *
- * Usage in a Jest test file:
- *
- *   import { resetTestStore } from '@/data/repositories/repositoryFactory';
- *
- *   beforeEach(() => { resetTestStore(); });
+ * Resetea el store en memoria entre tests.
+ * Llamar en un `beforeEach` para evitar contaminación cruzada.
  */
 export function resetTestStore(): void {
   _testStore = null;
 }
 
 /**
- * Factory: returns the repository singleton appropriate for the current environment.
- *
- * In production / development → AsyncStorage.
- * In tests → in-memory (fast, no I/O, deterministic).
+ * Factory con inyección: devuelve los repositorios para el entorno actual.
+ * Para tests que quieran un store a medida, usar las funciones
+ * `create*Repository(createInMemoryStore())` directamente.
  */
 export function createRepositories(): Repositories {
   if (isTestEnvironment()) {
     const store = getTestStore();
     return Object.freeze({
-      workoutTemplateRepository: createWorkoutTemplateRepository(store),
-      sessionRepository: createSessionRepository(store),
-      exerciseRepository: createExerciseRepository(store),
-      preferencesRepository: createPreferencesRepository(store),
+      productRepository: createProductRepository(store),
+      eanRepository: createEanRepository(store),
+      settingsRepository: createSettingsRepository(store),
+      preferencesRepository: createInMemoryPreferencesRepository(),
     });
   }
 
-  // Production / development
+  // Production / development → AsyncStorage
   return Object.freeze({
-    workoutTemplateRepository,
-    sessionRepository,
-    exerciseRepository,
+    productRepository,
+    eanRepository,
+    settingsRepository,
     preferencesRepository,
   });
 }
 
 /**
- * The canonical repository instance for the current environment.
- * Lazily constructed on first access; frozen after creation.
+ * Instancia canónica de repositorios para el entorno actual.
+ * Se construye perezosamente en el primer acceso; congelada tras crearse.
  */
 export const repositories: Repositories = createRepositories();

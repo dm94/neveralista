@@ -1,7 +1,8 @@
-/**
- * Smoke test — verifica que Jest + ts-jest funcionan con TypeScript puro.
- * Sin dependencias de React Native ni React DOM.
- */
+// ─── Smoke test — verifica que Jest + ts-jest + el dominio funcionan ─────────
+// Sin dependencias de React Native ni React DOM: TS puro.
+
+import { newId, UUID_V4_REGEX } from '../../src/domain/ids';
+
 describe('smoke', () => {
   it('suma dos números', () => {
     const result = 2 + 3;
@@ -13,11 +14,8 @@ describe('smoke', () => {
     expect(result).toBe(6);
   });
 
-  it('noUncheckedIndexedAccess se aplica (TypeScript)', () => {
-    // Este test existe para verificar que ts-jest + strict TS compilan.
-    // Si el array está vacío, el acceso indexado devuelve undefined (no T | undefined).
-    const arr: string[] = ['a', 'b'];
-    const first: string = arr[0] as string; // forzado solo para el smoke test
-    expect(first).toBe('a');
+  it('newId() genera un UUID v4 válido (dominio accesible desde Jest)', () => {
+    const id = newId();
+    expect(id).toMatch(UUID_V4_REGEX);
   });
 });

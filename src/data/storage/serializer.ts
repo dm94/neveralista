@@ -1,16 +1,24 @@
-// ─── JSON serializer with schema validation ──────────────────────────────────
-// Thin wrapper over JSON.stringify/parse that:
-//  - surfaces a typed result instead of throwing on parse failure
-//  - runs a lightweight schema validation pass so we can degrade corrupted
-//    blobs to an empty state without crashing the app (US-15)
-//  - keeps the on-disk format human-readable for ad-hoc debugging
+// ─── JSON serializer con validación de esquema (NeveraLista) ─────────────────
+// Wrapper fino sobre JSON.stringify/parse que:
+//  - devuelve un resultado tipado en vez de lanzar al parsear
+//  - valida la forma del dato antes de aceptarlo; lo corrupto degrada a
+//    estado vacío sin romper la app
+//  - mantiene el formato en disco legible para depuración manual
 //
-// We deliberately avoid pulling a heavy validator (zod, ajv…) for the MVP;
-// the structural checks below are enough to catch the common corruption
-// modes (truncated writes, wrong root type, missing required fields) while
-// keeping the bundle small for the web build.
+// Sin migraciones: los datos gym del esqueleto anterior NO se migran (sprint
+// nuevo, esquema nuevo). Cualquier blob que no cumpla la forma esperada se
+// descarta.
 
-import type { Exercise, Session, WorkoutTemplate } from '../../domain/types';
+import type {
+  AppSettings,
+  EanRecord,
+  Product,
+  Quantity,
+  StorageLocation,
+  Unit,
+} from '../../domain/types';
+import { UNITS, STORAGE_LOCATIONS } from '../../domain/types';
+import { validateEan } from '../../domain/validation';
 import { isV1Key } from './keys';
 
 // ─── Result type ─────────────────────────────────────────────────────────────
@@ -19,24 +27,22 @@ export type SerializedResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: string };
 
-// ─── Public API ──────────────────────────────────────────────────────────────
+// ─── Encode / decode ─────────────────────────────────────────────────────────
 
-/** Encode a value as JSON. Throws only on circular references (programmer error). */
+/** Codifica un valor como JSON. Solo lanza con referencias circulares (bug). */
 export function encode<T>(value: T): string {
   return JSON.stringify(value);
 }
 
 /**
- * Decode a JSON blob into a typed value, with basic shape validation.
- * Never throws: a corrupt or unexpected shape returns `{ ok: false, error }`
- * so the repository can degrade to an empty state.
+ * Decodifica un blob JSON a un valor tipado, validando la forma.
+ * Nunca lanza: un blob corrupto o con forma inesperada devuelve
+ * `{ ok: false, error }` para que el repositorio degrade a estado vacío.
  *
- * `validate` is a type guard; T is inferred from it. When calling with an
- * explicit type argument, make it match the guard's asserted type exactly
- * (e.g. `readonly WorkoutTemplate[]`, not `WorkoutTemplate[]`).
+ * `validate` es un type guard; T se infiere de él.
  */
 export function decode<T>(
-  raw: string | null,
+  raw: string | null | undefined,
   validate: (input: unknown) => input is T,
 ): SerializedResult<T> {
   if (raw === null || raw === undefined) {
@@ -54,10 +60,7 @@ export function decode<T>(
   return { ok: true, value: parsed };
 }
 
-// ─── Schema validators ──────────────────────────────────────────────────────
-// Each `is*` guard returns true when the parsed JSON is the expected shape.
-// They are intentionally conservative: when in doubt we reject and let the
-// repository fall back to the empty state.
+// ─── Guards internos genéricos ───────────────────────────────────────────────
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -67,123 +70,96 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
-function isNonNegativeInteger(v: unknown): v is number {
-  return Number.isInteger(v) && (v as number) >= 0;
+function isPositiveFiniteNumber(v: unknown): v is number {
+  return isFiniteNumber(v) && v > 0;
 }
 
 function isOptionalString(v: unknown): v is string | undefined {
   return v === undefined || typeof v === 'string';
 }
 
-function isStringArray(v: unknown): v is readonly string[] {
-  return Array.isArray(v) && v.every((x) => typeof x === 'string');
+// ─── Quantity / Unit / StorageLocation ───────────────────────────────────────
+
+export function isUnit(v: unknown): v is Unit {
+  return typeof v === 'string' && (UNITS as readonly string[]).includes(v);
 }
 
-function isRestState(v: unknown): boolean {
+export function isStorageLocation(v: unknown): v is StorageLocation {
+  return typeof v === 'string' && (STORAGE_LOCATIONS as readonly string[]).includes(v);
+}
+
+/** Guard estricto de `Quantity`: objeto con `value` numérico > 0. */
+export function isQuantity(v: unknown): v is Quantity {
+  return isObject(v) && isPositiveFiniteNumber(v['value']);
+}
+
+// ─── Product ─────────────────────────────────────────────────────────────────
+
+/**
+ * Guard estricta de `Product`. Rechaza lo que no cumpla:
+ * id/name string, quantity válida, unit del enum, addedAt numérico,
+ * ean (si está) con checksum válido, timestamps finitos, location del enum.
+ */
+export function isProduct(v: unknown): v is Product {
   if (!isObject(v)) return false;
-  if (
-    !isFiniteNumber(v.startedAt) ||
-    !isFiniteNumber(v.endsAt) ||
-    !isFiniteNumber(v.durationSeconds)
-  ) {
-    return false;
-  }
-  if (v.pausedRemainingSeconds !== undefined && !isFiniteNumber(v.pausedRemainingSeconds)) {
-    return false;
-  }
+  if (typeof v['id'] !== 'string' || v['id'].length === 0) return false;
+  if (typeof v['name'] !== 'string' || v['name'].length === 0) return false;
+  if (!isQuantity(v['quantity'])) return false;
+  if (!isUnit(v['unit'])) return false;
+  if (!isFiniteNumber(v['addedAt'])) return false;
+  if (v['ean'] !== undefined && typeof v['ean'] !== 'string') return false;
+  if (v['ean'] !== undefined && !validateEan(v['ean']).valid) return false;
+  if (v['expiresAt'] !== undefined && !isFiniteNumber(v['expiresAt'])) return false;
+  if (!isOptionalString(v['category'])) return false;
+  if (!isOptionalString(v['notes'])) return false;
+  if (v['location'] !== undefined && !isStorageLocation(v['location'])) return false;
   return true;
 }
 
-function isPerformedSet(v: unknown): boolean {
+/** Guard de array de productos. */
+export function isProductArray(v: unknown): v is readonly Product[] {
+  return Array.isArray(v) && v.every(isProduct);
+}
+
+// ─── EanRecord ───────────────────────────────────────────────────────────────
+
+/**
+ * Guard estricta de `EanRecord`. El `ean` debe ser un EAN-13 válido
+ * (13 dígitos + checksum); `timesUsed` un entero ≥ 0.
+ */
+export function isEanRecord(v: unknown): v is EanRecord {
   if (!isObject(v)) return false;
-  if (!isNonNegativeInteger(v.performedReps)) return false;
-  if (typeof v.completed !== 'boolean') return false;
-  if (v.failed !== undefined && typeof v.failed !== 'boolean') return false;
-  if (v.targetReps !== undefined && !isNonNegativeInteger(v.targetReps)) return false;
-  if (v.weight !== undefined && !isFiniteNumber(v.weight)) return false;
-  if (v.duration !== undefined && !isFiniteNumber(v.duration)) return false;
+  if (typeof v['ean'] !== 'string' || !validateEan(v['ean']).valid) return false;
+  if (typeof v['name'] !== 'string' || v['name'].length === 0) return false;
+  if (v['defaultQuantity'] !== undefined && !isQuantity(v['defaultQuantity'])) return false;
+  if (v['unit'] !== undefined && !isUnit(v['unit'])) return false;
+  if (!isOptionalString(v['category'])) return false;
+  if (!isFiniteNumber(v['lastSeenAt'])) return false;
+  if (!Number.isInteger(v['timesUsed']) || (v['timesUsed'] as number) < 0) return false;
   return true;
 }
 
-function isSetConfig(v: unknown): boolean {
+/** Guard de la BD aprendida de EANs (objeto EAN → registro). */
+export function isEanRecordMap(v: unknown): v is Readonly<Record<string, EanRecord>> {
   if (!isObject(v)) return false;
-  if (!isNonNegativeInteger(v.restSeconds)) return false;
-  if (v.targetReps !== undefined && !isNonNegativeInteger(v.targetReps)) return false;
-  if (v.targetTime !== undefined && !isNonNegativeInteger(v.targetTime)) return false;
-  if (v.targetWeight !== undefined && !isFiniteNumber(v.targetWeight)) return false;
-  // Mutual exclusivity: at most one of targetReps/targetTime
-  const hasReps = v.targetReps !== undefined;
-  const hasTime = v.targetTime !== undefined;
-  if (hasReps && hasTime) return false;
-  return true;
+  return Object.values(v).every(isEanRecord);
 }
 
-function isTemplateExercise(v: unknown): boolean {
+// ─── AppSettings ─────────────────────────────────────────────────────────────
+
+/**
+ * Guard estricta de `AppSettings`. `visionApiKey` es opcional (string).
+ * Los rangos de warnDaysBefore/notifyHour y el formato de la URL base los
+ * valida el dominio; aquí solo se comprueba la forma mínima serializable.
+ */
+export function isAppSettings(v: unknown): v is AppSettings {
   if (!isObject(v)) return false;
-  if (typeof v.exerciseId !== 'string') return false;
-  if (!isNonNegativeInteger(v.order)) return false;
-  // Per-series model: `sets` is the only valid format. Legacy single-`setConfig`
-  // payloads are rejected as corrupt data (no silent migration).
-  if (!Array.isArray(v.sets) || v.sets.length === 0 || !v.sets.every(isSetConfig)) {
-    return false;
-  }
+  if (typeof v['visionBaseUrl'] !== 'string' || v['visionBaseUrl'].length === 0) return false;
+  if (typeof v['visionModel'] !== 'string' || v['visionModel'].length === 0) return false;
+  if (v['visionApiKey'] !== undefined && typeof v['visionApiKey'] !== 'string') return false;
+  if (!Number.isInteger(v['warnDaysBefore'])) return false;
+  if (!Number.isInteger(v['notifyHour'])) return false;
   return true;
-}
-
-function isExerciseResult(v: unknown): boolean {
-  if (!isObject(v)) return false;
-  if (typeof v.exerciseId !== 'string') return false;
-  if (!isNonNegativeInteger(v.order)) return false;
-  if (!Array.isArray(v.setConfigs) || !v.setConfigs.every(isSetConfig)) return false;
-  if (!Array.isArray(v.sets) || !v.sets.every(isPerformedSet)) return false;
-  return true;
-}
-
-function isExercise(v: unknown): v is Exercise {
-  if (!isObject(v)) return false;
-  if (typeof v.id !== 'string') return false;
-  if (typeof v.name !== 'string') return false;
-  if (!isStringArray(v.muscleGroups)) return false;
-  if (!isOptionalString(v.machineRef)) return false;
-  if (v.notes !== undefined && typeof v.notes !== 'string') return false;
-  return true;
-}
-
-function isWorkoutTemplate(v: unknown): v is WorkoutTemplate {
-  if (!isObject(v)) return false;
-  if (typeof v.id !== 'string') return false;
-  if (typeof v.name !== 'string') return false;
-  if (!isFiniteNumber(v.createdAt) || !isFiniteNumber(v.updatedAt)) return false;
-  if (!Array.isArray(v.exercises) || !v.exercises.every(isTemplateExercise)) return false;
-  return true;
-}
-
-// ─── Exposed validators ──────────────────────────────────────────────────────
-
-/** Type guard for a single Session object (active session is stored as one blob). */
-export function isSession(v: unknown): v is Session {
-  if (!isObject(v)) return false;
-  if (typeof v.id !== 'string') return false;
-  if (!isFiniteNumber(v.startedAt)) return false;
-  if (v.templateId !== undefined && typeof v.templateId !== 'string') return false;
-  if (v.templateName !== undefined && typeof v.templateName !== 'string') return false;
-  if (v.endedAt !== undefined && v.endedAt !== null && !isFiniteNumber(v.endedAt)) return false;
-  if (!Array.isArray(v.results) || !v.results.every(isExerciseResult)) return false;
-  if (v.restState !== undefined && v.restState !== null && !isRestState(v.restState)) return false;
-  if (v.pausedAt !== undefined && v.pausedAt !== null && !isFiniteNumber(v.pausedAt)) return false;
-  return true;
-}
-
-export function isWorkoutTemplateArray(v: unknown): v is readonly WorkoutTemplate[] {
-  return Array.isArray(v) && v.every(isWorkoutTemplate);
-}
-
-export function isSessionArray(v: unknown): v is readonly Session[] {
-  return Array.isArray(v) && v.every(isSession);
-}
-
-export function isExerciseArray(v: unknown): v is readonly Exercise[] {
-  return Array.isArray(v) && v.every(isExercise);
 }
 
 // ─── Re-exported key check ───────────────────────────────────────────────────

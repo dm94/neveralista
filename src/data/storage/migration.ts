@@ -1,23 +1,15 @@
-// ─── Storage version migration ───────────────────────────────────────────────
-// The v1 namespace ships in the MVP. When the on-disk shape changes we will:
-//   1. Bump CURRENT_VERSION in keys.ts to 'v2'.
-//   2. Add a `migrateV1ToV2` step here that reads the old keys, transforms
-//      each value, and writes the new keys.
-//   3. Keep the v1 reader around for one release so a user upgrading from
-//      the previous version is migrated on first read instead of losing data.
+// ─── Storage version migration (NeveraLista) ─────────────────────────────────
+// Placeholder para futuras migraciones. Hoy no hay nada que migrar: los datos
+// del esqueleto anterior (gym) NO se convierten, se descartan.
 //
-// For now (MVP) there is nothing to migrate; this file is the placeholder
-// the next sprint will hang real logic on. Keeping it empty-but-present makes
-// the upgrade path obvious without forcing dead code today.
+// Cuando cambie el formato en disco:
+//   1. Bump de CURRENT_VERSION en keys.ts ('v1' → 'v2').
+//   2. Añadir un paso aquí que lea las claves v1, transforme y escriba v2.
+//   3. Mantener el lector v1 una release para no perder datos al actualizar.
 
 import { CURRENT_VERSION } from './keys';
 
-/**
- * Plan: declare the set of migrations from `from` → CURRENT_VERSION. The
- * factory below is a no-op today, but its signature is the contract: every
- * migration receives the raw AsyncStorage-like interface and returns a
- * promise that resolves once the new shape is persisted.
- */
+/** Un paso de migración concreto (from → to). */
 export interface MigrationStep {
   readonly from: string;
   readonly to: string;
@@ -25,30 +17,26 @@ export interface MigrationStep {
 }
 
 /**
- * Minimal storage surface a migration needs. Matches the subset of
- * AsyncStorage we actually use (getItem/setItem/removeItem + multiGet for
- * snapshots) so the test harness can drive it without RN.
+ * Superficie mínima de storage que necesita una migración. Coincide con el
+ * subconjunto de AsyncStorage que usamos, así el harness de tests puede
+ * manejarla sin RN.
  */
 export interface MigrationStorage {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
   removeItem(key: string): Promise<void>;
-  multiGet(keys: readonly string[]): Promise<readonly (readonly [string, string | null])[]>;
 }
 
 /**
- * All known migrations. Empty in v1; extend this array when v2 lands.
- *
- * Order matters: the runner walks top-to-bottom and stops when `current` matches
- * a step's `to`.
+ * Migraciones conocidas. Vacía en v1; extender este array cuando llegue v2.
+ * El orden importa: el runner va de arriba a abajo.
  */
 export const MIGRATIONS: readonly MigrationStep[] = [] as const;
 
 /**
- * Run every migration that brings the storage forward to CURRENT_VERSION.
- *
- * Today this is a no-op: MIGRATIONS is empty. The function still exists so
- * the repository can call it on every read without conditionals.
+ * Ejecuta las migraciones que llevan el storage hasta CURRENT_VERSION.
+ * Hoy es un no-op (MIGRATIONS está vacío); la función existe para que el
+ * repositorio pueda llamarla sin condicionales.
  */
 export async function runMigrations(storage: MigrationStorage): Promise<void> {
   for (const step of MIGRATIONS) {
