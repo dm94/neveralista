@@ -12,6 +12,7 @@ import {
 } from '../src/ui/components/icons';
 import { ThemeProvider } from '../src/ui/theme/ThemeContext';
 import { useTheme } from '../src/ui/theme/useTheme';
+import { Header } from '../src/ui/components/Header';
 
 function Row({
   label,
@@ -68,36 +69,17 @@ function Gallery(): React.JSX.Element {
         </View>
       </Row>
       <Text style={{ color: theme.colors.onBg, fontSize: 18, fontWeight: '700', marginTop: 12 }}>
-        Header simulado (como el Inventario)
+        Header real (componente Header del design system)
       </Text>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          minHeight: 56,
-          paddingHorizontal: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: theme.colors.outline,
-          backgroundColor: theme.colors.bg,
-        }}
-      >
-        <View style={{ minWidth: 44, alignItems: 'flex-start' }}>
-          <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <ChevronLeftIcon size={26} color={theme.colors.primary} />
-          </View>
-        </View>
-        <Text style={{ flex: 1, textAlign: 'center', color: theme.colors.onBg, fontSize: 17, fontWeight: '600' }}>
-          Inventario
-        </Text>
-        <View style={{ minWidth: 44, alignItems: 'flex-end', flexDirection: 'row', gap: 4 }}>
-          <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <SlidersIcon size={22} color={theme.colors.primary} />
-          </View>
-          <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <PlusIcon size={22} color={theme.colors.primary} />
-          </View>
-        </View>
-      </View>
+      <Header
+        title="Inventario"
+        actionIcon="plus"
+        onActionPress={() => undefined}
+        actionAccessibilityLabel="Añadir producto"
+        secondaryActionIcon="sliders"
+        onSecondaryActionPress={() => undefined}
+        secondaryActionAccessibilityLabel="Abrir ajustes"
+      />
       <Text style={{ color: theme.colors.onBgMuted, fontSize: 12, marginTop: 8 }}>
         Los iconos deben verse con trazo uniforme, mismo tamaño aparente y
         centrados en sus cajas de 40 px.
