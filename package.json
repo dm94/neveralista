@@ -2,7 +2,7 @@
   "name": "neveralista",
   "version": "0.0.1",
   "private": true,
-  "description": "Registro de entrenamientos con cronómetro, manos libres y vibración. MVP offline-first.",
+  "description": "Inventario de frigo con foto→IA, avisos de caducidad y códigos de barras. MVP offline-first.",
   "scripts": {
     "dev": "react-native start",
     "android": "react-native run-android",
