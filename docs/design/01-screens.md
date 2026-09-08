@@ -17,7 +17,8 @@ stack no muestra cabecera propia (`headerShown: false`).
 
 ## 1. Inventario (`InventoryScreen`, HOME)
 
-- **Cabecera**: título «Inventario» + «+» (Añadir) + «⚙» (Ajustes).
+- **Cabecera**: título «Inventario» + icono plus (Añadir) + icono sliders
+  (Ajustes), vectoriales vía `src/ui/components/icons.tsx`.
 - **Lista** (`FlatList`): filas ordenadas por caducidad — caducados primero,
   después por fecha ascendente, sin fecha al final.
 - **Fila**: emoji de estado (🔴🟡🟢⚪) · nombre · cantidad con unidad ·

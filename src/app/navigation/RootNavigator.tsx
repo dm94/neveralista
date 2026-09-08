@@ -10,7 +10,7 @@
 //
 // La cabecera por defecto del stack se estiliza con los tokens del tema.
 // Las pantallas llevan además su propio `Header` del design system como
-// título/acciones (los botones "+"/"⚙" de InventoryScreen viven ahí).
+// título/acciones (los iconos plus/sliders de InventoryScreen viven ahí).
 
 import { createStackNavigator } from '@react-navigation/stack';
 import { useTheme } from '../../ui/theme/useTheme';

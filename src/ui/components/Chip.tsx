@@ -8,6 +8,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/useTheme';
 import type { Theme } from '../theme/tokens';
+import { CloseIcon } from './icons';
 
 export type ChipVariant = 'default' | 'selected' | 'filter';
 
@@ -63,9 +64,7 @@ export function Chip({
       <View style={styles.row}>
         <Text style={[styles.label, { color: textColor }]}>{label}</Text>
         {isFilter && (
-          <Text style={[styles.clear, { color: textColor }]} accessibilityLabel={a11yLabel}>
-            ✕
-          </Text>
+          <CloseIcon size={12} color={textColor} />
         )}
       </View>
     </Pressable>
@@ -89,9 +88,5 @@ const makeStyles = (theme: Theme) =>
     },
     label: {
       ...theme.typography.label,
-    },
-    clear: {
-      fontSize: 12,
-      fontWeight: '600',
     },
   });

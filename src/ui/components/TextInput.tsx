@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../theme/useTheme';
 import type { Theme } from '../theme/tokens';
+import { CloseIcon } from './icons';
 
 export type TextInputType = 'text' | 'numeric' | 'search';
 
@@ -110,7 +111,7 @@ export function TextInput({
             style={styles.clearButton}
             hitSlop={8}
           >
-            <Text style={[styles.clearIcon, { color: theme.colors.onBgMuted }]}>✕</Text>
+            <CloseIcon size={14} color={theme.colors.onBgMuted} />
           </Pressable>
         )}
       </View>
@@ -148,9 +149,6 @@ const makeStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: -theme.spacing[2],
-    },
-    clearIcon: {
-      fontSize: 16,
     },
     errorText: {
       ...theme.typography.caption,

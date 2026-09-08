@@ -2,9 +2,9 @@
 // Inventario: listado de productos ordenado por caducidad (el más urgente
 // primero), acento y emoji por estado (🔴 expired · 🟡 soon · 🟢 ok · ⚪ sin
 // fecha), acciones «Consumir» (resta 1 unidad; elimina al llegar a 0) y
-// «Quitar» (elimina). Header propio del design system con «+» (Añadir) y
-// «⚙» (Ajustes). Sin React en la lógica: buildInventoryRows + acciones
-// inyectando los repos del factory.
+// «Quitar» (elimina). Header propio del design system con iconos vectoriales
+// de añadir (plus) y ajustes (sliders). Sin React en la lógica:
+// buildInventoryRows + acciones inyectando los repos del factory.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -114,11 +114,11 @@ export function InventoryScreen({
     <View style={styles.screen} testID="inventory-screen">
       <Header
         title="Inventario"
-        actionLabel="+"
+        actionIcon="plus"
         onActionPress={() => navigation.navigate(ROUTES.ADD)}
         actionAccessibilityLabel="Añadir producto"
         actionTestID="inventory-add-button"
-        secondaryActionLabel="⚙"
+        secondaryActionIcon="sliders"
         onSecondaryActionPress={() => navigation.navigate(ROUTES.SETTINGS)}
         secondaryActionAccessibilityLabel="Abrir ajustes"
         secondaryActionTestID="inventory-settings-button"

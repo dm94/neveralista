@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/useTheme';
 import type { Theme } from '../theme/tokens';
+import { MinusIcon, PlusIcon } from './icons';
 
 export interface StepperProps {
   /** Current numeric value. */
@@ -96,7 +97,10 @@ export function Stepper({
         accessibilityState={{ disabled: !canDecrement }}
         style={[styles.button, !canDecrement && styles.buttonDisabled]}
       >
-        <Text style={[styles.buttonText, !canDecrement && styles.buttonTextDisabled]}>−</Text>
+        <MinusIcon
+          size={20}
+          color={canDecrement ? theme.colors.primary : theme.colors.onBgFaint}
+        />
       </Pressable>
 
       <View
@@ -117,7 +121,10 @@ export function Stepper({
         accessibilityState={{ disabled: !canIncrement }}
         style={[styles.button, !canIncrement && styles.buttonDisabled]}
       >
-        <Text style={[styles.buttonText, !canIncrement && styles.buttonTextDisabled]}>+</Text>
+        <PlusIcon
+          size={20}
+          color={canIncrement ? theme.colors.primary : theme.colors.onBgFaint}
+        />
       </Pressable>
     </View>
   );
@@ -142,15 +149,6 @@ const makeStyles = (theme: Theme) =>
     },
     buttonDisabled: {
       opacity: 0.45,
-    },
-    buttonText: {
-      fontSize: 24,
-      fontWeight: '600',
-      color: theme.colors.primary,
-      lineHeight: 28,
-    },
-    buttonTextDisabled: {
-      color: theme.colors.onBgFaint,
     },
     valueContainer: {
       minWidth: 64,

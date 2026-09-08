@@ -35,7 +35,10 @@
 
 ## Componentes (`src/ui/components/`)
 
-- **Header** — título de pantalla + acciones (los «+»/«⚙» del Inventario viven aquí).
+- **Header** — título de pantalla + acciones con **iconos vectoriales**
+  (`icons.tsx`: plus, sliders, chevron, close, minus — dibujados con Views,
+  nunca glifos de texto que cada fuente renderiza distinto). Los iconos de
+  Añadir/Ajustes del Inventario viven aquí.
 - **Card** — contenedor de filas y formularios.
 - **Button** — primario/secundario/peligroso.
 - **TextInput** — con `error?: string` bajo el campo (validación por campo).
