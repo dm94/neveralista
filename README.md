@@ -15,14 +15,14 @@ typecheck, tests, build web + APK Android).
 
 ### Features funcionando
 
-| Capacidad | Detalle |
-|-----------|---------|
-| Inventario | Productos ordenados por caducidad (caducados primero, sin fecha al final) con estado 🟢 🟡 🔴 ⚪ y etiqueta («Caduca en 3d»). Acciones **Consumir** (resta 1, elimina al agotar) y **Quitar** |
-| Añadir por foto | Galería (nativa en Android, `<input type=file>` en web) → IA de visión sugiere nombre/caducidad/cantidad → **el humano confirma y edita** antes de guardar |
-| Añadir manual | Nombre, cantidad con unidad, fecha, EAN opcional |
-| EAN | **Escaneo con la cámara** (lector nativo, sin IA) o tecleado. BD local aprendida (pre-relleno instantáneo, sin red) → si es nuevo, **Open Food Facts**; al guardar se aprende el registro local (`timesUsed` acumulativo) |
-| Ajustes | API OpenAI-compatible de visión (URL base, modelo, API key enmascarada), días de aviso (0–30), hora (0–23) |
-| Avisos | Banner al abrir con el aviso más urgente (caducados primero), **dedupe por día natural** (clave UTC), estado persistido. El plan con slots futuros queda listo para la fase de notificaciones nativas |
+| Capacidad       | Detalle                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventario      | Productos ordenados por caducidad (caducados primero, sin fecha al final) con estado 🟢 🟡 🔴 ⚪ y etiqueta («Caduca en 3d»). Acciones **Consumir** (resta 1, elimina al agotar) y **Quitar**                             |
+| Añadir por foto | Galería (nativa en Android, `<input type=file>` en web) → IA de visión sugiere nombre/caducidad/cantidad → **el humano confirma y edita** antes de guardar                                                                |
+| Añadir manual   | Nombre, cantidad con unidad, fecha, EAN opcional                                                                                                                                                                          |
+| EAN             | **Escaneo con la cámara** (lector nativo, sin IA) o tecleado. BD local aprendida (pre-relleno instantáneo, sin red) → si es nuevo, **Open Food Facts**; al guardar se aprende el registro local (`timesUsed` acumulativo) |
+| Ajustes         | API OpenAI-compatible de visión (URL base, modelo, API key enmascarada), días de aviso (0–30), hora (0–23)                                                                                                                |
+| Avisos          | Banner al abrir con el aviso más urgente (caducados primero), **dedupe por día natural** (clave UTC), estado persistido. El plan con slots futuros queda listo para la fase de notificaciones nativas                     |
 
 ### Fuera del MVP (fase 2)
 
@@ -46,8 +46,19 @@ npm run lint:check
 npm run build:web
 npm run web
 
-# Android (requiere JDK/SDK; en CI se genera el APK debug)
+# Android conectado (requiere JDK/SDK + dispositivo/emulador)
 npm run android
+
+# Crear APK release standalone (JS+Hermes embebidos; no necesita Metro)
+npm run android:apk
+# Salida: android/app/build/outputs/apk/release/app-release.apk
+
+# Crear APK debug (para desarrollo con Metro)
+npm run android:apk:debug
+# Salida: android/app/build/outputs/apk/debug/app-debug.apk
+
+# Instalar el release en un dispositivo conectado (opcional)
+adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
 ## Arquitectura (resumen)
