@@ -6,6 +6,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/useTheme';
 import type { Theme } from '../theme/tokens';
+import { ChevronLeftIcon, PlusIcon, SlidersIcon } from './icons';
 
 export interface HeaderProps {
   /** Screen title. */
@@ -14,16 +15,20 @@ export interface HeaderProps {
   readonly showBack?: boolean;
   /** Back handler; required when showBack is true. */
   readonly onBack?: () => void;
-  /** Right-side action label, e.g. "+" or "···". */
+  /** Right-side action label (text), e.g. "···". Mutuamente excluyente con actionIcon. */
   readonly actionLabel?: string;
+  /** Right-side action icon (vectorial, preferible a label). */
+  readonly actionIcon?: 'plus' | 'sliders';
   /** Right-side action handler. */
   readonly onActionPress?: () => void;
   /** accessibilityLabel for the action button. */
   readonly actionAccessibilityLabel?: string;
   /** Optional testID for the action button. */
   readonly actionTestID?: string;
-  /** Second right-side action label (e.g. "⚙"), to the right of the primary. */
+  /** Second right-side action (a la derecha de la primaria). */
   readonly secondaryActionLabel?: string;
+  /** Second right-side action icon (vectorial). */
+  readonly secondaryActionIcon?: 'plus' | 'sliders';
   /** Second right-side action handler. */
   readonly onSecondaryActionPress?: () => void;
   /** accessibilityLabel for the secondary action button. */
@@ -33,15 +38,32 @@ export interface HeaderProps {
   readonly testID?: string;
 }
 
+/** Iconos disponibles en las acciones del header. */
+function HeaderIcon({
+  icon,
+  color,
+}: {
+  readonly icon: 'plus' | 'sliders';
+  readonly color: string;
+}): React.JSX.Element {
+  return icon === 'plus' ? (
+    <PlusIcon size={22} color={color} />
+  ) : (
+    <SlidersIcon size={22} color={color} />
+  );
+}
+
 export function Header({
   title,
   showBack = false,
   onBack,
   actionLabel,
+  actionIcon,
   onActionPress,
   actionAccessibilityLabel,
   actionTestID,
   secondaryActionLabel,
+  secondaryActionIcon,
   onSecondaryActionPress,
   secondaryActionAccessibilityLabel,
   secondaryActionTestID,
@@ -49,6 +71,13 @@ export function Header({
 }: HeaderProps): React.JSX.Element {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
+  const hasPrimaryAction =
+    (actionIcon !== undefined || actionLabel !== undefined) &&
+    onActionPress !== undefined;
+  const hasSecondaryAction =
+    (secondaryActionIcon !== undefined || secondaryActionLabel !== undefined) &&
+    onSecondaryActionPress !== undefined;
+  const iconColor = theme.colors.primary;
   return (
     <View style={styles.container} testID={testID}>
       <View style={styles.side}>
@@ -60,7 +89,9 @@ export function Header({
             hitSlop={8}
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
           >
-            <Text style={styles.back}>‹</Text>
+            <View style={styles.backBox}>
+              <ChevronLeftIcon size={26} color={iconColor} />
+            </View>
           </Pressable>
         )}
       </View>
@@ -68,33 +99,44 @@ export function Header({
         {title}
       </Text>
       <View style={[styles.side, styles.right]}>
-        {actionLabel !== undefined && onActionPress !== undefined && (
+        {hasSecondaryAction && (
+          <Pressable
+            onPress={onSecondaryActionPress}
+            accessibilityRole="button"
+            accessibilityLabel={
+              secondaryActionAccessibilityLabel ?? secondaryActionLabel ?? ''
+            }
+            hitSlop={8}
+            testID={secondaryActionTestID}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <View style={styles.actionBox}>
+              {secondaryActionIcon !== undefined ? (
+                <HeaderIcon icon={secondaryActionIcon} color={iconColor} />
+              ) : (
+                <Text style={styles.action}>{secondaryActionLabel}</Text>
+              )}
+            </View>
+          </Pressable>
+        )}
+        {hasPrimaryAction && (
           <Pressable
             onPress={onActionPress}
             accessibilityRole="button"
-            accessibilityLabel={actionAccessibilityLabel ?? actionLabel}
+            accessibilityLabel={actionAccessibilityLabel ?? actionLabel ?? ''}
             hitSlop={8}
             testID={actionTestID}
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
           >
-            <Text style={styles.action}>{actionLabel}</Text>
+            <View style={styles.actionBox}>
+              {actionIcon !== undefined ? (
+                <HeaderIcon icon={actionIcon} color={iconColor} />
+              ) : (
+                <Text style={styles.action}>{actionLabel}</Text>
+              )}
+            </View>
           </Pressable>
         )}
-        {secondaryActionLabel !== undefined &&
-          onSecondaryActionPress !== undefined && (
-            <Pressable
-              onPress={onSecondaryActionPress}
-              accessibilityRole="button"
-              accessibilityLabel={
-                secondaryActionAccessibilityLabel ?? secondaryActionLabel
-              }
-              hitSlop={8}
-              testID={secondaryActionTestID}
-              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-            >
-              <Text style={styles.action}>{secondaryActionLabel}</Text>
-            </Pressable>
-          )}
       </View>
     </View>
   );
@@ -125,6 +167,12 @@ const makeStyles = (theme: Theme) =>
       lineHeight: 40,
       paddingHorizontal: theme.spacing[2],
     },
+    backBox: {
+      minWidth: 40,
+      minHeight: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     title: {
       ...theme.typography.h3,
       color: theme.colors.onBg,
@@ -135,6 +183,11 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.primary,
       fontSize: 24,
       lineHeight: 32,
-      paddingHorizontal: theme.spacing[2],
+    },
+    actionBox: {
+      minWidth: 40,
+      minHeight: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
   });

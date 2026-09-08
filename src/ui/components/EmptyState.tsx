@@ -23,7 +23,7 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({
-  icon = '🦕',
+  icon = '🥬',
   title,
   message,
   ctaLabel,
