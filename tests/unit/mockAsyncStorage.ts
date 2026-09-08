@@ -68,8 +68,8 @@ export function createMockAsyncStorage(): MockAsyncStorage {
  * Usage:
  *   const mock = createMockAsyncStorage();
  *   populateMockStore(mock, {
- *     'gymbrosaurio/v1/templates': '[{ "id": "t1", ... }]',
- *     'gymbrosaurio/v1/sessions': 'not-valid-json',
+ *     'neveralista.products.v1': '[{ "id": "p1", ... }]',
+ *     'neveralista.ean.v1': 'not-valid-json',
  *   });
  */
 export function populateMockStore(

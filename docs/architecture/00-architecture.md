@@ -1,118 +1,86 @@
-# Arquitectura — Gymbrosaurio
+# Arquitectura — NeveraLista
 
-> Decisiones técnicas registradas como Architecture Decision Records (ADR). Cada decisión incluye contexto, decisión y consecuencias. Las decisiones nuevas se añaden al final y no se reescriben las antiguas.
+> Decisiones técnicas registradas como ADR (contexto → decisión → consecuencias).
 
 ## Contexto
 
-App de registro de entrenamientos de gimnasio. Sin backend en el MVP: todos los datos viven en el dispositivo. Objetivo multiplataforma con un solo código: Android (prioridad), iOS y web.
+Inventario de frigo para un único usuario, sin backend: todos los datos viven en
+el dispositivo. Android prioritario; web como canal de desarrollo/CI; iOS aparcado.
 
-## Modelo de datos (borrador de trabajo)
+## ADR-001: React Native CLI 0.75.4 + TypeScript estricto
 
-> El PO y el diseño pueden proponer ajustes; este es el punto de partida técnico. Los identificadores son strings UUID generados en cliente.
+- **Contexto**: app móvil sencilla, un solo desarrollador, sin backend.
+- **Decisión**: RN CLI (no Expo) con TS estricto (`exactOptionalPropertyTypes`
+  incluido), misma matriz probada de Gymbrosaurio (screens 3.34.0,
+  gesture-handler 2.18.1, safe-area-context 4.10.9, minSdk 24).
+- **Consecuencias**: build nativo solo en CI (no hay JDK local); builds Android
+  via GitHub Actions (APK debug como artifact).
 
-```
-Exercise
-  id: string            # UUID v4
-  name: string
-  machineRef?: string   # nombre/ref de máquina; ausente = ejercicio libre
-  muscleGroups: string[]
-  notes?: string
+## ADR-002: Sin backend, datos locales en AsyncStorage
 
-SetConfig
-  targetReps?: number      # modo repeticiones
-  targetTime?: number      # modo tiempo (segundos); excluyente con targetReps
-  targetWeight?: number    # kg (opcional)
-  restSeconds: number      # descanso tras la serie
+- **Contexto**: privacidad (fotos → API de visión solo puntual) y cero coste.
+- **Decisión**: repositorios sobre AsyncStorage; el **repositorio es el único
+  consumidor de storage**; la UI nunca toca AsyncStorage. Claves versionadas
+  `neveralista.<entidad>.v1` (ver `data/storage/keys.ts`). El serializador es
+  **estricto**: registro inválido → descartado con log (dato corrupto), sin
+  migraciones automáticas.
+- **Consecuencias**: sin sincronización multi-dispositivo (fuera de alcance).
 
-TemplateExercise
-  exerciseId: string
-  order: number
-  setConfig: SetConfig     # se puede sobreescribir por serie en el futuro
+## ADR-003: Dominio puro
 
-WorkoutTemplate
-  id: string
-  name: string
-  createdAt: timestamp
-  updatedAt: timestamp
-  exercises: TemplateExercise[]
+- **Decisión**: `src/domain/` no importa React Native ni storage. Tipos
+  (`Product`, `EanRecord`, `AppSettings`), validación (checksum **EAN-13**,
+  fechas ISO), frescura (`getExpiryStatus`, `daysUntilExpiry`,
+  `sortProductsByExpiry`) y plan de notificaciones (`buildNotificationPlan`).
+- **Consecuencias**: el dominio se testea 100 % con Jest sin mocks de RN.
 
-PerformedSet
-  targetReps?: number
-  performedReps: number
-  weight?: number
-  duration?: number        # para ejercicios por tiempo
-  completed: boolean
+## ADR-004: Visión por API OpenAI-compatible
 
-ExerciseResult
-  exerciseId: string
-  order: number
-  restSeconds: number
-  sets: PerformedSet[]
+- **Contexto**: reconocer producto/caducidad/cantidad desde una foto sin depender
+  de un proveedor concreto.
+- **Decisión**: cliente con `baseUrl` + `apiKey` + `model` configurables en
+  Ajustes (OpenAI, OpenRouter, Groq o servidor local). Salida JSON estricta
+  validada en cliente; la IA **sugiere**, el humano **confirma** siempre en el
+  formulario antes de guardar. La API key solo se persiste si el campo no está
+  vacío (enmascarada en UI).
+- **Consecuencias**: sin coste fijo; el usuario pone su propia key.
 
-Session
-  id: string
-  templateId?: string      # null = sesión libre
-  templateName?: string    # snapshot por si la plantilla se borra
-  startedAt: timestamp
-  endedAt?: timestamp      # null = sesión en curso/interrumpida
-  results: ExerciseResult[]
-```
+## ADR-005: EAN — BD local aprendida + Open Food Facts
 
-**Regla de volumen**: `volumen = Σ (peso × performedReps)` por sesión y por ejercicio a lo largo del tiempo.
+- **Decisión**: al confirmar un alta con EAN válido se guarda en BD local
+  (`EanRecord` con `timesUsed` acumulativo y `lastSeenAt`). Reintroducir un EAN
+  conocido pre-rellena **sin IA ni red**. EAN desconocido → consulta a
+  **Open Food Facts** (API pública, sin key); si no está, se rellena a mano.
+- **Consecuencias**: OFF es solo fuente de sugerencia, nunca autoridad.
 
-**Snapshot de plantilla**: al iniciar sesión se copian nombre y configuración en la `Session`; editar o borrar la plantilla después no altera el historial.
+## ADR-006: Avisos sin backend
 
-## Decisiones
+- **Decisión**: el dominio calcula urgencias (`buildNotificationPlan`, horizonte
+  de 7 días). En el MVP la entrega es un **banner al abrir** con el aviso más
+  urgente (caducados primero) y **dedupe por día natural** (clave UTC en
+  `notificationStateRepository`). El plan con slots futuros queda expuesto para
+  la fase 2 (notificaciones nativas con notifee).
 
-### ADR-001 — React Native CLI en lugar de Expo
+## ADR-007: Navegación con `@react-navigation/stack` (JS puro)
 
-- **Contexto**: salida prevista a Android, iOS y web. Expo simplifica builds y web, pero reduce el control nativo.
-- **Decisión**: React Native CLI puro + React Native Web, elección explícita del propietario del producto.
-- **Consecuencias**: más configuración inicial (gradle, Xcode, metro para web) y mantenimiento nativo manual; control total de dependencias nativas. Los builds en la nube pueden usar EAS build sin migrar a Expo Go.
+- **Contexto**: `native-stack` arrastra `react-native-screens`, cuyos deep
+  imports internos (`react-native/Libraries/...`) no existen en
+  react-native-web y rompen `build:web`.
+- **Decisión**: pila con `@react-navigation/stack` para todas las plataformas
+  (patrón probado en Gymbrosaurio). Pantallas: Inventario (home) → Añadir → Ajustes.
 
-### ADR-002 — TypeScript estricto
+## ADR-008: Metro resolver sin `preferNativePlatform` en web
 
-- **Decisión**: `strict: true` en `tsconfig.json`, sin `any` implícito.
-- **Consecuencias**: el dominio queda tipado de extremo a extremo; los tests y la UI se apoyan en los mismos tipos.
+- **Contexto**: el resolver de Metro prefiere `*.native.ts` **también en web**
+  (solo comprueba la plataforma, no si es nativa), por lo que un split
+  `pickImage.ts` / `pickImage.native.ts` arrastraba el módulo nativo
+  `react-native-image-picker` al bundle web y lo rompía.
+- **Decisión**: en `metro.config.js`, los imports relativos en plataforma web se
+  resuelven con `preferNativePlatform: false` (`.web.ts` → `.ts`). Verificado
+  por grafo de módulos: el bundle web no contiene el picker; el Android sí.
+- **Consecuencias**: el split multiplataforma por sufijo `.native.ts` es seguro.
 
-### ADR-003 — Arquitectura en capas: domain / data / ui
+## ADR-009: Descanso de diseño — tema propio, jade
 
-- **Decisión**: tres capas con dependencias unidireccionales `ui → domain ← data`.
-  - `domain`: modelos, casos de uso, lógica de negocio (volumen, cronómetro, validaciones). Sin dependencias de React ni de almacenamiento.
-  - `data`: implementaciones de repositorios (AsyncStorage en MVP). Implementa interfaces definidas en `domain`.
-  - `ui`: pantallas y componentes. Solo conoce casos de uso e interfaces, nunca la implementación de almacenamiento.
-- **Consecuencias**: el dominio es 100 % testeable con Jest sin emuladores; cambiar de almacenamiento (o añadir backend) no toca UI ni dominio.
-
-### ADR-004 — Persistencia local con Repository pattern
-
-- **Contexto**: sin backend en el MVP; posible migración futura.
-- **Decisión**: interfaces `WorkoutTemplateRepository`, `SessionRepository`, `ExerciseRepository` en `domain`; implementación con **AsyncStorage** (compatible Android/iOS/web) en `data`. Claves versionadas (`gymbrosaurio/v1/...`) para permitir migraciones.
-- **Consecuencias**: límite práctico de AsyncStorage (~5–6 MB, web) aceptable para el MVP; si el historial crece, se añade una implementación SQLite/IndexedDB sin tocar el resto. La migración a backend será una implementación REST de las mismas interfaces.
-
-### ADR-005 — Estado de la sesión activa con hooks + context
-
-- **Contexto**: se contemplaban Redux/Zustand.
-- **Decisión**: estado local de sesión con React Context + reducer propio en `ui`, y lógica de transiciones (trabajo → descanso → siguiente serie) encapsulada en un caso de uso de `domain` (`SessionEngine`), testeable sin React.
-- **Consecuencias**: sin dependencia extra; el motor de sesión (lo crítico) es puro y testeable al 100 %. Si la complejidad crece, se evaluará Zustand (ADR futuro).
-
-### ADR-006 — Estrategia de testing
-
-- **Decisión**:
-  - Unitarios (`tests/`): Jest + ts-jest. Objetivo: 80 % de cobertura en `src/domain/`, 70 % en `src/data/`.
-  - Componentes: React Native Testing Library.
-  - E2E (`e2e/`): Detox en Android (flujos críticos: crear plantilla, ejecutar sesión, ver historial).
-  - Web: pruebas manuales guiadas por checklist (Chrome y Firefox) hasta que se justifique Playwright.
-- **Consecuencias**: QA puede validar el motor de sesión y el cálculo de volumen desde el Sprint 1, antes de que exista UI.
-
-### ADR-007 — Cronómetro y sesiones interrumpidas
-
-- **Contexto**: Android (Doze) e iOS pueden pausar timers en background; el usuario puede cerrar la app a mitad de sesión.
-- **Decisión**:
-  - El tiempo de referencia se calcula con **timestamps** (`Date.now()`), nunca contando ticks; así el cronómetro no deriva si el sistema pausa el proceso.
-  - La sesión en curso se persiste en cada transición (serie completada, ejercicio cambiado). Al reabrir la app, si hay sesión sin `endedAt`, se ofrece **reanudar o descartar**.
-- **Consecuencias**: sin notificaciones en background en el MVP (limitación documentada); la sesión sobrevive a cierres de app.
-
-### ADR-008 — Navegación con React Navigation
-
-- **Decisión**: stack + bottom tabs (Inicio/plantillas · Historial · Estadísticas). Pantallas de sesión activa a pantalla completa fuera del flujo de tabs.
-- **Consecuencias**: patrón estándar, bien soportado en web con `react-native-web`.
+Identidad visual propia (jade `#1B7A4A`), no copiada de otras apps. Tokens en
+`src/ui/theme/tokens.ts`; estados de frescura con color de acento por fila.

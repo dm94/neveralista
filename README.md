@@ -1,117 +1,67 @@
-# Gymbrosaurio
+# NeveraLista
 
-Registro de entrenamientos con cronómetro, manos libres y vibración. **MVP offline-first.**
+Inventario de frigo con **foto → IA → confirmación**, avisos de caducidad y
+códigos de barras (EAN). **MVP offline-first:** sin backend, sin cuentas, un
+usuario, datos locales en el móvil.
 
 > Stack: React Native CLI 0.75.4 + TypeScript estricto + React Native Web + Jest.
 
 ---
 
-## Estado del proyecto — MVP completo
+## Estado — MVP (fases A + B mergeadas a `main`)
 
-El MVP está cerrado. Los 14 criterios **Must** del recorrido (US-01 … US-21, planta­
-llas → sesión → historial → estadísticas) están implementados al 100 % salvo el
-detalle documentado abajo. Cobertura de `src/domain/`: **97 %** statements
-(objetivo MVP: ≥ 80 %). Build web compila. 17 suites / **219 tests** en verde.
+La app es navegable de punta a punta. **165 tests en verde**, CI 4/4 (lint,
+typecheck, tests, build web + APK Android).
 
 ### Features funcionando
 
 | Capacidad | Detalle |
 |-----------|---------|
-| Plantillas | Crear, listar, editar, eliminar (US-01, US-02, US-03, US-04, US-05) |
-| Catálogo local | Ejercicios seed sin red (US-06); crear/editar ejercicios propios (US-07, US-08) |
-| Sesión activa | Iniciar desde plantilla con snapshot (US-10); completar series con reps/peso o duración (US-11); cronómetro de descanso derivado de timestamps, no de ticks (US-12); pausar / reanudar (US-13); cancelar sin guardar (US-14); finalizar con confirmación (US-16) |
-| Historial | Listar por fecha descendente (US-17); ver detalle con series, peso, reps, duración (US-18); borrar sesión (US-19) |
-| Estadísticas | Volumen semanal + total + mejor set (US-20); progresión histórica por ejercicio (US-21); explicación de series no calculables (US-22) |
-| Ajustes | Tema claro/oscuro/sistema; unidad kg/lb; aviso de persistencia local (US-23, US-24) |
+| Inventario | Productos ordenados por caducidad (caducados primero, sin fecha al final) con estado 🟢 🟡 🔴 ⚪ y etiqueta («Caduca en 3d»). Acciones **Consumir** (resta 1, elimina al agotar) y **Quitar** |
+| Añadir por foto | Galería (nativa en Android, `<input type=file>` en web) → IA de visión sugiere nombre/caducidad/cantidad → **el humano confirma y edita** antes de guardar |
+| Añadir manual | Nombre, cantidad con unidad, fecha, EAN opcional |
+| EAN | BD local aprendida (pre-relleno instantáneo, sin red) → si es nuevo, **Open Food Facts**; al guardar se aprende el registro local (`timesUsed` acumulativo) |
+| Ajustes | API OpenAI-compatible de visión (URL base, modelo, API key enmascarada), días de aviso (0–30), hora (0–23) |
+| Avisos | Banner al abrir con el aviso más urgente (caducados primero), **dedupe por día natural** (clave UTC), estado persistido. El plan con slots futuros queda listo para la fase de notificaciones nativas |
 
-### Gap conocido del MVP
+### Fuera del MVP (fase 2)
 
-- **US-15 · Recuperar sesión interrumpida al abrir la app**: el motor de dominio está completo (`src/domain/session/recovery.ts` + tests), pero falta la pantalla UI y la lógica en `App.tsx` que muestre el diálogo "reanudar / descartar" al detectar una sesión sin `endedAt`. Documentado en `docs/qa/03-mvp-must-criteria.md`.
-
-### Verificación de QA final
-
-Ver `docs/qa/03-mvp-must-criteria.md` para la tabla completa Must vs implementación y los gates verificados (`tsc --noEmit`, `npm test`, `npm run build:web`, `lint:check`, cobertura).
+- Notificaciones nativas con la app cerrada (notifee)
+- Escáner EAN con cámara (hoy el EAN se teclea a mano)
+- Recetas con lo que hay en el frigo
+- iOS (aparcado; el scaffolding se regenera con `npx react-native init` si se retoma)
 
 ---
 
-## Cómo arrancar el proyecto
-
-### Prerrequisitos
-
-- **Node** ≥ 20
-- **Web** (verificado en esta VM): cualquier navegador moderno
-- **Android** / **iOS**: requiere JDK 17 + Android SDK (Android) o Xcode (iOS) en una máquina distinta. **Esta VM no tiene JDK ni SDK**, por lo que las builds nativas (`npm run android`, `npm run ios`) **no se pueden verificar aquí**. Para probarlas, clona el repo en una máquina con el toolchain nativo instalado.
-
-### Web (verificado)
-
-Servidor de desarrollo:
+## Ejecutar
 
 ```bash
 npm install
-npm run web
-# Abre http://localhost:8081 en Chrome o Firefox
-```
 
-Build de producción (genera `web/dist/bundle.js`):
+# Tests, tipos, lint
+npm test
+npm run typecheck
+npm run lint:check
 
-```bash
+# Web (bundle estático + servidor de desarrollo)
 npm run build:web
+npm run web
+
+# Android (requiere JDK/SDK; en CI se genera el APK debug)
+npm run android
 ```
 
-### Android / iOS (sin verificar en VM — disclaimer)
-
-```bash
-npm run android   # requiere JDK + Android SDK + emulador o dispositivo
-npm run ios       # requiere macOS + Xcode
-```
-
-> **Disclaimer**: los flujos end-to-end nativos están planificados con Detox Android (3 flujos críticos, ver `docs/qa/00-test-strategy.md`). Esta VM no tiene el toolchain nativo instalado; el equivalente web del recorrido Must se ha validado con Jest + `InMemoryRepository` + smoke test de integración (`tests/integration/mvpFlow.test.ts`). Las builds nativas deben ejecutarse fuera de la VM.
-
-### Tests
-
-```bash
-npm test                     # 17 suites · 219 tests
-npm run test -- --coverage   # con informe de cobertura
-npm run lint:check           # ESLint sobre src/ y tests/
-npm run typecheck            # tsc --noEmit
-```
-
----
-
-## Estructura del proyecto
+## Arquitectura (resumen)
 
 ```
 src/
-  app/             entry point + navegación (App.tsx, AppNavigator, MainTabs)
-  domain/          capa pura: tipos, motor de sesión, volumen, progresión, validaciones, snapshot
-  data/            repositorios (InMemory + AsyncStorage) y storage versionado
-  ui/              pantallas, componentes, tema, helpers de estadísticas
-tests/
-  unit/            tests por capa (dominio, sesión, plantillas, UI)
-  integration/     contrato de repositorio y smoke test de flujo MVP completo
-docs/
-  architecture/    ADRs y decisiones técnicas
-  product/         historias de usuario y criterios de aceptación
-  qa/              estrategia de testing + criterios Must verificados
+  domain/       # Puro: tipos, validación (EAN-13, fechas), frescura, plan de avisos
+  data/         # Repositorios AsyncStorage (repositorio = único consumidor de storage)
+  services/     # Clientes externos: visión (OpenAI-compatible), Open Food Facts
+  ui/           # Pantallas, componentes (design system), tokens de tema
+  app/          # Navegación (stack JS puro) y App root
 ```
 
-Arquitectura en capas `ui → domain ← data` (ADR-003). El dominio es puro y se
-ejecuta en Node sin React ni AsyncStorage.
-
----
-
-## Documentación
-
-- `docs/product/01-user-stories.md` — backlog de historias (Must/Should/Could)
-- `docs/product/02-acceptance-criteria.md` — criterios Given/When/Then
-- `docs/architecture/00-architecture.md` — ADRs (capas, snapshots, timestamps)
-- `docs/qa/00-test-strategy.md` — pirámide de tests del MVP
-- `docs/qa/03-mvp-must-criteria.md` — verificación final del MVP (este commit)
-
----
-
-This is a [**React Native**](https://reactnative.dev) project, bootstrapped using
-[`@react-native-community/cli`](https://github.com/react-native-community/cli).
-# Troubleshooting
-
-If you can't get this to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+Reglas: el dominio no importa RN ni storage; las pantallas no tocan AsyncStorage
+directamente (van a repositorios); la IA **sugiere**, el humano confirma.
+Docs completos en `docs/`.
