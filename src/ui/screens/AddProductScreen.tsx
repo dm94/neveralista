@@ -1,22 +1,27 @@
 // ─── AddProductScreen (NeveraLista) ─────────────────────────────────────────
-// Alta de producto con dos modos:
+// Alta de producto con tres modos:
 //  - FOTO: pickImage (base64, multiplataforma: input HTML en web,
 //    react-native-image-picker en nativo) → recognizeProduct con los
 //    ajustes del usuario → formulario de confirmación editable pre-rellenado.
 //  - MANUAL: nombre/cantidad/unidad/fecha/EAN opcional. Si el EAN existe en
 //    la BD local aprendida → pre-relleno instantáneo (sin IA ni red); si no
 //    y está completo, lookup en Open Food Facts y pre-relleno si `found`.
+//  - ESCANEO: pantalla dedicada con la cámara (react-native-camera-kit,
+//    lector de códigos nativo, sin IA) que devuelve un EAN-13 validado y
+//    dispara el MISMO pipeline que teclear el EAN: BD local → Open Food
+//    Facts → formulario. Accesible desde el menú y desde el campo EAN.
 //
 // La validación/construcción vive en addProduct.logic (pura, testeada).
 
-import React, { useCallback, useMemo, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { ROUTES, type RootStackScreenProps } from '../../app/navigation/types';
 import { useTheme } from '../theme/useTheme';
 import type { Theme } from '../theme/tokens';
 import { repositories } from '../../data/repositories/repositoryFactory';
 import { UNITS, type Product, type Unit } from '../../domain/types';
+import { validateEan } from '../../domain/validation';
 import { Header } from '../components/Header';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -61,6 +66,11 @@ export function AddProductScreen({
     'idle' | 'local' | 'remote' | 'notfound'
   >('idle');
   const [cameraAvailable] = useState<boolean>(() => isCameraAvailable());
+  /**
+   * Marca el retorno del escáner: el `useFocusEffect` de reset no debe limpiar
+   * el formulario que `onCode` está a punto de rellenar.
+   */
+  const returningFromScan = useRef(false);
 
   /** Aplica un formulario nuevo (tras IA/EAN) limpiando errores previos. */
   const applyForm = useCallback((next: ReturnType<typeof emptyProductForm>) => {
@@ -105,37 +115,69 @@ export function AddProductScreen({
   }, [applyForm, showToast]);
 
   // ── Modo MANUAL ──────────────────────────────────────────────────────────
-  /** Al salir del campo EAN: BD local primero, Open Food Facts después. */
-  const onEanEndEditing = useCallback(async () => {
-    const ean = form.ean.trim();
-    if (ean.length === 0 || validateProductForm({ ...form, ean }).ean !== undefined) {
-      return; // vacío o EAN inválido: nada que buscar
-    }
-    // 1) BD local aprendida: pre-relleno instantáneo, sin red.
-    try {
-      const record = await repositories.eanRepository.getByEan(ean);
-      if (record !== null) {
-        applyForm(formFromEanRecord(record));
-        setEanLookupState('local');
-        return;
+  /**
+   * Pipeline EAN → formulario, compartido por teclado y escáner de cámara:
+   * 1) BD local aprendida (pre-relleno instantáneo, sin red); 2) Open Food
+   * Facts (pre-relleno si `found`). El EAN consultado SIEMPRE queda en el
+   * campo: si OFF no lo conoce, el usuario continúa a mano con el código ya
+   * escrito/escaneado.
+   */
+  const lookupEan = useCallback(
+    async (rawEan: string) => {
+      const ean = rawEan.trim();
+      if (ean.length === 0 || !validateEan(ean).valid) {
+        return; // vacío o EAN inválido: nada que buscar
       }
-    } catch {
-      // BD local ilegible: seguimos con la red.
-    }
-    // 2) Open Food Facts (nunca lanza; found=false en cualquier fallo).
-    setBusy(true);
-    try {
-      const lookup = await fetchProductByEan(ean);
-      if (lookup.found) {
-        applyForm(formFromOff(lookup));
-        setEanLookupState('remote');
-      } else {
-        setEanLookupState('notfound');
+      // 1) BD local aprendida: pre-relleno instantáneo, sin red.
+      try {
+        const record = await repositories.eanRepository.getByEan(ean);
+        if (record !== null) {
+          applyForm(formFromEanRecord(record));
+          setEanLookupState('local');
+          return;
+        }
+      } catch {
+        // BD local ilegible: seguimos con la red.
       }
-    } finally {
-      setBusy(false);
-    }
-  }, [applyForm, form]);
+      // 2) Open Food Facts (nunca lanza; found=false en cualquier fallo).
+      setBusy(true);
+      try {
+        const lookup = await fetchProductByEan(ean);
+        if (lookup.found) {
+          applyForm(formFromOff(lookup, ean));
+          setEanLookupState('remote');
+        } else {
+          setEanLookupState('notfound');
+          // Conserva el código en el formulario para el alta a mano.
+          setForm((prev) => (prev.ean === ean ? prev : { ...prev, ean }));
+        }
+      } finally {
+        setBusy(false);
+      }
+    },
+    [applyForm],
+  );
+
+  /** Al salir del campo EAN tecleado a mano. */
+  const onEanEndEditing = useCallback(() => {
+    void lookupEan(form.ean);
+  }, [form.ean, lookupEan]);
+
+  /**
+   * Abre el escáner de cámara (lector nativo de códigos, sin IA). El EAN
+   * llega por callback de ruta: se vuelve atrás y se dispara el mismo
+   * pipeline que si se hubiera tecleado.
+   */
+  const openScanner = useCallback(() => {
+    navigation.navigate(ROUTES.SCAN, {
+      onCode: (ean: string) => {
+        returningFromScan.current = true;
+        navigation.goBack();
+        setMode('manual');
+        void lookupEan(ean);
+      },
+    });
+  }, [lookupEan, navigation]);
 
   /** Guarda el producto y vuelve al Inventario. */
   const onSave = useCallback(async () => {
@@ -190,9 +232,15 @@ export function AddProductScreen({
     applyForm(emptyProductForm());
   }, [applyForm]);
 
-  // Al volver a entrar en la pantalla, resetea el flujo completo.
+  // Al volver a entrar en la pantalla, resetea el flujo completo — salvo que
+  // se regresa de escanear: `onCode` ya está rellenando el formulario y el
+  // reset lo machacaría.
   useFocusEffect(
     useCallback(() => {
+      if (returningFromScan.current) {
+        returningFromScan.current = false;
+        return;
+      }
       setMode('menu');
       applyForm(emptyProductForm());
     }, [applyForm]),
@@ -239,11 +287,19 @@ export function AddProductScreen({
               testID="add-manual-button"
             />
           </Card>
-          {Platform.OS !== 'web' && (
-            <Text style={styles.platformNote}>
-              También puedes acercar el código de barras en el modo manual.
+          <Card testID="add-scan-card">
+            <Text style={styles.menuTitle}>Código de barras</Text>
+            <Text style={styles.menuHint}>
+              Escanea el EAN con la cámara: si ya diste de alta el producto se
+              rellena solo, y si no, se busca en Open Food Facts. Sin IA.
             </Text>
-          )}
+            <Button
+              label="Escanear código"
+              onPress={openScanner}
+              disabled={busy}
+              testID="add-scan-button"
+            />
+          </Card>
         </View>
         {toast !== null && (
           <Toast
@@ -319,6 +375,13 @@ export function AddProductScreen({
           onSubmitEditing={() => void onEanEndEditing()}
           returnKeyLabel="Buscar"
         />
+        <Button
+          variant="secondary"
+          label="📷 Escanear con la cámara"
+          onPress={openScanner}
+          disabled={busy}
+          testID="add-ean-scan-button"
+        />
         {eanLookupState === 'local' && (
           <Text style={styles.lookupInfo}>📝 Rellenado desde tu historial (EAN conocido)</Text>
         )}
@@ -370,11 +433,6 @@ const makeStyles = (theme: Theme) =>
     },
     menuTitle: { ...theme.typography.h3, color: theme.colors.onBg },
     menuHint: { ...theme.typography.caption, color: theme.colors.onBgMuted },
-    platformNote: {
-      ...theme.typography.caption,
-      color: theme.colors.onBgFaint,
-      textAlign: 'center',
-    },
     busy: {
       ...theme.typography.caption,
       color: theme.colors.onBgMuted,

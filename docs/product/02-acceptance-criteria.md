@@ -22,9 +22,11 @@ Cada criterio referencia la historia de usuario (US-xx) de
   siempre sobre el formulario visible (humano en el loop).
 - **AC-06 (US-08)** — Alta manual con fecha vacía → producto con estado ⚪ al
   final de la lista; con fecha inválida → error de validación por campo.
-- **AC-07 (US-09)** — EAN ya aprendido → pre-relleno instantáneo del formulario
-  (sin red). EAN nuevo con registro en Open Food Facts → pre-relleno del nombre.
-  EAN desconocido → formulario vacío, se puede guardar igualmente.
+- **AC-07 (US-09)** — Escanear un EAN ya aprendido → pre-relleno instantáneo del
+  formulario (sin red). EAN nuevo con registro en Open Food Facts → pre-relleno
+  del nombre conservando el código. EAN desconocido → formulario vacío **con el
+  EAN escaneado en su campo**, se completa a mano. Un QR/URL/basura leída por la
+  cámara nunca llega al formulario (solo EAN-13 válido, o equivalentes UPC-A/EAN-8).
 - **AC-08 (US-09)** — Guardar un producto con EAN válido crea/actualiza la BD
   local (`timesUsed` se incrementa, no se reinicia).
 

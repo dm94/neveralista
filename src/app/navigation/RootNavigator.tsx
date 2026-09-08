@@ -15,6 +15,7 @@
 import { createStackNavigator } from '@react-navigation/stack';
 import { useTheme } from '../../ui/theme/useTheme';
 import { AddProductScreen } from '../../ui/screens/AddProductScreen';
+import { BarcodeScannerScreen } from '../../ui/screens/BarcodeScannerScreen';
 import { InventoryScreen } from '../../ui/screens/InventoryScreen';
 import { SettingsScreen } from '../../ui/screens/SettingsScreen';
 import { ROUTES, type RootStackParamList } from './types';
@@ -43,6 +44,11 @@ export function RootNavigator(): React.JSX.Element {
         name={ROUTES.ADD}
         component={AddProductScreen}
         options={{ title: 'Añadir', headerShown: false }}
+      />
+      <Stack.Screen
+        name={ROUTES.SCAN}
+        component={BarcodeScannerScreen}
+        options={{ title: 'Escanear código', headerShown: false }}
       />
       <Stack.Screen
         name={ROUTES.SETTINGS}

@@ -83,6 +83,19 @@ describe('mapeos al formulario', () => {
     expect(form.quantity).toBe('1');
     expect(form.unit).toBe('unit');
     expect(form.expiryDate).toBe('');
+    // Sin EAN explícito (comportamiento histórico): campo vacío.
+    expect(form.ean).toBe('');
+  });
+
+  it('formFromOff: conserva el EAN consultado si se pasa (escaneado o tecleado)', () => {
+    const lookup: OffProductLookup = {
+      found: true,
+      name: 'Leche entera',
+      brand: 'Pascual',
+    };
+    const form = formFromOff(lookup, '8412345678905');
+    expect(form.name).toBe('Leche entera · Pascual');
+    expect(form.ean).toBe('8412345678905');
   });
 
   it('formFromEanRecord: usa cantidad y unidad aprendidas, incluye el EAN', () => {
