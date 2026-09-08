@@ -84,3 +84,19 @@ el dispositivo. Android prioritario; web como canal de desarrollo/CI; iOS aparca
 
 Identidad visual propia (jade `#1B7A4A`), no copiada de otras apps. Tokens en
 `src/ui/theme/tokens.ts`; estados de frescura con color de acento por fila.
+
+## ADR-010: Escáner de códigos de barras con `react-native-camera-kit`
+
+- **Contexto**: leer un EAN no requiere IA — el lector de códigos del sistema
+  (ML Kit) es nativo, instantáneo, offline y gratis. La IA de visión queda
+  reservada para lo que sí la necesita (foto de la etiqueta de caducidad).
+- **Decisión**: `react-native-camera-kit@15.0.1` con `scanBarcode` + `onReadCode`
+  (API JS estable documentada, similar en versiones posteriores; se pinnea
+  exacta para el build nativo). Pantalla dedicada en la pila (`Scan`) que
+  devuelve el EAN por callback de ruta; normalización pura testada
+  (`normalizeScannedCode`: EAN-13 tal cual, UPC-A/EAN-8 a GTIN-13 equivalente,
+  basura/QR → null). Permiso `CAMERA` en manifest; el prompt lo dispara el
+  propio `Camera` al montar. En web, pantalla informativa (el bundle web nunca
+  arrastra el paquete nativo — ADR-008).
+- **Consecuencias**: alta por código en ~1 s sin red; el pipeline
+  BD local → Open Food Facts es el mismo para EAN tecleado y escaneado.

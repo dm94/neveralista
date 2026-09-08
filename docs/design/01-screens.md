@@ -7,12 +7,13 @@
 
 ```
 Inventario (HOME)
-├── Añadir → menú { Foto | Manual } → Formulario de confirmación
+├── Añadir → menú { Foto | Manual | Escanear código } → Formulario de confirmación
+│              └── Escanear → Escáner (cámara) → vuelve con el EAN
 └── Ajustes
 ```
 
-Pila sin tabs en el MVP. Las tres pantallas llevan `Header` del design system;
-el stack no muestra cabecera propia (`headerShown: false`).
+Pila sin tabs en el MVP. Las pantallas llevan `Header` del design system; el
+stack no muestra cabecera propia (`headerShown: false`).
 
 ## 1. Inventario (`InventoryScreen`, HOME)
 
@@ -31,13 +32,28 @@ el stack no muestra cabecera propia (`headerShown: false`).
   web) → `recognizeProduct` con los ajustes del usuario → formulario editable
   pre-relleno + toast informativo. La IA nunca guarda sola.
 - **Flujo Manual**: nombre, cantidad (Stepper), unidad (Chips), fecha de
-  caducidad, EAN opcional.
-  - Al salir del campo EAN: **BD local aprendida** → pre-relleno instantáneo;
-    si no está → **Open Food Facts** → pre-relleno si `found`; si no → nada.
+  caducidad, EAN opcional **con botón «📷 Escanear con la cámara»** (abre la
+  pantalla de escaneo; el EAN vuelve al mismo campo).
+  - EAN (tecleado o escaneado): **BD local aprendida** → pre-relleno instantáneo;
+    si no está → **Open Food Facts** → pre-relleno si `found`; si no → nada, el
+    código queda en el campo para completar a mano.
 - **Guardar**: valida por campo (`TextInput.error`), guarda el `Product`,
   aprende el EAN (best-effort, `timesUsed` acumulativo) y vuelve al Inventario.
 
-## 3. Ajustes (`SettingsScreen`)
+## 3. Escáner (`BarcodeScannerScreen`)
+
+- **Cámara a pantalla completa** con `react-native-camera-kit` (lector nativo
+  ML Kit, sin IA ni red), marco y línea láser en color primario, leyenda
+  «Apunta al código de barras del envase».
+- **Anti-doble-lectura**: el primer EAN-13 válido cierra la pantalla; lecturas
+  repetidas y códigos ajenos (QR, URLs) se ignoran.
+- **Devolución por callback de ruta**: `onCode(ean)` → vuelve a Añadir y dispara
+  el pipeline EAN (BD local → OFF) igual que teclearlo.
+- **Web**: pantalla informativa (sin cámara del sistema en el MVP Android-first).
+- **Permiso**: `android.permission.CAMERA` en el manifest; el prompt del sistema
+  lo dispara el propio `Camera` al montar.
+
+## 4. Ajustes (`SettingsScreen`)
 
 - **Visión IA**: URL base, modelo, API key (enmascarada; solo se persiste si el
   campo no está vacío).

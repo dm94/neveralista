@@ -22,9 +22,10 @@ Formato: **Como** usuario de la nevera **quiero** … **para** …
   (la app nunca guarda sin mi confirmación).
 - **US-08 (Must)** — Dar de alta un producto a mano con nombre, cantidad,
   unidad y fecha de caducidad.
-- **US-09 (Must)** — Introducir el código de barras (EAN): si ya lo di de alta
-  antes, que el formulario se rellene solo (sin red); si no, que se consulte
-  Open Food Facts como sugerencia.
+- **US-09 (Must)** — Introducir el código de barras (EAN) **escaneándolo con la
+  cámara** (lector nativo, sin IA) o tecleándolo: si ya lo di de alta antes, que
+  el formulario se rellene solo (sin red); si no, que se consulte Open Food
+  Facts como sugerencia.
 
 ## Avisos
 

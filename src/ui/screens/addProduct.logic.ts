@@ -69,18 +69,20 @@ export function formFromVision(suggestion: VisionSuggestion): ProductFormState {
 }
 
 /**
- * Resultado de Open Food Facts → formulario pre-rellenado. La cantidad de
+ * Resultado de Open Food Facts → formulario pre-relleno. La cantidad de
  * OFF es texto libre («500 g») y no parseable de forma fiable: se deja la
  * cantidad por defecto (1) y el nombre/marca/categoría en el nombre.
+ * El EAN consultado se conserva en el formulario (el código físico del
+ * envase es un dato cierto, venga o no de la BD local).
  */
-export function formFromOff(lookup: OffProductLookup): ProductFormState {
+export function formFromOff(lookup: OffProductLookup, ean?: string): ProductFormState {
   const label = [lookup.name, lookup.brand].filter(Boolean).join(' · ');
   return {
     name: label.length > 0 ? label : (lookup.name ?? ''),
     quantity: '1',
     unit: 'unit',
     expiryDate: '',
-    ean: '',
+    ean: ean ?? '',
   };
 }
 

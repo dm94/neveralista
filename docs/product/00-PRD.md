@@ -24,7 +24,7 @@ en un segundo.
 | 1 | Inventario con estado de caducidad (🟢 🟡 🔴 ⚪) ordenado por urgencia | Must |
 | 2 | Alta por foto → sugerencia IA → **confirmación humana editable** | Must |
 | 3 | Alta manual (nombre, cantidad/unidad, fecha, EAN opcional) | Must |
-| 4 | EAN: BD local aprendida → pre-relleno sin red; si es nuevo → Open Food Facts | Must |
+| 4 | EAN: **escaneo con la cámara** (lector nativo) o tecleado; BD local aprendida → pre-relleno sin red; si es nuevo → Open Food Facts | Must |
 | 5 | Consumir (resta 1, elimina al agotar) y Quitar productos | Must |
 | 6 | Ajustes: API OpenAI-compatible de visión, días y hora de aviso | Must |
 | 7 | Aviso al abrir con lo más urgente, dedupe por día natural | Must |
@@ -32,7 +32,6 @@ en un segundo.
 ## Fuera de alcance (fase 2)
 
 - Notificaciones nativas con la app cerrada (notifee)
-- Escáner EAN con cámara
 - Recetas con el contenido del frigo
 - Multiusuario, sincronización en la nube, iOS
 
