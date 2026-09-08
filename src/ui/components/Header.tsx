@@ -95,9 +95,11 @@ export function Header({
           </Pressable>
         )}
       </View>
-      <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-        {title}
-      </Text>
+      <View pointerEvents="none" style={styles.titleWrap}>
+        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
       <View style={[styles.side, styles.right]}>
         {hasSecondaryAction && (
           <Pressable
@@ -154,12 +156,17 @@ const makeStyles = (theme: Theme) =>
       borderBottomColor: theme.colors.outline,
     },
     side: {
+      flex: 1,
       minWidth: 44,
       alignItems: 'flex-start',
       justifyContent: 'center',
     },
     right: {
-      alignItems: 'flex-end',
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: theme.spacing[1],
     },
     back: {
       color: theme.colors.primary,
@@ -173,10 +180,21 @@ const makeStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    titleWrap: {
+      // Centrado absoluto: insensible a que los lados tengan anchos distintos
+      // (atrás solo a la izquierda; 1-2 iconos a la derecha). Reserva 96 px
+      // por lado para no pisar las acciones en pantallas estrechas.
+      position: 'absolute',
+      left: 96,
+      right: 96,
+      top: 0,
+      bottom: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     title: {
       ...theme.typography.h3,
       color: theme.colors.onBg,
-      flex: 1,
       textAlign: 'center',
     },
     action: {
