@@ -11,14 +11,29 @@
 // Anti-doble-lectura: ML Kit puede entregar el mismo código varias veces
 // mientras se enfoca; se marca `done` y se ignora todo lo que llegue después.
 // En EAN ya aprendido el formulario se rellena igual (interés del usuario).
+//
+// Degradación elegante: si el binario nativo no registra RNCameraKitModule
+// (p. ej. JS nuevo con APK viejo, o viceversa), `require` lanza el
+// Invariant Violation de TurboModuleRegistry — se captura y la pantalla
+// muestra un aviso en lugar de reventar la app entera.
 
 import React, { useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Camera } from 'react-native-camera-kit';
 import { useTheme } from '../theme/useTheme';
 import { Header } from '../components/Header';
 import { normalizeScannedCode } from './scanBarcode.logic';
 import type { RootStackScreenProps } from '../../app/navigation/types';
+
+/** Componente Camera del paquete, o null si el módulo nativo no está. */
+const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() => {
+  try {
+    return require('react-native-camera-kit').Camera as React.ComponentType<
+      Record<string, unknown>
+    >;
+  } catch {
+    return null; // módulo nativo ausente (binario desactualizado)
+  }
+})();
 
 /** Pantalla de escaneo — cámara nativa con lector de códigos. */
 export function BarcodeScannerScreen({
@@ -57,9 +72,17 @@ export function BarcodeScannerScreen({
             No hay nada que escanear: entra desde «Añadir».
           </Text>
         </View>
+      ) : CameraOrNull === null ? (
+        <View style={styles.center}>
+          <Text style={styles.centerHint}>
+            El módulo de cámara no está en esta instalación de la app. Instala
+            el APK completo (release) de la última CI — el que tienes no
+            incluye el escáner.
+          </Text>
+        </View>
       ) : (
         <View style={styles.cameraWrap}>
-          <Camera
+          <CameraOrNull
             style={StyleSheet.absoluteFill}
             scanBarcode={true}
             showFrame={true}
