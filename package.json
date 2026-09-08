@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "react-native start",
     "android": "react-native run-android",
+    "android:apk": "cd android && ./gradlew assembleRelease",
+    "android:apk:debug": "cd android && ./gradlew assembleDebug",
     "ios": "react-native run-ios",
     "web": "node node_modules/metro/src/cli.js serve --platform web --port 8081 --config metro.config.js",
     "build:web": "node node_modules/metro/src/cli.js build web/entry.js --platform web --out web/dist/bundle.js --config metro.config.js",
