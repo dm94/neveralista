@@ -1,22 +1,3 @@
-// ─── Escáner de códigos de barras — implementación NATIVA (NeveraLista) ──────
-// Este archivo solo se resuelve en Android/iOS (sufijo .native.tsx). Usa
-// react-native-camera-kit: lector de códigos NATIVO del sistema, sin IA ni
-// red — la cámara entrega el número y el dominio valida el EAN-13.
-//
-// Permisos: Android declara android.permission.CAMERA en el manifest y el
-// propio Camera del paquete dispara el prompt del sistema al montar (API 23+
-//: permisos en tiempo de ejecución). Si el usuario lo deniega, la cámara
-// queda en negro: se muestra un aviso con la salida alternativa.
-//
-// Anti-doble-lectura: ML Kit puede entregar el mismo código varias veces
-// mientras se enfoca; se marca `done` y se ignora todo lo que llegue después.
-// En EAN ya aprendido el formulario se rellena igual (interés del usuario).
-//
-// Degradación elegante: si el binario nativo no registra RNCameraKitModule
-// (p. ej. JS nuevo con APK viejo, o viceversa), `require` lanza el
-// Invariant Violation de TurboModuleRegistry — se captura y la pantalla
-// muestra un aviso en lugar de reventar la app entera.
-
 import React, {useRef} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
@@ -24,40 +5,43 @@ import {Header} from '../components/Header';
 import {normalizeScannedCode} from './scanBarcode.logic';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useI18n} from '../i18n/useI18n';
-
-/** Componente Camera del paquete, o null si el módulo nativo no está. */
 const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() => {
   try {
     return require('react-native-camera-kit').Camera as React.ComponentType<
       Record<string, unknown>
     >;
   } catch {
-    return null; // módulo nativo ausente (binario desactualizado)
+    return null;
   }
 })();
-
-/** Pantalla de escaneo — cámara nativa con lector de códigos. */
 export function BarcodeScannerScreen({
   navigation,
 }: RootStackScreenProps<'Scan'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
-  // `done` evita entregas múltiples del mismo/otro código tras el primero.
   const done = useRef(false);
-
-  const handleReadCode = (event: {nativeEvent: {codeStringValue: string}}) => {
+  const handleReadCode = (event: {
+    nativeEvent: {
+      codeStringValue: string;
+    };
+  }) => {
     if (done.current || !navigation.isFocused()) {
       return;
     }
     const ean = normalizeScannedCode(event.nativeEvent.codeStringValue);
     if (ean === null) {
-      return; // código ajeno (QR, URL, basura): se sigue escaneando
+      return;
     }
     done.current = true;
-    navigation.navigate({name: ROUTES.ADD, params: {scannedEan: ean}, merge: true});
+    navigation.navigate({
+      name: ROUTES.ADD,
+      params: {
+        scannedEan: ean,
+      },
+      merge: true,
+    });
   };
-
   return (
     <View style={styles.screen} testID="scan-screen">
       <Header
@@ -88,18 +72,26 @@ export function BarcodeScannerScreen({
     </View>
   );
 }
-
 const makeStyles = (theme: ReturnType<typeof useTheme>['theme']) =>
   StyleSheet.create({
-    screen: {flex: 1, backgroundColor: theme.colors.bg},
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.bg,
+    },
     center: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       padding: theme.spacing[5],
     },
-    centerHint: {...theme.typography.body, color: theme.colors.onBgMuted},
-    cameraWrap: {flex: 1, overflow: 'hidden'},
+    centerHint: {
+      ...theme.typography.body,
+      color: theme.colors.onBgMuted,
+    },
+    cameraWrap: {
+      flex: 1,
+      overflow: 'hidden',
+    },
     hint: {
       position: 'absolute',
       bottom: 48,
@@ -108,7 +100,10 @@ const makeStyles = (theme: ReturnType<typeof useTheme>['theme']) =>
       textAlign: 'center',
       color: '#FFFFFF',
       textShadowColor: 'rgba(0, 0, 0, 0.8)',
-      textShadowOffset: {width: 0, height: 1},
+      textShadowOffset: {
+        width: 0,
+        height: 1,
+      },
       textShadowRadius: 4,
       ...theme.typography.bodyStrong,
     },

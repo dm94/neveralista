@@ -1,9 +1,3 @@
-// ─── SettingsScreen (NeveraLista) ───────────────────────────────────────────
-// Ajustes de la app: visión IA (baseUrl, modelo, API key), avisos
-// (warnDaysBefore, notifyHour), tema (claro/oscuro/sistema), copia de
-// seguridad, borrado de datos y privacidad. La lógica de validación vive en
-// settings.logic.ts (pura, testeada); aquí solo React.
-
 import React, {useCallback, useEffect, useState} from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
@@ -27,26 +21,41 @@ import {
   type SettingsFormState,
 } from './settings.logic';
 import {scheduleReminders} from '../../services/reminders';
-
 type SettingsPanel = 'none' | 'export' | 'import' | 'clear';
-
-const THEME_OPTIONS: readonly {readonly mode: ThemeMode; readonly labelKey: MessageKey}[] = [
-  {mode: 'light', labelKey: 'settings.themeLight'},
-  {mode: 'dark', labelKey: 'settings.themeDark'},
-  {mode: 'system', labelKey: 'settings.themeSystem'},
+const THEME_OPTIONS: readonly {
+  readonly mode: ThemeMode;
+  readonly labelKey: MessageKey;
+}[] = [
+  {
+    mode: 'light',
+    labelKey: 'settings.themeLight',
+  },
+  {
+    mode: 'dark',
+    labelKey: 'settings.themeDark',
+  },
+  {
+    mode: 'system',
+    labelKey: 'settings.themeSystem',
+  },
 ];
-
-const LANGUAGE_OPTIONS: readonly {readonly language: Language; readonly labelKey: MessageKey}[] = [
-  {language: 'es', labelKey: 'settings.languageEs'},
-  {language: 'en', labelKey: 'settings.languageEn'},
+const LANGUAGE_OPTIONS: readonly {
+  readonly language: Language;
+  readonly labelKey: MessageKey;
+}[] = [
+  {
+    language: 'es',
+    labelKey: 'settings.languageEs',
+  },
+  {
+    language: 'en',
+    labelKey: 'settings.languageEn',
+  },
 ];
-
-/** Pantalla de ajustes. */
 export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): React.JSX.Element {
   const {theme, preferences, setThemeMode} = useTheme();
   const {t, setLanguage} = useI18n();
   const styles = makeStyles(theme);
-
   const [form, setForm] = useState<SettingsFormState>(
     settingsFormFromSettings(DEFAULT_APP_SETTINGS),
   );
@@ -54,12 +63,13 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
     validateSettingsForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS)),
   );
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<{message: string; variant: 'info' | 'error'} | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'info' | 'error';
+  } | null>(null);
   const [panel, setPanel] = useState<SettingsPanel>('none');
   const [exportJson, setExportJson] = useState('');
   const [importText, setImportText] = useState('');
-
-  // Carga única al montar (el stack remonta la pantalla en cada visita).
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -78,22 +88,22 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       cancelled = true;
     };
   }, []);
-
-  /** Cambia un campo y revalida en caliente. */
   const patchField = useCallback((patch: Partial<SettingsFormState>) => {
     setForm(prev => {
-      const next = {...prev, ...patch};
+      const next = {
+        ...prev,
+        ...patch,
+      };
       setErrors(validateSettingsForm(next));
       return next;
     });
   }, []);
-
-  /** Toast efímero. */
   const showToast = useCallback((message: string, variant: 'info' | 'error') => {
-    setToast({message, variant});
+    setToast({
+      message,
+      variant,
+    });
   }, []);
-
-  /** Guarda solo si la validación pasa; feedback con toast. */
   const onSave = useCallback(async () => {
     const fieldErrors = validateSettingsForm(form);
     setErrors(fieldErrors);
@@ -114,16 +124,20 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         });
         return;
       }
-      setToast({message: t('settings.saved'), variant: 'info'});
+      setToast({
+        message: t('settings.saved'),
+        variant: 'info',
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : t('settings.saveError');
-      setToast({message, variant: 'error'});
+      setToast({
+        message,
+        variant: 'error',
+      });
     } finally {
       setBusy(false);
     }
   }, [form, showToast, t]);
-
-  /** Prepara la copia de seguridad (sin API key). */
   const openExport = useCallback(async () => {
     try {
       const [products, eanRecords] = await Promise.all([
@@ -140,8 +154,6 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       showToast(t('settings.exportError'), 'error');
     }
   }, [showToast, t]);
-
-  /** Valida e importa la copia: reemplaza inventario y BD de EAN. */
   const onImport = useCallback(async () => {
     const parsed = parseBackup(importText);
     if (!parsed.ok) {
@@ -176,8 +188,6 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       setBusy(false);
     }
   }, [importText, showToast, t]);
-
-  /** Borra todos los datos locales tras confirmar. */
   const onClear = useCallback(async () => {
     try {
       await clearLocalData();
@@ -189,7 +199,6 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       showToast(t('settings.clearError'), 'error');
     }
   }, [showToast, t]);
-
   return (
     <View style={styles.screen} testID="settings-screen">
       <Header
@@ -210,7 +219,9 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
                 <Button
                   variant={preferences.themeMode === option.mode ? 'primary' : 'secondary'}
                   label={label}
-                  accessibilityLabel={t('settings.themeA11y', {label: label.toLowerCase()})}
+                  accessibilityLabel={t('settings.themeA11y', {
+                    label: label.toLowerCase(),
+                  })}
                   onPress={() => setThemeMode(option.mode)}
                   testID={`settings-theme-${option.mode}`}
                 />
@@ -241,7 +252,11 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         <TextInput
           label={t('settings.baseUrl')}
           value={form.visionBaseUrl}
-          onChangeText={text => patchField({visionBaseUrl: text})}
+          onChangeText={text =>
+            patchField({
+              visionBaseUrl: text,
+            })
+          }
           error={errors.visionBaseUrl}
           placeholder={t('settings.baseUrlPlaceholder')}
           testID="settings-base-url-input"
@@ -249,7 +264,11 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         <TextInput
           label={t('settings.model')}
           value={form.visionModel}
-          onChangeText={text => patchField({visionModel: text})}
+          onChangeText={text =>
+            patchField({
+              visionModel: text,
+            })
+          }
           error={errors.visionModel}
           placeholder={t('settings.modelPlaceholder')}
           testID="settings-model-input"
@@ -257,7 +276,11 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         <TextInput
           label={t('settings.apiKey')}
           value={form.visionApiKey}
-          onChangeText={text => patchField({visionApiKey: text})}
+          onChangeText={text =>
+            patchField({
+              visionApiKey: text,
+            })
+          }
           placeholder={t('settings.apiKeyPlaceholder')}
           secure={true}
           testID="settings-api-key-input"
@@ -268,7 +291,11 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         <TextInput
           label={t('settings.warnDays')}
           value={form.warnDaysBefore}
-          onChangeText={text => patchField({warnDaysBefore: text})}
+          onChangeText={text =>
+            patchField({
+              warnDaysBefore: text,
+            })
+          }
           error={errors.warnDaysBefore}
           type="numeric"
           testID="settings-warn-days-input"
@@ -276,7 +303,11 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         <TextInput
           label={t('settings.notifyHour')}
           value={form.notifyHour}
-          onChangeText={text => patchField({notifyHour: text})}
+          onChangeText={text =>
+            patchField({
+              notifyHour: text,
+            })
+          }
           error={errors.notifyHour}
           type="numeric"
           testID="settings-notify-hour-input"
@@ -391,20 +422,38 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {flex: 1, backgroundColor: theme.colors.bg},
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.bg,
+    },
     container: {
       padding: theme.spacing[4],
       gap: theme.spacing[3],
     },
-    section: {...theme.typography.h3, color: theme.colors.onBg},
-    themeRow: {flexDirection: 'row', gap: theme.spacing[2]},
-    themeOption: {flex: 1},
-    saveRow: {paddingTop: theme.spacing[2]},
-    sheetBody: {paddingHorizontal: theme.spacing[4], gap: theme.spacing[3]},
-    sheetText: {...theme.typography.caption, color: theme.colors.onBgMuted},
+    section: {
+      ...theme.typography.h3,
+      color: theme.colors.onBg,
+    },
+    themeRow: {
+      flexDirection: 'row',
+      gap: theme.spacing[2],
+    },
+    themeOption: {
+      flex: 1,
+    },
+    saveRow: {
+      paddingTop: theme.spacing[2],
+    },
+    sheetBody: {
+      paddingHorizontal: theme.spacing[4],
+      gap: theme.spacing[3],
+    },
+    sheetText: {
+      ...theme.typography.caption,
+      color: theme.colors.onBgMuted,
+    },
     code: {
       ...theme.typography.caption,
       color: theme.colors.onBg,

@@ -1,45 +1,25 @@
-// ─── Header ──────────────────────────────────────────────────────────────────
-// Design system §5.9: cabecera de pantalla con título, acción atrás opcional,
-// acción primaria a la derecha (icono-texto) y acción overflow.
-
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {t} from '../../i18n';
 import {ChevronLeftIcon, PlusIcon, SlidersIcon} from './icons';
-
 export interface HeaderProps {
-  /** Screen title. */
   readonly title: string;
-  /** Show a back chevron; calls onBack. */
   readonly showBack?: boolean;
-  /** Back handler; required when showBack is true. */
   readonly onBack?: () => void;
-  /** Right-side action label (text), e.g. "···". Mutuamente excluyente con actionIcon. */
   readonly actionLabel?: string;
-  /** Right-side action icon (vectorial, preferible a label). */
   readonly actionIcon?: 'plus' | 'sliders';
-  /** Right-side action handler. */
   readonly onActionPress?: () => void;
-  /** accessibilityLabel for the action button. */
   readonly actionAccessibilityLabel?: string;
-  /** Optional testID for the action button. */
   readonly actionTestID?: string;
-  /** Second right-side action (a la derecha de la primaria). */
   readonly secondaryActionLabel?: string;
-  /** Second right-side action icon (vectorial). */
   readonly secondaryActionIcon?: 'plus' | 'sliders';
-  /** Second right-side action handler. */
   readonly onSecondaryActionPress?: () => void;
-  /** accessibilityLabel for the secondary action button. */
   readonly secondaryActionAccessibilityLabel?: string;
-  /** Optional testID for the secondary action button. */
   readonly secondaryActionTestID?: string;
   readonly testID?: string;
 }
-
-/** Iconos disponibles en las acciones del header. */
 function HeaderIcon({
   icon,
   color,
@@ -53,7 +33,6 @@ function HeaderIcon({
     <SlidersIcon size={22} color={color} />
   );
 }
-
 export function Header({
   title,
   showBack = false,
@@ -87,7 +66,9 @@ export function Header({
             accessibilityRole="button"
             accessibilityLabel={t('common.back')}
             hitSlop={8}
-            style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
+            style={({pressed}) => ({
+              opacity: pressed ? 0.6 : 1,
+            })}>
             <View style={styles.backBox}>
               <ChevronLeftIcon size={26} color={iconColor} />
             </View>
@@ -107,7 +88,9 @@ export function Header({
             accessibilityLabel={secondaryActionAccessibilityLabel ?? secondaryActionLabel ?? ''}
             hitSlop={8}
             testID={secondaryActionTestID}
-            style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
+            style={({pressed}) => ({
+              opacity: pressed ? 0.6 : 1,
+            })}>
             <View style={styles.actionBox}>
               {secondaryActionIcon !== undefined ? (
                 <HeaderIcon icon={secondaryActionIcon} color={iconColor} />
@@ -124,7 +107,9 @@ export function Header({
             accessibilityLabel={actionAccessibilityLabel ?? actionLabel ?? ''}
             hitSlop={8}
             testID={actionTestID}
-            style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
+            style={({pressed}) => ({
+              opacity: pressed ? 0.6 : 1,
+            })}>
             <View style={styles.actionBox}>
               {actionIcon !== undefined ? (
                 <HeaderIcon icon={actionIcon} color={iconColor} />
@@ -138,7 +123,6 @@ export function Header({
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
@@ -176,9 +160,6 @@ const makeStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     titleWrap: {
-      // Centrado absoluto: insensible a que los lados tengan anchos distintos
-      // (atrás solo a la izquierda; 1-2 iconos a la derecha). Reserva 96 px
-      // por lado para no pisar las acciones en pantallas estrechas.
       position: 'absolute',
       left: 96,
       right: 96,

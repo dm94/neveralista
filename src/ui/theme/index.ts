@@ -1,8 +1,6 @@
-// Public surface of the design system theme module.
 export {ThemeContext, ThemeProvider} from './ThemeContext';
 export type {ThemeContextValue, ThemeProviderProps} from './ThemeContext';
 export {useTheme} from './useTheme';
-
 export {
   LIGHT_COLORS,
   DARK_COLORS,
@@ -22,6 +20,5 @@ export type {
   RadiusTokens,
   ShadowTokens,
 } from './tokens';
-
 export {DEFAULT_PREFERENCES, isPreferences, mergePreferences} from './preferences';
 export type {Language, Preferences} from './preferences';

@@ -1,45 +1,23 @@
-// ─── Button ──────────────────────────────────────────────────────────────────
-// Design system §5.1: one component, four variants.
-//   primary     → relleno color.primary + onPrimary, alto 52, radius.md
-//   secondary   → fondo surface + borde outline + texto onBg, alto 48
-//   destructive → relleno color.danger + onDanger, alto 48
-//   ghost       → sin fondo ni borde, texto primary, alto 44
-//
-// Pressed: opacity 0.8 + scale 0.98. Disabled: opacity 0.45 (mantiene color).
-// Accesibilidad: accessibilityRole="button", touch target ≥ 44 px (52/48/44 según
-// variante), accessibilityLabel en español.
-
 import React, {useState} from 'react';
 import {ActivityIndicator, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
-
 export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
-
 export interface ButtonProps {
-  /** Variant of the button. Determines color, height and border treatment. */
   readonly variant?: ButtonVariant;
-  /** Button text (in Spanish, per design system P5). */
   readonly label: string;
-  /** Called on tap. */
   readonly onPress?: () => void;
-  /** Disabled state: opacity 0.45, no press feedback. */
   readonly disabled?: boolean;
-  /** Show a spinner instead of the label (async actions). */
   readonly loading?: boolean;
-  /** accessibilityLabel override; defaults to `label`. */
   readonly accessibilityLabel?: string;
-  /** Optional testID for e2e. */
   readonly testID?: string;
 }
-
 const HEIGHTS: Record<ButtonVariant, number> = {
   primary: 52,
   secondary: 48,
   destructive: 48,
   ghost: 44,
 };
-
 export function Button({
   variant = 'primary',
   label,
@@ -53,7 +31,6 @@ export function Button({
   const [pressed, setPressed] = useState(false);
   const styles = makeStyles(theme);
   const isInactive = disabled || loading;
-
   const background =
     variant === 'primary'
       ? theme.colors.primary
@@ -62,7 +39,6 @@ export function Button({
       : variant === 'secondary'
       ? theme.colors.surface
       : 'transparent';
-
   const foreground =
     variant === 'primary'
       ? theme.colors.onPrimary
@@ -71,7 +47,6 @@ export function Button({
       : variant === 'secondary'
       ? theme.colors.onBg
       : theme.colors.primary;
-
   return (
     <View style={variant === 'ghost' ? undefined : styles.fluidWrapper}>
       <Pressable
@@ -81,13 +56,26 @@ export function Button({
         onPressOut={() => setPressed(false)}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityState={{disabled: isInactive, busy: loading}}
+        accessibilityState={{
+          disabled: isInactive,
+          busy: loading,
+        }}
         style={() => [
           styles.base,
           styles[variant],
           {
             backgroundColor: background,
-            transform: pressed ? [{scale: 0.98}] : [{scale: 1}],
+            transform: pressed
+              ? [
+                  {
+                    scale: 0.98,
+                  },
+                ]
+              : [
+                  {
+                    scale: 1,
+                  },
+                ],
             opacity: isInactive ? 0.45 : pressed ? 0.8 : 1,
           },
         ]}
@@ -95,13 +83,20 @@ export function Button({
         {loading ? (
           <ActivityIndicator color={foreground} />
         ) : (
-          <Text style={[styles.label, {color: foreground}]}>{label}</Text>
+          <Text
+            style={[
+              styles.label,
+              {
+                color: foreground,
+              },
+            ]}>
+            {label}
+          </Text>
         )}
       </Pressable>
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     fluidWrapper: {

@@ -1,27 +1,16 @@
-// ─── EmptyState ──────────────────────────────────────────────────────────────
-// Design system §5.7: mensaje para listas sin datos, con icono opcional,
-// texto accionable y CTA. Alto contraste, texto centrado.
-
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {Button} from './Button';
-
 export interface EmptyStateProps {
-  /** Emoji or symbol shown above the message. */
   readonly icon?: string;
-  /** Main message (what is empty). */
   readonly title: string;
-  /** Actionable hint (what to do). */
   readonly message?: string;
-  /** CTA label; omit to render no button. */
   readonly ctaLabel?: string;
-  /** CTA handler; required when ctaLabel is set. */
   readonly onCtaPress?: () => void;
   readonly testID?: string;
 }
-
 export function EmptyState({
   icon = '🥬',
   title,
@@ -47,7 +36,6 @@ export function EmptyState({
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {

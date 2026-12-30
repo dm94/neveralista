@@ -1,7 +1,3 @@
-// ─── Public API of the domain layer (NeveraLista) ────────────────────────────
-// Domain is pure: zero React, zero AsyncStorage, zero platform code.
-// Safe to import from UI, data, or any test environment (Jest + Node).
-
 export * from './types';
 export {newId, resetIdGenerator, setCustomIdGenerator, UUID_V4_REGEX} from './ids';
 export {

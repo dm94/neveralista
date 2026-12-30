@@ -1,8 +1,3 @@
-// ─── AiConsent ───────────────────────────────────────────────────────────────
-// Pide confirmación antes de enviar datos fuera del dispositivo:
-//  - foto: se envía la foto al servicio de visión configurado.
-//  - ean: se consulta el código en Open Food Facts.
-
 import React from 'react';
 import {ScrollView, StyleSheet, Text} from 'react-native';
 import {BottomSheet} from './BottomSheet';
@@ -10,7 +5,6 @@ import {Button} from './Button';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {useI18n} from '../i18n/useI18n';
-
 export interface AiConsentProps {
   readonly photo: boolean;
   readonly endpoint: string;
@@ -18,7 +12,6 @@ export interface AiConsentProps {
   readonly onCancel: () => void;
   readonly onSend: () => void;
 }
-
 export function AiConsent({
   photo,
   endpoint,
@@ -58,9 +51,14 @@ export function AiConsent({
     </BottomSheet>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    body: {paddingHorizontal: theme.spacing[4], paddingBottom: theme.spacing[3]},
-    text: {...theme.typography.body, color: theme.colors.onBg},
+    body: {
+      paddingHorizontal: theme.spacing[4],
+      paddingBottom: theme.spacing[3],
+    },
+    text: {
+      ...theme.typography.body,
+      color: theme.colors.onBg,
+    },
   });

@@ -1,31 +1,18 @@
-// ─── Card ────────────────────────────────────────────────────────────────────
-// Design system §5.2: superficie color.surface, radius.md, elevation.1,
-// padding space.4. Variantes:
-//   - `interactive` → pressed elevation.0 + opacity 0.92 (filas de lista)
-//   - `accent`      → borde izquierdo de 4 px (primary | accent | danger)
-// Toda la card es táctil cuando navega (objetivo ≥ 48 px de alto).
-
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, View, type ViewStyle} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
-
 export type CardVariant = 'default' | 'interactive';
 export type CardAccent = 'none' | 'primary' | 'accent' | 'danger';
-
 export interface CardProps {
   readonly variant?: CardVariant;
-  /** Left accent bar color. 'none' = no bar. */
   readonly accent?: CardAccent;
-  /** When provided the card becomes pressable. */
   readonly onPress?: () => void;
   readonly children: React.ReactNode;
   readonly style?: ViewStyle;
-  /** accessibilityLabel for interactive cards. */
   readonly accessibilityLabel?: string;
   readonly testID?: string;
 }
-
 export function Card({
   variant = 'default',
   accent = 'none',
@@ -38,7 +25,6 @@ export function Card({
   const {theme} = useTheme();
   const [pressed, setPressed] = useState(false);
   const styles = makeStyles(theme);
-
   const accentColor =
     accent === 'primary'
       ? theme.colors.primary
@@ -47,9 +33,7 @@ export function Card({
       : accent === 'danger'
       ? theme.colors.danger
       : undefined;
-
   const isInteractive = variant === 'interactive' && onPress !== undefined;
-
   const body = (
     <View
       style={[
@@ -70,7 +54,6 @@ export function Card({
       {children}
     </View>
   );
-
   if (isInteractive) {
     return (
       <Pressable
@@ -85,10 +68,8 @@ export function Card({
       </Pressable>
     );
   }
-
   return body;
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     base: {

@@ -2,7 +2,6 @@ import {shoppingKey} from '../../domain/shopping';
 import type {ShoppingItem} from '../../domain/types';
 import {isShoppingItemArray} from '../storage/serializer';
 import type {ShoppingRepository} from './types';
-
 export function buildShoppingRepository(
   read: () => Promise<readonly ShoppingItem[]>,
   write: (items: readonly ShoppingItem[]) => Promise<void>,
@@ -33,7 +32,12 @@ export function buildShoppingRepository(
         if (match && (editing || !match.purchased)) {
           return 'duplicate';
         }
-        const next = match ? {...item, id: match.id} : item;
+        const next = match
+          ? {
+              ...item,
+              id: match.id,
+            }
+          : item;
         await persist(
           editing || match ? items.map(i => (i.id === next.id ? next : i)) : [...items, next],
         );

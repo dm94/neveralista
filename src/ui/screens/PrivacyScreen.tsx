@@ -1,6 +1,3 @@
-// ─── PrivacyScreen (NeveraLista) ─────────────────────────────────────────────
-// Política de privacidad visible dentro de la app.
-
 import React from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
@@ -8,7 +5,6 @@ import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {Header} from '../components/Header';
 import {useI18n} from '../i18n/useI18n';
-
 export function PrivacyScreen({navigation}: RootStackScreenProps<'Privacy'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
@@ -40,11 +36,23 @@ export function PrivacyScreen({navigation}: RootStackScreenProps<'Privacy'>): Re
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {flex: 1, backgroundColor: theme.colors.bg},
-    content: {padding: theme.spacing[4], gap: theme.spacing[2]},
-    h: {...theme.typography.h3, color: theme.colors.onBg, marginTop: theme.spacing[2]},
-    p: {...theme.typography.body, color: theme.colors.onBgMuted},
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.bg,
+    },
+    content: {
+      padding: theme.spacing[4],
+      gap: theme.spacing[2],
+    },
+    h: {
+      ...theme.typography.h3,
+      color: theme.colors.onBg,
+      marginTop: theme.spacing[2],
+    },
+    p: {
+      ...theme.typography.body,
+      color: theme.colors.onBgMuted,
+    },
   });

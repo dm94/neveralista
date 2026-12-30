@@ -1,4 +1,3 @@
-// Public surface of the UI component library.
 export {Button} from './Button';
 export type {ButtonProps, ButtonVariant} from './Button';
 export {Card} from './Card';

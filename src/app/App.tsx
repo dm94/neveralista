@@ -1,9 +1,3 @@
-// ─── App root (NeveraLista) ──────────────────────────────────────────────────
-// Fase B: ThemeProvider → NavigationContainer → RootNavigator (pila
-// Inventario · Añadir · Ajustes). Al arrancar, `openAppSync` recalcula el
-// plan de avisos del dominio, marca los entregados y devuelve la entrada más
-// urgente → banner Toast. Sin notificaciones con la app cerrada (regla MVP).
-
 import React, {useEffect, useState} from 'react';
 import {StatusBar, StyleSheet, View} from 'react-native';
 import {NavigationContainer, DarkTheme, DefaultTheme} from '@react-navigation/native';
@@ -13,12 +7,6 @@ import {RootNavigator} from './navigation/RootNavigator';
 import {Toast} from '../ui/components/Toast';
 import {repositories} from '../data/repositories/repositoryFactory';
 import {openAppSync, bannerMessage} from '../services/notifications';
-
-/**
- * Sincroniza avisos al arrancar y devuelve el mensaje del banner (o null).
- * Fire-and-forget: un fallo nunca impide abrir la app (openAppSync traga
- * errores de storage/red internamente).
- */
 async function syncNotificationsOnStart(): Promise<string | null> {
   try {
     const [products, settings] = await Promise.all([
@@ -33,13 +21,10 @@ async function syncNotificationsOnStart(): Promise<string | null> {
     return null;
   }
 }
-
-/** Árbol temado: StatusBar + navegación + banner de avisos. */
 function ThemedApp(): React.JSX.Element {
   const {theme} = useTheme();
   const isDark = theme.mode === 'dark';
   const [banner, setBanner] = useState<string | null>(null);
-
   useEffect(() => {
     let cancelled = false;
     void syncNotificationsOnStart().then(message => {
@@ -51,8 +36,6 @@ function ThemedApp(): React.JSX.Element {
       cancelled = true;
     };
   }, []);
-
-  // Colores de react-navigation alineados con el tema del design system.
   const navTheme = {
     ...(isDark ? DarkTheme : DefaultTheme),
     colors: {
@@ -65,7 +48,6 @@ function ThemedApp(): React.JSX.Element {
       notification: theme.colors.accent,
     },
   };
-
   return (
     <View style={styles.safe}>
       <StatusBar
@@ -88,7 +70,6 @@ function ThemedApp(): React.JSX.Element {
     </View>
   );
 }
-
 export function App(): React.JSX.Element {
   return (
     <ThemeProvider>
@@ -96,9 +77,10 @@ export function App(): React.JSX.Element {
     </ThemeProvider>
   );
 }
-
 export default App;
-
 const styles = StyleSheet.create({
-  safe: {flex: 1, backgroundColor: 'transparent'},
+  safe: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
 });

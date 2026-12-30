@@ -1,5 +1,4 @@
 import type {TranslationKey} from './en';
-
 export const es: Record<TranslationKey, string> = {
   'common.cancel': 'Cancelar',
   'common.close': 'Cerrar',
@@ -11,13 +10,11 @@ export const es: Record<TranslationKey, string> = {
   'common.decrease': 'Reducir {label}',
   'common.increase': 'Aumentar {label}',
   'common.removeFilter': 'Quitar filtro {label}',
-
   'nav.inventory': 'Inventario',
   'nav.add': 'Añadir',
   'nav.scan': 'Escanear código',
   'nav.settings': 'Ajustes',
   'nav.privacy': 'Privacidad',
-
   'inventory.title': 'Inventario',
   'inventory.addProduct': 'Añadir producto',
   'inventory.openSettings': 'Abrir ajustes',
@@ -31,7 +28,6 @@ export const es: Record<TranslationKey, string> = {
   'inventory.removeTitle': 'Quitar producto',
   'inventory.removeConfirm': '¿Quitar «{name}» del inventario?',
   'inventory.scheduleError': 'No se pudieron programar los avisos',
-
   'add.title': 'Añadir',
   'add.photoTitle': 'Con una foto',
   'add.photoHintCamera': 'Haz una foto a la etiqueta de caducidad y la IA rellena el formulario.',
@@ -73,7 +69,6 @@ export const es: Record<TranslationKey, string> = {
   'add.saveError': 'No se pudo guardar el producto',
   'add.analyzeError': 'No se pudo analizar la foto',
   'add.pickError': 'No se pudo elegir la foto',
-
   'settings.title': 'Ajustes',
   'settings.appearance': 'Apariencia',
   'settings.themeLight': 'Claro',
@@ -125,7 +120,6 @@ export const es: Record<TranslationKey, string> = {
   'settings.err.modelRequired': 'El modelo de visión es obligatorio',
   'settings.err.warnDays': 'Los días de aviso deben ser un entero entre 0 y 30',
   'settings.err.notifyHour': 'La hora de aviso debe ser un entero entre 0 y 23',
-
   'validation.productNameRequired': 'El nombre del producto es obligatorio',
   'validation.quantityInvalid': 'La cantidad debe ser mayor que 0',
   'validation.expiryInvalid': 'La fecha de caducidad no es válida',
@@ -136,7 +130,6 @@ export const es: Record<TranslationKey, string> = {
   'validation.baseUrlInvalid': 'La URL base debe ser una URL http(s) válida',
   'validation.eanInvalid': 'EAN inválido',
   'validation.productInvalid': 'Producto inválido',
-
   'privacy.title': 'Privacidad',
   'privacy.h.local': 'Datos en el dispositivo',
   'privacy.p.local':
@@ -153,7 +146,6 @@ export const es: Record<TranslationKey, string> = {
   'privacy.h.notif': 'Avisos',
   'privacy.p.notif':
     'En Android las notificaciones de caducidad se programan de forma local. No se envía ningún dato para ellas.',
-
   'scan.title': 'Escanear código',
   'scan.webTitle': '📷 Escáner no disponible en web',
   'scan.webHint':
@@ -161,7 +153,6 @@ export const es: Record<TranslationKey, string> = {
   'scan.noModule':
     'El módulo de cámara no está en esta instalación de la app. Instala el APK completo (release) de la última CI — el que tienes no incluye el escáner.',
   'scan.hint': 'Apunta al código de barras del envase',
-
   'consent.photoTitle': 'Enviar foto a la IA',
   'consent.eanTitle': 'Consultar Open Food Facts',
   'consent.photoBody':
@@ -172,7 +163,6 @@ export const es: Record<TranslationKey, string> = {
     'Solo se envía cuando pulsas el botón. Puedes cambiar el servicio en Ajustes o escribir los datos a mano.',
   'consent.sendPhoto': 'Enviar foto',
   'consent.consult': 'Consultar',
-
   'notif.expiredBanner': '⚠️ {name} ya ha caducado',
   'notif.expiresTodayBanner': '⚠️ {name} caduca hoy',
   'notif.expiresIn.one': '🟡 {name} caduca en {count} día',
@@ -181,11 +171,9 @@ export const es: Record<TranslationKey, string> = {
   'notif.expiredAgo': 'Caducado hace {days}d',
   'notif.expiresToday': 'Caduca hoy',
   'notif.expiresInShort': 'Caduca en {days}d',
-
   'pick.cameraPermission': 'Permite el acceso a la cámara o elige una foto de la galería.',
   'pick.openError': 'No se pudo abrir la foto. Prueba con otra imagen.',
   'pick.readError': 'No se pudo leer la imagen. Prueba con otra foto.',
-
   'vision.err.imageType': 'Elige una imagen JPEG, PNG, GIF o WebP.',
   'vision.err.network': 'No se pudo contactar con el servicio de visión (red o timeout).',
   'vision.err.invalidJson': 'La respuesta del servicio de visión no es JSON válido.',
@@ -195,7 +183,6 @@ export const es: Record<TranslationKey, string> = {
   'vision.err.invalidProductJson': 'El modelo no devolvió un JSON de producto válido.',
   'vision.err.notObject': 'El modelo no devolvió un objeto JSON de producto.',
   'vision.err.noName': 'El modelo no identificó el nombre del producto.',
-
   'backup.empty': 'La copia está vacía.',
   'backup.invalidJson': 'La copia no es JSON válido.',
   'backup.badFormat': 'La copia no tiene el formato esperado.',
@@ -205,7 +192,6 @@ export const es: Record<TranslationKey, string> = {
   'backup.badEan': 'La base de códigos de barras de la copia no es válida.',
   'backup.badKeys': 'La base de códigos de barras tiene claves incoherentes.',
   'backup.badShopping': 'La lista de la compra de la copia no es válida.',
-
   'shopping.error': 'No se pudo guardar el cambio.',
   'shopping.retry': 'Error al cargar la lista. Reintentar',
   'shopping.title': 'Lista de la compra',

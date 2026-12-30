@@ -1,12 +1,4 @@
-// ─── Design tokens ─────────────────────────────────────────────────────────────
-// Source of truth: docs/design/00-design-system.md
-// Tokens are plain objects; they carry no React context — only ThemeContext
-// wraps them and exposes a typed `theme` object to components.
-
 export type ThemeMode = 'light' | 'dark' | 'system';
-
-// ─── Color tokens ─────────────────────────────────────────────────────────────
-
 export interface ColorTokens {
   readonly bg: string;
   readonly surface: string;
@@ -28,7 +20,6 @@ export interface ColorTokens {
   readonly outline: string;
   readonly skeleton: string;
 }
-
 export const LIGHT_COLORS: ColorTokens = {
   bg: '#FAFAF7',
   surface: '#FFFFFF',
@@ -50,7 +41,6 @@ export const LIGHT_COLORS: ColorTokens = {
   outline: '#D5D9D5',
   skeleton: '#E5E7E3',
 } as const;
-
 export const DARK_COLORS: ColorTokens = {
   bg: '#121412',
   surface: '#1E211E',
@@ -72,18 +62,27 @@ export const DARK_COLORS: ColorTokens = {
   outline: '#3A3E3A',
   skeleton: '#262926',
 } as const;
-
-// ─── Typography tokens ────────────────────────────────────────────────────────
-
 export interface TypographyTokens {
   readonly display: {
     readonly fontSize: number;
     readonly lineHeight: number;
     readonly fontWeight: '700';
   };
-  readonly h1: {readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '700'};
-  readonly h2: {readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600'};
-  readonly h3: {readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600'};
+  readonly h1: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '700';
+  };
+  readonly h2: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '600';
+  };
+  readonly h3: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '600';
+  };
   readonly body: {
     readonly fontSize: number;
     readonly lineHeight: number;
@@ -110,21 +109,53 @@ export interface TypographyTokens {
     readonly fontWeight: '600';
   };
 }
-
 export const TYPOGRAPHY: TypographyTokens = {
-  display: {fontSize: 64, lineHeight: 68, fontWeight: '700'},
-  h1: {fontSize: 28, lineHeight: 34, fontWeight: '700'},
-  h2: {fontSize: 22, lineHeight: 28, fontWeight: '600'},
-  h3: {fontSize: 17, lineHeight: 24, fontWeight: '600'},
-  body: {fontSize: 16, lineHeight: 24, fontWeight: '400'},
-  bodyStrong: {fontSize: 16, lineHeight: 24, fontWeight: '600'},
-  label: {fontSize: 14, lineHeight: 20, fontWeight: '500'},
-  caption: {fontSize: 12, lineHeight: 16, fontWeight: '400'},
-  numeric: {fontSize: 20, lineHeight: 28, fontWeight: '600'},
+  display: {
+    fontSize: 64,
+    lineHeight: 68,
+    fontWeight: '700',
+  },
+  h1: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700',
+  },
+  h2: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '600',
+  },
+  h3: {
+    fontSize: 17,
+    lineHeight: 24,
+    fontWeight: '600',
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '400',
+  },
+  bodyStrong: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '600',
+  },
+  label: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+  },
+  caption: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '400',
+  },
+  numeric: {
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: '600',
+  },
 } as const;
-
-// ─── Spacing tokens ──────────────────────────────────────────────────────────
-
 export interface SpacingTokens {
   readonly 1: number;
   readonly 2: number;
@@ -135,7 +166,6 @@ export interface SpacingTokens {
   readonly 7: number;
   readonly 8: number;
 }
-
 export const SPACING: SpacingTokens = {
   1: 4,
   2: 8,
@@ -146,106 +176,120 @@ export const SPACING: SpacingTokens = {
   7: 40,
   8: 48,
 } as const;
-
-// ─── Border radius tokens ─────────────────────────────────────────────────────
-
 export interface RadiusTokens {
   readonly sm: number;
   readonly md: number;
   readonly lg: number;
   readonly pill: number;
 }
-
 export const RADIUS: RadiusTokens = {
   sm: 8,
   md: 12,
   lg: 16,
   pill: 999,
 } as const;
-
-// ─── Elevation tokens ────────────────────────────────────────────────────────
-
 export interface ShadowTokens {
   readonly 0: {
     readonly shadowColor: string;
-    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOffset: {
+      readonly width: number;
+      readonly height: number;
+    };
     readonly shadowOpacity: number;
     readonly shadowRadius: number;
     readonly elevation: number;
   };
   readonly 1: {
     readonly shadowColor: string;
-    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOffset: {
+      readonly width: number;
+      readonly height: number;
+    };
     readonly shadowOpacity: number;
     readonly shadowRadius: number;
     readonly elevation: number;
   };
   readonly 2: {
     readonly shadowColor: string;
-    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOffset: {
+      readonly width: number;
+      readonly height: number;
+    };
     readonly shadowOpacity: number;
     readonly shadowRadius: number;
     readonly elevation: number;
   };
   readonly 3: {
     readonly shadowColor: string;
-    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOffset: {
+      readonly width: number;
+      readonly height: number;
+    };
     readonly shadowOpacity: number;
     readonly shadowRadius: number;
     readonly elevation: number;
   };
 }
-
 function makeShadows(opacity: number): Omit<ShadowTokens, 0> {
   return {
     1: {
       shadowColor: '#000',
-      shadowOffset: {width: 0, height: 1},
+      shadowOffset: {
+        width: 0,
+        height: 1,
+      },
       shadowOpacity: opacity,
       shadowRadius: 3,
       elevation: 2,
     },
     2: {
       shadowColor: '#000',
-      shadowOffset: {width: 0, height: 4},
+      shadowOffset: {
+        width: 0,
+        height: 4,
+      },
       shadowOpacity: opacity,
       shadowRadius: 12,
       elevation: 4,
     },
     3: {
       shadowColor: '#000',
-      shadowOffset: {width: 0, height: 8},
+      shadowOffset: {
+        width: 0,
+        height: 8,
+      },
       shadowOpacity: opacity,
       shadowRadius: 24,
       elevation: 8,
     },
   };
 }
-
 export const LIGHT_SHADOWS: ShadowTokens = {
   0: {
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 0},
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
     shadowOpacity: 0,
     shadowRadius: 0,
     elevation: 0,
   },
   ...makeShadows(0.12),
 } as const;
-
 export const DARK_SHADOWS: ShadowTokens = {
   0: {
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 0},
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
     shadowOpacity: 0,
     shadowRadius: 0,
     elevation: 0,
   },
   ...makeShadows(0.24),
 } as const;
-
-// ─── Full theme object ───────────────────────────────────────────────────────
-
 export interface Theme {
   readonly mode: ThemeMode;
   readonly colors: ColorTokens;
@@ -254,7 +298,6 @@ export interface Theme {
   readonly radius: RadiusTokens;
   readonly shadows: ShadowTokens;
 }
-
 export function makeTheme(mode: 'light' | 'dark'): Theme {
   return {
     mode,

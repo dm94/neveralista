@@ -1,9 +1,3 @@
-// ─── TextInput ───────────────────────────────────────────────────────────────
-// Design system §5.3: surface + borde outline; foco: borde primary 2 px.
-// Alto 48 px. Label siempre visible arriba.
-// No usa placeholder como única guía (P1: usable con sudor/guantes).
-// Numérico: keyboardType="numeric", cifras con numeric tabular.
-
 import React, {useState} from 'react';
 import {
   KeyboardTypeOptions,
@@ -17,35 +11,21 @@ import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {t} from '../../i18n';
 import {CloseIcon} from './icons';
-
 export type TextInputType = 'text' | 'numeric' | 'search';
-
 export interface TextInputProps {
-  /** Label shown above the input (always visible, never placeholder). */
   readonly label: string;
-  /** Current value. */
   readonly value: string;
-  /** Called when the user changes the text. */
   readonly onChangeText: (text: string) => void;
-  /** Input type for keyboardType and formatting. */
   readonly type?: TextInputType;
-  /** Placeholder text shown when empty (secondary hint). */
   readonly placeholder?: string;
-  /** Error message shown below the input. */
   readonly error?: string | undefined;
-  /** Set to true to make the input non-editable. */
   readonly disabled?: boolean;
-  /** Called on submit (returnKeyLabel). */
   readonly onSubmitEditing?: () => void;
-  /** Return key label. */
   readonly returnKeyLabel?: string;
-  /** accessibilityLabel override. */
   readonly accessibilityLabel?: string;
-  /** Enmuestra el texto (contraseñas/API keys); pasa secureTextEntry a RN. */
   readonly secure?: boolean;
   readonly testID?: string;
 }
-
 export function TextInput({
   label,
   value,
@@ -63,23 +43,32 @@ export function TextInput({
   const {theme} = useTheme();
   const [focused, setFocused] = useState(false);
   const styles = makeStyles(theme);
-
   const keyboardType: KeyboardTypeOptions = type === 'numeric' ? 'numeric' : 'default';
-
   const hasClearButton = type === 'search' && value.length > 0;
-
   const borderColor = error
     ? theme.colors.danger
     : focused
     ? theme.colors.primary
     : theme.colors.outline;
-
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, {color: error ? theme.colors.danger : theme.colors.onBgMuted}]}>
+      <Text
+        style={[
+          styles.label,
+          {
+            color: error ? theme.colors.danger : theme.colors.onBgMuted,
+          },
+        ]}>
         {label}
       </Text>
-      <View style={[styles.inputWrapper, {borderColor, borderWidth: focused ? 2 : 1}]}>
+      <View
+        style={[
+          styles.inputWrapper,
+          {
+            borderColor,
+            borderWidth: focused ? 2 : 1,
+          },
+        ]}>
         <RNTextInput
           value={value}
           onChangeText={onChangeText}
@@ -92,7 +81,12 @@ export function TextInput({
           editable={!disabled}
           returnKeyLabel={returnKeyLabel}
           secureTextEntry={secure}
-          style={[styles.input, {color: disabled ? theme.colors.onBgFaint : theme.colors.onBg}]}
+          style={[
+            styles.input,
+            {
+              color: disabled ? theme.colors.onBgFaint : theme.colors.onBg,
+            },
+          ]}
           accessibilityLabel={accessibilityLabel ?? label}
           testID={testID}
         />
@@ -106,11 +100,20 @@ export function TextInput({
           </Pressable>
         )}
       </View>
-      {error && <Text style={[styles.errorText, {color: theme.colors.danger}]}>{error}</Text>}
+      {error && (
+        <Text
+          style={[
+            styles.errorText,
+            {
+              color: theme.colors.danger,
+            },
+          ]}>
+          {error}
+        </Text>
+      )}
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     wrapper: {

@@ -9,13 +9,11 @@ export const en = {
   'common.decrease': 'Decrease {label}',
   'common.increase': 'Increase {label}',
   'common.removeFilter': 'Remove filter {label}',
-
   'nav.inventory': 'Inventory',
   'nav.add': 'Add',
   'nav.scan': 'Scan code',
   'nav.settings': 'Settings',
   'nav.privacy': 'Privacy',
-
   'inventory.title': 'Inventory',
   'inventory.addProduct': 'Add product',
   'inventory.openSettings': 'Open settings',
@@ -29,7 +27,6 @@ export const en = {
   'inventory.removeTitle': 'Remove product',
   'inventory.removeConfirm': 'Remove “{name}” from the inventory?',
   'inventory.scheduleError': 'Could not schedule reminders',
-
   'add.title': 'Add',
   'add.photoTitle': 'With a photo',
   'add.photoHintCamera': 'Take a photo of the expiry label and the AI fills in the form.',
@@ -71,7 +68,6 @@ export const en = {
   'add.saveError': 'Could not save the product',
   'add.analyzeError': 'Could not analyse the photo',
   'add.pickError': 'Could not pick the photo',
-
   'settings.title': 'Settings',
   'settings.appearance': 'Appearance',
   'settings.themeLight': 'Light',
@@ -123,7 +119,6 @@ export const en = {
   'settings.err.modelRequired': 'The vision model is required',
   'settings.err.warnDays': 'Warn days must be an integer between 0 and 30',
   'settings.err.notifyHour': 'The reminder hour must be an integer between 0 and 23',
-
   'validation.productNameRequired': 'The product name is required',
   'validation.quantityInvalid': 'The quantity must be greater than 0',
   'validation.expiryInvalid': 'The expiry date is not valid',
@@ -134,7 +129,6 @@ export const en = {
   'validation.baseUrlInvalid': 'The base URL must be a valid http(s) URL',
   'validation.eanInvalid': 'Invalid EAN',
   'validation.productInvalid': 'Invalid product',
-
   'privacy.title': 'Privacy',
   'privacy.h.local': 'Data on the device',
   'privacy.p.local':
@@ -151,7 +145,6 @@ export const en = {
   'privacy.h.notif': 'Reminders',
   'privacy.p.notif':
     'On Android expiry notifications are scheduled locally. No data is sent for them.',
-
   'scan.title': 'Scan code',
   'scan.webTitle': '📷 Scanner not available on the web',
   'scan.webHint':
@@ -159,7 +152,6 @@ export const en = {
   'scan.noModule':
     'The camera module is not in this app installation. Install the full (release) APK from the latest CI — the one you have does not include the scanner.',
   'scan.hint': 'Point at the barcode on the package',
-
   'consent.photoTitle': 'Send photo to the AI',
   'consent.eanTitle': 'Look up on Open Food Facts',
   'consent.photoBody':
@@ -169,7 +161,6 @@ export const en = {
     'It is only sent when you press the button. You can change the service in Settings or type the data manually.',
   'consent.sendPhoto': 'Send photo',
   'consent.consult': 'Look up',
-
   'notif.expiredBanner': '⚠️ {name} has expired',
   'notif.expiresTodayBanner': '⚠️ {name} expires today',
   'notif.expiresIn.one': '🟡 {name} expires in {count} day',
@@ -178,11 +169,9 @@ export const en = {
   'notif.expiredAgo': 'Expired {days}d ago',
   'notif.expiresToday': 'Expires today',
   'notif.expiresInShort': 'Expires in {days}d',
-
   'pick.cameraPermission': 'Allow camera access or choose a photo from the gallery.',
   'pick.openError': 'Could not open the photo. Try another image.',
   'pick.readError': 'Could not read the image. Try another photo.',
-
   'vision.err.imageType': 'Choose a JPEG, PNG, GIF or WebP image.',
   'vision.err.network': 'Could not reach the vision service (network or timeout).',
   'vision.err.invalidJson': 'The vision service response is not valid JSON.',
@@ -192,7 +181,6 @@ export const en = {
   'vision.err.invalidProductJson': 'The model did not return a valid product JSON.',
   'vision.err.notObject': 'The model did not return a product JSON object.',
   'vision.err.noName': 'The model did not identify the product name.',
-
   'backup.empty': 'The backup is empty.',
   'backup.invalidJson': 'The backup is not valid JSON.',
   'backup.badFormat': 'The backup does not have the expected format.',
@@ -202,7 +190,6 @@ export const en = {
   'backup.badEan': 'The barcode database in the backup is not valid.',
   'backup.badKeys': 'The barcode database has mismatched keys.',
   'backup.badShopping': 'The shopping list in the backup is not valid.',
-
   'shopping.error': 'Could not save changes.',
   'shopping.retry': 'Could not load list. Retry',
   'shopping.title': 'Shopping list',
@@ -225,5 +212,4 @@ export const en = {
   'shopping.quantityInvalid': 'The quantity must be greater than 0',
   'shopping.nameRequired': 'The name is required',
 } as const;
-
 export type TranslationKey = keyof typeof en;

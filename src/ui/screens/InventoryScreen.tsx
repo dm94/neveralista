@@ -1,11 +1,3 @@
-// ─── InventoryScreen (NeveraLista) ──────────────────────────────────────────
-// Inventario: listado de productos ordenado por caducidad (el más urgente
-// primero), acento y emoji por estado (🔴 expired · 🟡 soon · 🟢 ok · ⚪ sin
-// fecha), acciones «Consumir» (resta 1 unidad; elimina al llegar a 0) y
-// «Quitar» (elimina). Header propio del design system con iconos vectoriales
-// de añadir (plus) y ajustes (sliders). Sin React en la lógica:
-// buildInventoryRows + acciones inyectando los repos del factory.
-
 import {scheduleReminders} from '../../services/reminders';
 import {displayDate} from './addProduct.logic';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
@@ -25,13 +17,10 @@ import {EmptyState} from '../components/EmptyState';
 import {Toast} from '../components/Toast';
 import {BottomSheet} from '../components/BottomSheet';
 import {useI18n} from '../i18n/useI18n';
-
-/** Pantalla de inventario (Home de la pila). */
 export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
-
   const [products, setProducts] = useState<readonly Product[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -39,8 +28,6 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const [buyingIds, setBuyingIds] = useState<readonly string[]>([]);
   const [pendingRemove, setPendingRemove] = useState<Product | null>(null);
   const [buyToast, setBuyToast] = useState<string | null>(null);
-
-  /** Recarga el listado, los ajustes y refresca el «ahora». */
   const refresh = useCallback(async () => {
     setNowMs(Date.now());
     try {
@@ -54,34 +41,25 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
         console.warn(t('inventory.scheduleError'));
       });
     } catch {
-      // Sin inventario legible → lista vacía (la app nunca se rompe).
       setProducts([]);
     }
   }, [t]);
-
-  // Recarga al abrir y en cada vuelta a la pantalla (add/consumir/ajustes).
   useFocusEffect(
     useCallback(() => {
       void refresh();
     }, [refresh]),
   );
-
-  // Re-render con etiquetas correctas mientras la pantalla queda abierta.
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
-
   const rows = useMemo(
     () => buildInventoryRows(products, settings, nowMs),
     [products, settings, nowMs],
   );
-
   const setBusy = useCallback((id: string, busy: boolean) => {
     setBusyIds(prev => (busy ? [...prev, id] : prev.filter(busyId => busyId !== id)));
   }, []);
-
-  /** Consumir 1 unidad (resta; elimina si llega a 0). */
   const onConsume = useCallback(
     async (product: Product) => {
       setBusy(product.id, true);
@@ -96,8 +74,6 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     },
     [refresh, setBusy],
   );
-
-  /** Quitar el producto del inventario. */
   const onRemove = useCallback(
     async (product: Product) => {
       setBusy(product.id, true);
@@ -112,12 +88,9 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     },
     [refresh, setBusy],
   );
-
   const setBuying = useCallback((id: string, busy: boolean) => {
     setBuyingIds(prev => (busy ? [...prev, id] : prev.filter(buyingId => buyingId !== id)));
   }, []);
-
-  /** Añade el producto a la lista de la compra (copia nombre/cantidad/unidad). */
   const onBuy = useCallback(
     async (product: Product) => {
       if (buyingIds.includes(product.id)) {
@@ -140,9 +113,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     },
     [buyingIds, setBuying, t],
   );
-
   const isEmpty = rows.length === 0;
-
   return (
     <View style={styles.screen} testID="inventory-screen">
       <Header
@@ -177,7 +148,9 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
               accent={row.accent}
               onPress={() => {
                 if (!busyIds.includes(row.product.id)) {
-                  navigation.navigate(ROUTES.ADD, {productId: row.product.id});
+                  navigation.navigate(ROUTES.ADD, {
+                    productId: row.product.id,
+                  });
                 }
               }}
               testID={`inventory-card-${row.product.id}`}
@@ -197,7 +170,9 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                   <Text
                     style={[
                       styles.expiry,
-                      row.expiryStatus === 'expired' && {color: theme.colors.danger},
+                      row.expiryStatus === 'expired' && {
+                        color: theme.colors.danger,
+                      },
                     ]}>
                     {row.quantityText} · {row.expiryText}
                   </Text>
@@ -211,7 +186,9 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                   <Button
                     variant="secondary"
                     label={t('inventory.buy')}
-                    accessibilityLabel={t('inventory.buyA11y', {name: row.product.name})}
+                    accessibilityLabel={t('inventory.buyA11y', {
+                      name: row.product.name,
+                    })}
                     onPress={() => {
                       void onBuy(row.product);
                     }}
@@ -247,7 +224,9 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
         testID="inventory-remove-sheet">
         <View style={styles.confirm}>
           <Text style={styles.confirmText}>
-            {t('inventory.removeConfirm', {name: pendingRemove?.name ?? ''})}
+            {t('inventory.removeConfirm', {
+              name: pendingRemove?.name ?? '',
+            })}
           </Text>
           <Button
             variant="destructive"
@@ -282,10 +261,12 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {flex: 1, backgroundColor: theme.colors.bg},
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.bg,
+    },
     list: {
       padding: theme.spacing[4],
       gap: theme.spacing[3],
@@ -295,10 +276,21 @@ const makeStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: theme.spacing[3],
     },
-    emoji: {fontSize: 24},
-    info: {flex: 1, gap: theme.spacing[1]},
-    name: {...theme.typography.bodyStrong, color: theme.colors.onBg},
-    expiry: {...theme.typography.caption, color: theme.colors.onBgMuted},
+    emoji: {
+      fontSize: 24,
+    },
+    info: {
+      flex: 1,
+      gap: theme.spacing[1],
+    },
+    name: {
+      ...theme.typography.bodyStrong,
+      color: theme.colors.onBg,
+    },
+    expiry: {
+      ...theme.typography.caption,
+      color: theme.colors.onBgMuted,
+    },
     actions: {
       flexDirection: 'column',
       gap: theme.spacing[1],
@@ -308,5 +300,8 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing[4],
       gap: theme.spacing[3],
     },
-    confirmText: {...theme.typography.body, color: theme.colors.onBg},
+    confirmText: {
+      ...theme.typography.body,
+      color: theme.colors.onBg,
+    },
   });

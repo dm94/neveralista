@@ -15,12 +15,10 @@ import {BottomSheet} from '../components/BottomSheet';
 import {TextInput} from '../components/TextInput';
 import {Chip} from '../components/Chip';
 import {useI18n} from '../i18n/useI18n';
-
 export function ShoppingListScreen(): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
-
   const [items, setItems] = useState<readonly ShoppingItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -30,7 +28,6 @@ export function ShoppingListScreen(): React.JSX.Element {
   const [formQuantity, setFormQuantity] = useState('1');
   const [formUnit, setFormUnit] = useState<Unit>('unit');
   const [pendingRemove, setPendingRemove] = useState<ShoppingItem | null>(null);
-
   const [loadFailed, setLoadFailed] = useState(false);
   const refresh = useCallback(async () => {
     try {
@@ -41,13 +38,10 @@ export function ShoppingListScreen(): React.JSX.Element {
       setLoadFailed(true);
     }
   }, []);
-
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
   const rows = useMemo(() => buildShoppingRows(items), [items]);
-
   const openAdd = useCallback(() => {
     setEditing(null);
     setFormName('');
@@ -56,7 +50,6 @@ export function ShoppingListScreen(): React.JSX.Element {
     setToast(null);
     setAdding(true);
   }, []);
-
   const openEdit = useCallback((item: ShoppingItem) => {
     setEditing(item);
     setFormName(item.name);
@@ -65,13 +58,11 @@ export function ShoppingListScreen(): React.JSX.Element {
     setToast(null);
     setAdding(true);
   }, []);
-
   const closeForm = useCallback(() => {
     setToast(null);
     setAdding(false);
     setEditing(null);
   }, []);
-
   const saveForm = useCallback(async () => {
     const name = normalizeShoppingName(formName);
     if (name.length === 0) {
@@ -86,8 +77,19 @@ export function ShoppingListScreen(): React.JSX.Element {
     setBusy(true);
     try {
       const item = editing
-        ? {...editing, name, quantity: {value: q}, unit: formUnit}
-        : createShoppingItem({name, quantity: q, unit: formUnit});
+        ? {
+            ...editing,
+            name,
+            quantity: {
+              value: q,
+            },
+            unit: formUnit,
+          }
+        : createShoppingItem({
+            name,
+            quantity: q,
+            unit: formUnit,
+          });
       if ((await repositories.shoppingRepository.save(item)) === 'duplicate') {
         setToast(t('shopping.alreadyInList'));
         return;
@@ -100,13 +102,15 @@ export function ShoppingListScreen(): React.JSX.Element {
       setBusy(false);
     }
   }, [editing, formName, formQuantity, formUnit, refresh, closeForm, t]);
-
   const onToggle = useCallback(
     async (item: ShoppingItem) => {
       setToast(null);
       setBusy(true);
       try {
-        await repositories.shoppingRepository.save({...item, purchased: !item.purchased});
+        await repositories.shoppingRepository.save({
+          ...item,
+          purchased: !item.purchased,
+        });
         await refresh();
       } catch {
         setToast(t('shopping.error'));
@@ -116,7 +120,6 @@ export function ShoppingListScreen(): React.JSX.Element {
     },
     [refresh, t],
   );
-
   const onRemove = useCallback(
     async (item: ShoppingItem) => {
       setToast(null);
@@ -132,9 +135,7 @@ export function ShoppingListScreen(): React.JSX.Element {
     },
     [refresh, t],
   );
-
   const isEmpty = items.length === 0;
-
   return (
     <View style={styles.screen} testID="shopping-list-screen">
       <Header
@@ -171,7 +172,10 @@ export function ShoppingListScreen(): React.JSX.Element {
               <View style={styles.row}>
                 <Text
                   accessibilityRole="checkbox"
-                  accessibilityState={{checked: row.item.purchased, disabled: busy}}
+                  accessibilityState={{
+                    checked: row.item.purchased,
+                    disabled: busy,
+                  }}
                   accessibilityLabel={row.item.name}
                   disabled={busy}
                   style={styles.checkbox}
@@ -276,7 +280,9 @@ export function ShoppingListScreen(): React.JSX.Element {
         testID="shopping-remove-sheet">
         <View style={styles.confirm}>
           <Text style={styles.confirmText}>
-            {t('shopping.removeConfirm', {name: pendingRemove?.name ?? ''})}
+            {t('shopping.removeConfirm', {
+              name: pendingRemove?.name ?? '',
+            })}
           </Text>
           <Button
             variant="destructive"
@@ -307,24 +313,76 @@ export function ShoppingListScreen(): React.JSX.Element {
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {flex: 1, backgroundColor: theme.colors.bg},
-    list: {padding: theme.spacing[4], gap: theme.spacing[3]},
-    row: {flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3]},
-    checkbox: {fontSize: 22, color: theme.colors.primary},
-    info: {flex: 1, gap: theme.spacing[1]},
-    name: {...theme.typography.bodyStrong, color: theme.colors.onBg},
-    namePurchased: {textDecorationLine: 'line-through', color: theme.colors.onBgMuted},
-    qty: {...theme.typography.caption, color: theme.colors.onBgMuted},
-    actions: {flexDirection: 'column', gap: theme.spacing[1], alignItems: 'stretch'},
-    form: {paddingHorizontal: theme.spacing[4], gap: theme.spacing[3]},
-    fieldLabel: {...theme.typography.label, color: theme.colors.onBgMuted},
-    chips: {flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2]},
-    saveRow: {paddingTop: theme.spacing[2], gap: theme.spacing[2]},
-    confirm: {paddingHorizontal: theme.spacing[4], gap: theme.spacing[3]},
-    confirmText: {...theme.typography.body, color: theme.colors.onBg},
-    toast: {padding: theme.spacing[3]},
-    toastText: {...theme.typography.caption, color: theme.colors.onBg},
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.bg,
+    },
+    list: {
+      padding: theme.spacing[4],
+      gap: theme.spacing[3],
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing[3],
+    },
+    checkbox: {
+      fontSize: 22,
+      color: theme.colors.primary,
+    },
+    info: {
+      flex: 1,
+      gap: theme.spacing[1],
+    },
+    name: {
+      ...theme.typography.bodyStrong,
+      color: theme.colors.onBg,
+    },
+    namePurchased: {
+      textDecorationLine: 'line-through',
+      color: theme.colors.onBgMuted,
+    },
+    qty: {
+      ...theme.typography.caption,
+      color: theme.colors.onBgMuted,
+    },
+    actions: {
+      flexDirection: 'column',
+      gap: theme.spacing[1],
+      alignItems: 'stretch',
+    },
+    form: {
+      paddingHorizontal: theme.spacing[4],
+      gap: theme.spacing[3],
+    },
+    fieldLabel: {
+      ...theme.typography.label,
+      color: theme.colors.onBgMuted,
+    },
+    chips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing[2],
+    },
+    saveRow: {
+      paddingTop: theme.spacing[2],
+      gap: theme.spacing[2],
+    },
+    confirm: {
+      paddingHorizontal: theme.spacing[4],
+      gap: theme.spacing[3],
+    },
+    confirmText: {
+      ...theme.typography.body,
+      color: theme.colors.onBg,
+    },
+    toast: {
+      padding: theme.spacing[3],
+    },
+    toastText: {
+      ...theme.typography.caption,
+      color: theme.colors.onBg,
+    },
   });

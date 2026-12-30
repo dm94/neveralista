@@ -6,16 +6,13 @@ import {InventoryScreen} from './InventoryScreen';
 import {ShoppingListScreen} from './ShoppingListScreen';
 import {useI18n} from '../i18n/useI18n';
 import type {RootStackScreenProps} from '../../app/navigation/types';
-
 type Props = RootStackScreenProps<'Home'>;
-
 export function HomeScreen(props: Props): React.JSX.Element {
   const {navigation} = props;
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
   const [tab, setTab] = useState<'inventory' | 'shopping'>('inventory');
-
   return (
     <View style={styles.screen} testID="home-screen">
       <View style={styles.content}>
@@ -28,7 +25,9 @@ export function HomeScreen(props: Props): React.JSX.Element {
       <View style={styles.tabBar}>
         <TouchableOpacity
           accessibilityRole="tab"
-          accessibilityState={{selected: tab === 'inventory'}}
+          accessibilityState={{
+            selected: tab === 'inventory',
+          }}
           style={[styles.tab, tab === 'inventory' && styles.tabActive]}
           onPress={() => setTab('inventory')}
           testID="home-tab-inventory">
@@ -36,7 +35,9 @@ export function HomeScreen(props: Props): React.JSX.Element {
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="tab"
-          accessibilityState={{selected: tab === 'shopping'}}
+          accessibilityState={{
+            selected: tab === 'shopping',
+          }}
           style={[styles.tab, tab === 'shopping' && styles.tabActive]}
           onPress={() => setTab('shopping')}
           testID="home-tab-shopping">
@@ -46,18 +47,31 @@ export function HomeScreen(props: Props): React.JSX.Element {
     </View>
   );
 }
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {flex: 1, backgroundColor: theme.colors.bg},
-    content: {flex: 1},
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.bg,
+    },
+    content: {
+      flex: 1,
+    },
     tabBar: {
       flexDirection: 'row',
       borderTopWidth: 1,
       borderTopColor: theme.colors.outline,
       backgroundColor: theme.colors.bg,
     },
-    tab: {flex: 1, padding: 12, alignItems: 'center'},
-    tabActive: {backgroundColor: theme.colors.surface ?? theme.colors.bg},
-    tabText: {...theme.typography.label, color: theme.colors.onBg},
+    tab: {
+      flex: 1,
+      padding: 12,
+      alignItems: 'center',
+    },
+    tabActive: {
+      backgroundColor: theme.colors.surface ?? theme.colors.bg,
+    },
+    tabText: {
+      ...theme.typography.label,
+      color: theme.colors.onBg,
+    },
   });

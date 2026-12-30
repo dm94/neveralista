@@ -1,35 +1,25 @@
 import {en, type TranslationKey} from './en';
 import {es} from './es';
-
 export const LANGUAGES = ['es', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
-
 export type TranslateParams = Record<string, string | number>;
 export type TFunction = (key: MessageKey, params?: TranslateParams) => string;
-
 type PluralBase<K> = K extends `${infer Base}.one` ? Base : never;
 export type MessageKey = TranslationKey | PluralBase<TranslationKey>;
-
 const DICTIONARIES: Record<Language, Record<string, string>> = {
   es,
   en: en as Record<string, string>,
 };
-
 let activeLanguage: Language = 'es';
-
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
 }
-
 export function setActiveLanguage(language: Language): void {
   activeLanguage = language;
 }
-
 export function getActiveLanguage(): Language {
   return activeLanguage;
 }
-
-/** Spanish by default; English when the device locale is English. */
 export function detectDeviceLanguage(): Language {
   try {
     const intlLocale =
@@ -42,7 +32,6 @@ export function detectDeviceLanguage(): Language {
     return 'es';
   }
 }
-
 function interpolate(template: string, params: TranslateParams | undefined): string {
   if (params === undefined) {
     return template;
@@ -52,7 +41,6 @@ function interpolate(template: string, params: TranslateParams | undefined): str
     return value === undefined ? match : String(value);
   });
 }
-
 export function translate(language: Language, key: MessageKey, params?: TranslateParams): string {
   const dictionary = DICTIONARIES[language] ?? DICTIONARIES.es;
   let fullKey: string = key;
@@ -65,14 +53,10 @@ export function translate(language: Language, key: MessageKey, params?: Translat
   const template = dictionary[fullKey] ?? DICTIONARIES.es[fullKey] ?? key;
   return interpolate(template, params);
 }
-
-/** Translate using the active app language (defaults to Spanish). */
 export function t(key: MessageKey, params?: TranslateParams): string {
   return translate(activeLanguage, key, params);
 }
-
 export function localeFor(language: Language): string {
   return language === 'en' ? 'en-GB' : 'es-ES';
 }
-
 export type {TranslationKey};
