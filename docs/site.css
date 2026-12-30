@@ -1,0 +1,43 @@
+body {
+  margin: auto;
+  max-width: 42rem;
+  padding: 5vw;
+  background: #faf9ef;
+  color: #143f36;
+  font: 1.15rem/1.6 system-ui;
+  overflow-wrap: anywhere;
+}
+header a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+a {
+  color: #08634b;
+  text-underline-offset: 0.2em;
+}
+h1 {
+  font-size: clamp(2.4rem, 8vw, 4.7rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+h2 {
+  margin: 2rem 0 0;
+  font-size: 1.45rem;
+}
+p {
+  margin: 0.5rem 0 1.3rem;
+}
+aside {
+  background: #e2efd9;
+  border-radius: 1rem;
+  padding: 1rem;
+  margin: 2rem 0;
+}
+footer {
+  border-top: 1px solid #aac3ac;
+  margin-top: 3rem;
+  padding: 1.5rem 0;
+}

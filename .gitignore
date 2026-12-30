@@ -126,3 +126,4 @@ android/app/build/
 android/build/
 android/app/release/
 .externalNativeBuild
+*.jks
