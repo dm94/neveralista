@@ -13,6 +13,7 @@ export type RootStackParamList = {
   /** Escáner de códigos de barras: devuelve el EAN por callback y vuelve. */
   Scan: {readonly onCode: (ean: string) => void};
   Settings: undefined;
+  Privacy: undefined;
 };
 
 /** Props `navigation` + `route` tipadas para cada pantalla de la pila. */
@@ -27,4 +28,5 @@ export const ROUTES = {
   ADD: 'Add',
   SCAN: 'Scan',
   SETTINGS: 'Settings',
+  PRIVACY: 'Privacy',
 } as const;

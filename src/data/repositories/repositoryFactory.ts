@@ -20,8 +20,16 @@ import {
   createProductRepository,
   createSettingsRepository,
 } from './InMemoryRepository';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createInMemoryPreferencesRepository} from './InMemoryPreferencesRepository';
-import {eanRepository, productRepository, settingsRepository} from './AsyncStorageRepository';
+import {
+  eanRepository,
+  productRepository,
+  type AsyncStorageInterface,
+} from './AsyncStorageRepository';
+import {createProtectedSettings} from './protectedSettings';
+import {apiKeyCipher} from '../storage/apiKeyCipher';
+import {ALL_V1_KEYS} from '../storage/keys';
 import {preferencesRepository} from './preferencesRepository';
 import {loadNotificationState, saveNotificationState} from './notificationStateRepository';
 import type {NotificationState} from './notificationStateRepository';
@@ -110,11 +118,14 @@ export function createRepositories(): Repositories {
     });
   }
 
-  // Production / development → AsyncStorage
+  // Production / development → AsyncStorage (API key cifrada con Keystore en Android)
   return Object.freeze({
     productRepository,
     eanRepository,
-    settingsRepository,
+    settingsRepository: createProtectedSettings(
+      AsyncStorage as unknown as AsyncStorageInterface,
+      apiKeyCipher,
+    ),
     preferencesRepository,
     notificationStateRepository: createAsyncStorageNotificationStateRepository(),
   });
@@ -125,3 +136,14 @@ export function createRepositories(): Repositories {
  * Se construye perezosamente en el primer acceso; congelada tras crearse.
  */
 export const repositories: Repositories = createRepositories();
+
+/** Borra todos los datos locales de la app (inventario, EAN, ajustes, preferencias). */
+export async function clearLocalData(): Promise<void> {
+  if (isTestEnvironment()) {
+    resetTestStore();
+    return;
+  }
+  for (const key of ALL_V1_KEYS) {
+    await AsyncStorage.removeItem(key);
+  }
+}

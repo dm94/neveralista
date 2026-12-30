@@ -42,7 +42,10 @@ el dispositivo. Android prioritario; web como canal de desarrollo/CI; iOS aparca
   Ajustes (OpenAI, OpenRouter, Groq o servidor local). Salida JSON estricta
   validada en cliente; la IA **sugiere**, el humano **confirma** siempre en el
   formulario antes de guardar. La API key solo se persiste si el campo no está
-  vacío (enmascarada en UI).
+  vacío (enmascarada en UI). Desde 1.0.0 se cifra con Android Keystore
+  (`NeveraSecrets.kt`); en web se mantiene solo en memoria y las claves
+  antiguas en claro se migran al leerlas. La foto y el EAN se envían solo tras
+  confirmación (`AiConsent`).
 - **Consecuencias**: sin coste fijo; el usuario pone su propia key.
 
 ## ADR-005: EAN — BD local aprendida + Open Food Facts
@@ -56,10 +59,11 @@ el dispositivo. Android prioritario; web como canal de desarrollo/CI; iOS aparca
 ## ADR-006: Avisos sin backend
 
 - **Decisión**: el dominio calcula urgencias (`buildNotificationPlan`, horizonte
-  de 7 días). En el MVP la entrega es un **banner al abrir** con el aviso más
-  urgente (caducados primero) y **dedupe por día natural** (clave UTC en
-  `notificationStateRepository`). El plan con slots futuros queda expuesto para
-  la fase 2 (notificaciones nativas con notifee).
+  de 7 días). En Android se programa una **notificación nativa diaria** a la
+  hora elegida (`ReminderReceiver.kt` + AlarmManager) con los productos
+  caducados y los que entran en el plazo de aviso. En web se muestra un
+  **banner al abrir** con el aviso más urgente (caducados primero). En ambos
+  casos hay **dedupe por día natural** (clave UTC en `notificationStateRepository`).
 
 ## ADR-007: Navegación con `@react-navigation/stack` (JS puro)
 

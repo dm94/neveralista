@@ -4,14 +4,13 @@
 // helpers: defaults, type guard, and a safe merge that falls back to defaults
 // when keys are missing.
 
-import type {Preferences, WeightUnit} from '../../data/repositories/preferencesRepository';
+import type {Preferences} from '../../data/repositories/preferencesRepository';
 import type {ThemeMode} from './tokens';
 
-export type {Preferences, WeightUnit};
+export type {Preferences};
 
 export const DEFAULT_PREFERENCES: Preferences = {
   themeMode: 'system',
-  weightUnit: 'kg',
 } as const;
 
 export function isPreferences(value: unknown): value is Preferences {
@@ -19,9 +18,7 @@ export function isPreferences(value: unknown): value is Preferences {
     return false;
   }
   const v = value as Record<string, unknown>;
-  const okMode = v.themeMode === 'light' || v.themeMode === 'dark' || v.themeMode === 'system';
-  const okUnit = v.weightUnit === 'kg' || v.weightUnit === 'lb';
-  return okMode && okUnit;
+  return v.themeMode === 'light' || v.themeMode === 'dark' || v.themeMode === 'system';
 }
 
 /**
@@ -32,6 +29,5 @@ export function isPreferences(value: unknown): value is Preferences {
 export function mergePreferences(patch: Partial<Preferences>): Preferences {
   return {
     themeMode: (patch.themeMode ?? DEFAULT_PREFERENCES.themeMode) as ThemeMode,
-    weightUnit: (patch.weightUnit ?? DEFAULT_PREFERENCES.weightUnit) as WeightUnit,
   };
 }

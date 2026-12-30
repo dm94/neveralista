@@ -93,6 +93,11 @@ export function validateSettingsForm(form: SettingsFormState): SettingsFieldErro
       code: 'SETTINGS_BASE_URL_INVALID',
       message: 'La URL base debe ser una URL http(s) válida',
     });
+  } else if (!/^https:\/\//i.test(form.visionBaseUrl.trim())) {
+    issues.push({
+      code: 'SETTINGS_BASE_URL_INVALID',
+      message: 'La URL base debe usar HTTPS',
+    });
   }
   if (form.visionModel.trim().length === 0) {
     issues.push({

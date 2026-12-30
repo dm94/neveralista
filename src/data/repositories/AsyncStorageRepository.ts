@@ -115,6 +115,19 @@ function buildRepositories(store: AsyncStorageInterface): {
       await store.setItem(KEY_EAN, encode(map));
       return updated;
     },
+
+    async list(): Promise<readonly EanRecord[]> {
+      const map = await loadEanMap(store);
+      return Object.values(map);
+    },
+
+    async replaceAll(records: readonly EanRecord[]): Promise<void> {
+      const next: Record<string, EanRecord> = {};
+      for (const record of records) {
+        next[record.ean] = record;
+      }
+      await store.setItem(KEY_EAN, encode(next));
+    },
   };
 
   // ── SettingsRepository ─────────────────────────────────────────────────────

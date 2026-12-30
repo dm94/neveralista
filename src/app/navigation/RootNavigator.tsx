@@ -19,6 +19,7 @@ import {AddProductScreen} from '../../ui/screens/AddProductScreen';
 import {BarcodeScannerScreen} from '../../ui/screens/BarcodeScannerScreen';
 import {InventoryScreen} from '../../ui/screens/InventoryScreen';
 import {SettingsScreen} from '../../ui/screens/SettingsScreen';
+import {PrivacyScreen} from '../../ui/screens/PrivacyScreen';
 import {ROUTES, type RootStackParamList} from './types';
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -54,6 +55,11 @@ export function RootNavigator(): React.JSX.Element {
         name={ROUTES.SETTINGS}
         component={SettingsScreen}
         options={{title: 'Ajustes', headerShown: false}}
+      />
+      <Stack.Screen
+        name={ROUTES.PRIVACY}
+        component={PrivacyScreen}
+        options={{title: 'Privacidad', headerShown: false}}
       />
     </Stack.Navigator>
   );

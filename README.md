@@ -10,7 +10,7 @@ usuario, datos locales en el móvil.
 
 ## Estado — MVP (fases A + B mergeadas a `main`)
 
-La app es navegable de punta a punta. **165 tests en verde**, CI 4/4 (lint,
+La app es navegable de punta a punta. **182 tests en verde**, CI 4/4 (lint,
 typecheck, tests, build web + APK Android).
 
 ### Features funcionando
@@ -40,7 +40,9 @@ npm install
 # Tests, tipos, lint
 npm test
 npm run typecheck
+npm run typecheck:tests
 npm run lint:check
+npm run format:check
 
 # Web (bundle estático + servidor de desarrollo)
 npm run build:web
@@ -51,14 +53,14 @@ npm run android
 
 # Crear APK release standalone (JS+Hermes embebidos; no necesita Metro)
 npm run android:apk
-# Salida: android/app/build/outputs/apk/release/app-release.apk
+# Salida: android/app/build/outputs/apk/release/app-release-unsigned.apk
 
 # Crear APK debug (para desarrollo con Metro)
 npm run android:apk:debug
 # Salida: android/app/build/outputs/apk/debug/app-debug.apk
 
 # Instalar el release en un dispositivo conectado (opcional)
-adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb install -r android/app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 ## Arquitectura (resumen)

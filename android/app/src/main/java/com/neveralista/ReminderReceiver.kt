@@ -82,7 +82,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val body = messages.joinToString("\n")
         try {
-            manager.notify(1, builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+            manager.notify(1, builder.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Caducidades · ${messages.size}").setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body)).setContentIntent(open)
                 .setAutoCancel(true).build())

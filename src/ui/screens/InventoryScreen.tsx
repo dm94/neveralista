@@ -21,6 +21,7 @@ import {Header} from '../components/Header';
 import {Card} from '../components/Card';
 import {Button} from '../components/Button';
 import {EmptyState} from '../components/EmptyState';
+import {BottomSheet} from '../components/BottomSheet';
 
 /** Pantalla de inventario (Home de la pila). */
 export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): React.JSX.Element {
@@ -31,6 +32,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [busyIds, setBusyIds] = useState<readonly string[]>([]);
+  const [pendingRemove, setPendingRemove] = useState<Product | null>(null);
 
   /** Recarga el listado, los ajustes y refresca el «ahora». */
   const refresh = useCallback(async () => {
@@ -180,9 +182,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                   <Button
                     variant="ghost"
                     label="Quitar"
-                    onPress={() => {
-                      void onRemove(row.product);
-                    }}
+                    onPress={() => setPendingRemove(row.product)}
                     disabled={busyIds.includes(row.product.id)}
                     testID={`inventory-remove-${row.product.id}`}
                   />
@@ -192,6 +192,33 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
           )}
         />
       )}
+      <BottomSheet
+        title="Quitar producto"
+        visible={pendingRemove !== null}
+        onClose={() => setPendingRemove(null)}
+        testID="inventory-remove-sheet">
+        <View style={styles.confirm}>
+          <Text style={styles.confirmText}>¿Quitar «{pendingRemove?.name}» del inventario?</Text>
+          <Button
+            variant="destructive"
+            label="Quitar"
+            onPress={() => {
+              const product = pendingRemove;
+              setPendingRemove(null);
+              if (product !== null) {
+                void onRemove(product);
+              }
+            }}
+            testID="inventory-remove-confirm"
+          />
+          <Button
+            variant="ghost"
+            label="Cancelar"
+            onPress={() => setPendingRemove(null)}
+            testID="inventory-remove-cancel"
+          />
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -217,4 +244,9 @@ const makeStyles = (theme: Theme) =>
       gap: theme.spacing[1],
       alignItems: 'stretch',
     },
+    confirm: {
+      paddingHorizontal: theme.spacing[4],
+      gap: theme.spacing[3],
+    },
+    confirmText: {...theme.typography.body, color: theme.colors.onBg},
   });

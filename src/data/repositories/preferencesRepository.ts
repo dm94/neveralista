@@ -10,13 +10,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {decode, encode} from '../storage/serializer';
 import {KEY_UI_PREFERENCES} from '../storage/keys';
 
-/** Unidad de peso (solo se usa como preferencia de UI heredada del diseño). */
-export type WeightUnit = 'kg' | 'lb';
-
 /** Preferencias de apariencia persistidas por ThemeProvider. */
 export interface Preferences {
   readonly themeMode: 'light' | 'dark' | 'system';
-  readonly weightUnit: WeightUnit;
 }
 
 /** Persistencia de las preferencias de UI. */
@@ -33,9 +29,7 @@ export function isPreferencesShape(v: unknown): v is Preferences {
     return false;
   }
   const o = v as Record<string, unknown>;
-  const okMode = o.themeMode === 'light' || o.themeMode === 'dark' || o.themeMode === 'system';
-  const okUnit = o.weightUnit === 'kg' || o.weightUnit === 'lb';
-  return okMode && okUnit;
+  return o.themeMode === 'light' || o.themeMode === 'dark' || o.themeMode === 'system';
 }
 
 // ─── Implementación AsyncStorage ─────────────────────────────────────────────

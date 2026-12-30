@@ -75,6 +75,14 @@ export function createEanRepository(store: InMemoryStore): EanRepository {
       store.ean.set(ean, updated);
       return updated;
     },
+
+    async list(): Promise<readonly EanRecord[]> {
+      return Array.from(store.ean.values());
+    },
+
+    async replaceAll(records: readonly EanRecord[]): Promise<void> {
+      store.ean = new Map(records.map(record => [record.ean, record]));
+    },
   };
 }
 

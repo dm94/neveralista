@@ -44,7 +44,13 @@ import {
 // (react-native-image-picker). El paquete NATIVO nunca se importa en web.
 import {pickImage, isCameraAvailable} from './pickImage';
 import {recognizeProduct} from '../../services/visionClient';
-import {fetchProductByEan} from '../../services/openFoodFacts';
+import {fetchProductByEan, OFF_BASE_URL} from '../../services/openFoodFacts';
+import {AiConsent} from '../components/AiConsent';
+
+/** Consentimiento pendiente antes de enviar datos fuera del dispositivo. */
+type PendingConsent =
+  | {readonly kind: 'photo'; readonly base64: string; readonly mimeType: string | undefined}
+  | {readonly kind: 'ean'; readonly ean: string};
 
 /** Modo de alta activo en la pantalla. */
 export type AddMode = 'menu' | 'manual';
@@ -69,6 +75,7 @@ export function AddProductScreen({
     'idle',
   );
   const [cameraAvailable] = useState<boolean>(() => isCameraAvailable());
+  const [consent, setConsent] = useState<PendingConsent | null>(null);
   /** Aplica un formulario nuevo (tras IA/EAN) limpiando errores previos. */
   const applyForm = useCallback((next: ReturnType<typeof emptyProductForm>) => {
     setForm(next);
@@ -86,17 +93,33 @@ export function AddProductScreen({
   }, []);
 
   // ── Modo FOTO ────────────────────────────────────────────────────────────
-  /** Flujo foto → IA → formulario (en web usa el input HTML de ficheros). */
+  /** Flujo foto → consentimiento → IA → formulario. */
   const onPickPhoto = useCallback(
     async (camera: boolean) => {
       setBusy(true);
       try {
         const image = await pickImage({camera});
         if (image === null) {
-          return;
-        } // cancelado por el usuario
+          return; // cancelado por el usuario
+        }
+        setConsent({kind: 'photo', base64: image.base64, mimeType: image.type});
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'No se pudo elegir la foto';
+        showToast(message, 'error');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [showToast],
+  );
+
+  /** Envía la foto a la IA tras el consentimiento y rellena el formulario. */
+  const sendPhoto = useCallback(
+    async (base64: string, mimeType: string | undefined) => {
+      setBusy(true);
+      try {
         const settings = await repositories.settingsRepository.get();
-        const suggestion = await recognizeProduct(image.base64, settings, {mimeType: image.type});
+        const suggestion = await recognizeProduct(base64, settings, {mimeType});
         applyForm(formFromVision(suggestion));
         setMode('manual'); // el formulario de confirmación es el modo manual
         showToast('Foto analizada. Revisa los campos y guarda.', 'info');
@@ -135,7 +158,15 @@ export function AddProductScreen({
       } catch {
         // BD local ilegible: seguimos con la red.
       }
-      // 2) Open Food Facts (nunca lanza; found=false en cualquier fallo).
+      // 2) Open Food Facts: se pide consentimiento antes de enviar el EAN.
+      setConsent({kind: 'ean', ean});
+    },
+    [applyForm],
+  );
+
+  /** Consulta Open Food Facts tras el consentimiento (nunca lanza). */
+  const lookupRemote = useCallback(
+    async (ean: string) => {
       setBusy(true);
       try {
         const lookup = await fetchProductByEan(ean);
@@ -376,6 +407,7 @@ export function AddProductScreen({
         <Button
           variant="secondary"
           label="📷 Escanear con la cámara"
+          accessibilityLabel="Escanear código de barras con la cámara"
           onPress={openScanner}
           disabled={busy}
           testID="add-ean-scan-button"
@@ -402,6 +434,23 @@ export function AddProductScreen({
           />
         </View>
       </ScrollView>
+      {consent !== null && (
+        <AiConsent
+          photo={consent.kind === 'photo'}
+          endpoint={consent.kind === 'ean' ? OFF_BASE_URL : 'Servicio de visión (Ajustes)'}
+          visible={true}
+          onCancel={() => setConsent(null)}
+          onSend={() => {
+            const current = consent;
+            setConsent(null);
+            if (current.kind === 'photo') {
+              void sendPhoto(current.base64, current.mimeType);
+            } else {
+              void lookupRemote(current.ean);
+            }
+          }}
+        />
+      )}
       {toast !== null && (
         <Toast
           visible={true}

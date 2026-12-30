@@ -27,7 +27,6 @@ import {
   isPreferences,
   mergePreferences,
   type Preferences,
-  type WeightUnit,
 } from './preferences';
 import {repositories} from '../../data/repositories/repositoryFactory';
 import type {PreferencesRepository} from '../../data/repositories/preferencesRepository';
@@ -41,8 +40,6 @@ export interface ThemeContextValue {
   readonly isLoading: boolean;
   /** Update the manual theme override; persists to storage. */
   setThemeMode(mode: ThemeMode): void;
-  /** Update the weight unit; persists to storage. */
-  setWeightUnit(unit: WeightUnit): void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -122,17 +119,12 @@ export function ThemeProvider({
     [updatePreferences],
   );
 
-  const setWeightUnit = useCallback(
-    (unit: WeightUnit) => updatePreferences({weightUnit: unit}),
-    [updatePreferences],
-  );
-
   const resolved = resolveMode(preferences, effectiveSystem);
   const theme = useMemo(() => makeTheme(resolved), [resolved]);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({theme, preferences, isLoading, setThemeMode, setWeightUnit}),
-    [theme, preferences, isLoading, setThemeMode, setWeightUnit],
+    () => ({theme, preferences, isLoading, setThemeMode}),
+    [theme, preferences, isLoading, setThemeMode],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

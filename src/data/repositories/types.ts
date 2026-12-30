@@ -37,6 +37,10 @@ export interface EanRepository {
    * no existe en la BD local.
    */
   incrementUsage(ean: string, nowMs?: number): Promise<EanRecord | null>;
+  /** Todos los registros aprendidos (para exportar copias). */
+  list(): Promise<readonly EanRecord[]>;
+  /** Reemplaza la BD completa (importar copia). */
+  replaceAll(records: readonly EanRecord[]): Promise<void>;
 }
 
 // ─── SettingsRepository ──────────────────────────────────────────────────────
