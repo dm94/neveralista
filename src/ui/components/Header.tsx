@@ -6,6 +6,7 @@ import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {t} from '../../i18n';
 import {ChevronLeftIcon, PlusIcon, SlidersIcon} from './icons';
 
 export interface HeaderProps {
@@ -84,7 +85,7 @@ export function Header({
           <Pressable
             onPress={onBack}
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common.back')}
             hitSlop={8}
             style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
             <View style={styles.backBox}>

@@ -4,6 +4,7 @@
 // dominio (`ValidationIssueCode`) para que la UI los muestre tal cual.
 
 import type {AppSettings, Product, ValidationIssue, ValidationResult} from './types';
+import {t} from '../i18n';
 
 // ─── Helpers internos ────────────────────────────────────────────────────────
 
@@ -31,9 +32,7 @@ export const EAN_LENGTH = 13;
 export function validateEan(ean: string): ValidationResult {
   // Formato: exactamente 13 dígitos numéricos.
   if (typeof ean !== 'string' || !/^\d{13}$/.test(ean)) {
-    return result([
-      issue('EAN_FORMAT_INVALID', `El EAN debe tener ${EAN_LENGTH} dígitos numéricos`),
-    ]);
+    return result([issue('EAN_FORMAT_INVALID', t('validation.eanFormat', {length: EAN_LENGTH}))]);
   }
 
   // Checksum EAN-13: los 12 primeros dígitos ponderados 1,3,1,3… y el
@@ -45,12 +44,7 @@ export function validateEan(ean: string): ValidationResult {
   const expected = (10 - (sum % 10)) % 10;
   const actual = Number(ean[12]);
   if (actual !== expected) {
-    return result([
-      issue(
-        'EAN_CHECKSUM_INVALID',
-        `Dígito de control inválido: esperado ${expected}, encontrado ${actual}`,
-      ),
-    ]);
+    return result([issue('EAN_CHECKSUM_INVALID', t('validation.eanChecksum', {expected, actual}))]);
   }
   return result([]);
 }
@@ -63,7 +57,7 @@ export function validateProduct(product: Product): ValidationResult {
 
   // Nombre: requerido, no vacío (solo espacios no cuenta).
   if (typeof product.name !== 'string' || product.name.trim().length === 0) {
-    issues.push(issue('PRODUCT_NAME_REQUIRED', 'El nombre del producto es obligatorio'));
+    issues.push(issue('PRODUCT_NAME_REQUIRED', t('validation.productNameRequired')));
   }
 
   // Cantidad: número finito > 0.
@@ -72,12 +66,12 @@ export function validateProduct(product: Product): ValidationResult {
     !Number.isFinite(product.quantity.value) ||
     product.quantity.value <= 0
   ) {
-    issues.push(issue('PRODUCT_QUANTITY_INVALID', 'La cantidad debe ser mayor que 0'));
+    issues.push(issue('PRODUCT_QUANTITY_INVALID', t('validation.quantityInvalid')));
   }
 
   // Fecha de caducidad: si está presente debe ser un timestamp > 0.
   if (product.expiresAt !== undefined && !(product.expiresAt > 0)) {
-    issues.push(issue('PRODUCT_EXPIRY_INVALID', 'La fecha de caducidad no es válida'));
+    issues.push(issue('PRODUCT_EXPIRY_INVALID', t('validation.expiryInvalid')));
   }
 
   // EAN: si está presente debe pasar la validación EAN-13 completa.
@@ -118,7 +112,7 @@ export function validateSettings(settings: AppSettings): ValidationResult {
     issues.push(
       issue(
         'SETTINGS_WARN_DAYS_INVALID',
-        `Los días de aviso deben ser un entero entre ${WARN_DAYS_MIN} y ${WARN_DAYS_MAX}`,
+        t('validation.warnDays', {min: WARN_DAYS_MIN, max: WARN_DAYS_MAX}),
       ),
     );
   }
@@ -133,7 +127,7 @@ export function validateSettings(settings: AppSettings): ValidationResult {
     issues.push(
       issue(
         'SETTINGS_NOTIFY_HOUR_INVALID',
-        `La hora de aviso debe ser un entero entre ${NOTIFY_HOUR_MIN} y ${NOTIFY_HOUR_MAX}`,
+        t('validation.notifyHour', {min: NOTIFY_HOUR_MIN, max: NOTIFY_HOUR_MAX}),
       ),
     );
   }
@@ -141,7 +135,7 @@ export function validateSettings(settings: AppSettings): ValidationResult {
   // visionBaseUrl: URL http(s) válida.
   const parsed = parseHttpUrl(settings.visionBaseUrl);
   if (!parsed) {
-    issues.push(issue('SETTINGS_BASE_URL_INVALID', 'La URL base debe ser una URL http(s) válida'));
+    issues.push(issue('SETTINGS_BASE_URL_INVALID', t('validation.baseUrlInvalid')));
   }
 
   return result(issues);

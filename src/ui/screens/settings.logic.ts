@@ -4,6 +4,7 @@
 
 import type {AppSettings} from '../../domain/types';
 import {validateSettings, parseHttpUrl} from '../../domain/validation';
+import {t} from '../../i18n';
 
 // ─── Estado del formulario ───────────────────────────────────────────────────
 
@@ -86,35 +87,35 @@ export function validateSettingsForm(form: SettingsFormState): SettingsFieldErro
   if (form.visionBaseUrl.trim().length === 0) {
     issues.push({
       code: 'SETTINGS_BASE_URL_INVALID',
-      message: 'La URL base es obligatoria',
+      message: t('settings.err.baseUrlRequired'),
     });
   } else if (parseHttpUrl(form.visionBaseUrl.trim()) === null) {
     issues.push({
       code: 'SETTINGS_BASE_URL_INVALID',
-      message: 'La URL base debe ser una URL http(s) válida',
+      message: t('settings.err.baseUrlInvalid'),
     });
   } else if (!/^https:\/\//i.test(form.visionBaseUrl.trim())) {
     issues.push({
       code: 'SETTINGS_BASE_URL_INVALID',
-      message: 'La URL base debe usar HTTPS',
+      message: t('settings.err.baseUrlHttps'),
     });
   }
   if (form.visionModel.trim().length === 0) {
     issues.push({
       code: 'SETTINGS_MODEL_INVALID',
-      message: 'El modelo de visión es obligatorio',
+      message: t('settings.err.modelRequired'),
     });
   }
   if (parseIntegerField(form.warnDaysBefore) === null) {
     issues.push({
       code: 'SETTINGS_WARN_DAYS_INVALID',
-      message: 'Los días de aviso deben ser un entero entre 0 y 30',
+      message: t('settings.err.warnDays'),
     });
   }
   if (parseIntegerField(form.notifyHour) === null) {
     issues.push({
       code: 'SETTINGS_NOTIFY_HOUR_INVALID',
-      message: 'La hora de aviso debe ser un entero entre 0 y 23',
+      message: t('settings.err.notifyHour'),
     });
   }
   // Los rangos exactos y la validez estructural los fija el dominio:
@@ -133,7 +134,7 @@ export function validateSettingsForm(form: SettingsFormState): SettingsFieldErro
     errors.visionBaseUrl = baseUrlMessage;
   }
   if (form.visionModel.trim().length === 0) {
-    errors.visionModel = 'El modelo de visión es obligatorio';
+    errors.visionModel = t('settings.err.modelRequired');
   }
   const warnMessage = firstIssueMessage(issues, 'SETTINGS_WARN_DAYS_INVALID');
   if (warnMessage !== undefined) {

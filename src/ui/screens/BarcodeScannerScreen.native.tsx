@@ -23,6 +23,7 @@ import {useTheme} from '../theme/useTheme';
 import {Header} from '../components/Header';
 import {normalizeScannedCode} from './scanBarcode.logic';
 import type {RootStackScreenProps} from '../../app/navigation/types';
+import {useI18n} from '../i18n/useI18n';
 
 /** Componente Camera del paquete, o null si el módulo nativo no está. */
 const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() => {
@@ -41,6 +42,7 @@ export function BarcodeScannerScreen({
   route,
 }: RootStackScreenProps<'Scan'>): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
   const styles = makeStyles(theme);
   // `done` evita entregas múltiples del mismo/otro código tras el primero.
   const done = useRef(false);
@@ -61,21 +63,18 @@ export function BarcodeScannerScreen({
   return (
     <View style={styles.screen} testID="scan-screen">
       <Header
-        title="Escanear código"
+        title={t('scan.title')}
         showBack={true}
         onBack={() => navigation.goBack()}
         testID="scan-header"
       />
       {params === undefined ? (
         <View style={styles.center}>
-          <Text style={styles.centerHint}>No hay nada que escanear: entra desde «Añadir».</Text>
+          <Text style={styles.centerHint}>{t('scan.noParams')}</Text>
         </View>
       ) : CameraOrNull === null ? (
         <View style={styles.center}>
-          <Text style={styles.centerHint}>
-            El módulo de cámara no está en esta instalación de la app. Instala el APK completo
-            (release) de la última CI — el que tienes no incluye el escáner.
-          </Text>
+          <Text style={styles.centerHint}>{t('scan.noModule')}</Text>
         </View>
       ) : (
         <View style={styles.cameraWrap}>
@@ -88,7 +87,7 @@ export function BarcodeScannerScreen({
             onReadCode={handleReadCode}
           />
           <Text style={styles.hint} maxFontSizeMultiplier={1.2}>
-            Apunta al código de barras del envase
+            {t('scan.hint')}
           </Text>
         </View>
       )}

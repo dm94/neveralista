@@ -9,6 +9,7 @@ import {BottomSheet} from './BottomSheet';
 import {Button} from './Button';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {useI18n} from '../i18n/useI18n';
 
 export interface AiConsentProps {
   readonly photo: boolean;
@@ -26,31 +27,34 @@ export function AiConsent({
   onSend,
 }: AiConsentProps): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
   const styles = makeStyles(theme);
   return (
     <BottomSheet
-      title={photo ? 'Enviar foto a la IA' : 'Consultar Open Food Facts'}
+      title={photo ? t('consent.photoTitle') : t('consent.eanTitle')}
       visible={visible}
       onClose={onCancel}
       testID="ai-consent">
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.text}>
-          {photo
-            ? 'La foto se enviará al servicio de visión que configuraste para sugerir los datos del producto. La imagen no se guarda en la app.'
-            : 'El código de barras se enviará a Open Food Facts para buscar el nombre del producto.'}
+          {photo ? t('consent.photoBody') : t('consent.eanBody')}
           {'\n\n'}
           {endpoint}
           {'\n\n'}
-          Solo se envía cuando pulsas el botón. Puedes cambiar el servicio en Ajustes o escribir los
-          datos a mano.
+          {t('consent.footer')}
         </Text>
       </ScrollView>
       <Button
-        label={photo ? 'Enviar foto' : 'Consultar'}
+        label={photo ? t('consent.sendPhoto') : t('consent.consult')}
         onPress={onSend}
         testID="ai-consent-send"
       />
-      <Button label="Cancelar" variant="ghost" onPress={onCancel} testID="ai-consent-cancel" />
+      <Button
+        label={t('common.cancel')}
+        variant="ghost"
+        onPress={onCancel}
+        testID="ai-consent-cancel"
+      />
     </BottomSheet>
   );
 }

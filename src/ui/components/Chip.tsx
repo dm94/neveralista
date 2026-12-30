@@ -8,6 +8,7 @@ import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {t} from '../../i18n';
 import {CloseIcon} from './icons';
 
 export type ChipVariant = 'default' | 'selected' | 'filter';
@@ -44,7 +45,7 @@ export function Chip({
   const borderColor = isSelected ? theme.colors.primarySoft : theme.colors.outline;
   const textColor = isSelected ? theme.colors.onPrimarySoft : theme.colors.onBg;
 
-  const a11yLabel = accessibilityLabel ?? (isFilter ? `Quitar filtro ${label}` : label);
+  const a11yLabel = accessibilityLabel ?? (isFilter ? t('common.removeFilter', {label}) : label);
 
   return (
     <Pressable

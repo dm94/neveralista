@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {t} from '../../i18n';
 import {CloseIcon} from './icons';
 
 export type TextInputType = 'text' | 'numeric' | 'search';
@@ -98,7 +99,7 @@ export function TextInput({
         {hasClearButton && (
           <Pressable
             onPress={() => onChangeText('')}
-            accessibilityLabel="Limpiar búsqueda"
+            accessibilityLabel={t('common.clearSearch')}
             style={styles.clearButton}
             hitSlop={8}>
             <CloseIcon size={14} color={theme.colors.onBgMuted} />

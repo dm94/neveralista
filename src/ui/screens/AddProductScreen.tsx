@@ -46,6 +46,7 @@ import {pickImage, isCameraAvailable} from './pickImage';
 import {recognizeProduct} from '../../services/visionClient';
 import {fetchProductByEan, OFF_BASE_URL} from '../../services/openFoodFacts';
 import {AiConsent} from '../components/AiConsent';
+import {useI18n} from '../i18n/useI18n';
 
 /** Consentimiento pendiente antes de enviar datos fuera del dispositivo. */
 type PendingConsent =
@@ -61,6 +62,7 @@ export function AddProductScreen({
   route,
 }: RootStackScreenProps<'Add'>): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
   const styles = makeStyles(theme);
 
   const original = route.params?.product;
@@ -104,13 +106,13 @@ export function AddProductScreen({
         }
         setConsent({kind: 'photo', base64: image.base64, mimeType: image.type});
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'No se pudo elegir la foto';
+        const message = error instanceof Error ? error.message : t('add.pickError');
         showToast(message, 'error');
       } finally {
         setBusy(false);
       }
     },
-    [showToast],
+    [showToast, t],
   );
 
   /** Envía la foto a la IA tras el consentimiento y rellena el formulario. */
@@ -122,15 +124,15 @@ export function AddProductScreen({
         const suggestion = await recognizeProduct(base64, settings, {mimeType});
         applyForm(formFromVision(suggestion));
         setMode('manual'); // el formulario de confirmación es el modo manual
-        showToast('Foto analizada. Revisa los campos y guarda.', 'info');
+        showToast(t('add.photoAnalyzed'), 'info');
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'No se pudo analizar la foto';
+        const message = error instanceof Error ? error.message : t('add.analyzeError');
         showToast(message, 'error');
       } finally {
         setBusy(false);
       }
     },
-    [applyForm, showToast],
+    [applyForm, showToast, t],
   );
 
   // ── Modo MANUAL ──────────────────────────────────────────────────────────
@@ -214,7 +216,7 @@ export function AddProductScreen({
   /** Guarda el producto y vuelve al Inventario. */
   const onSave = useCallback(async () => {
     if (!isProductFormValid(form)) {
-      showToast('Revisa los campos marcados', 'error');
+      showToast(t('add.reviewFields'), 'error');
       return;
     }
     setBusy(true);
@@ -244,12 +246,12 @@ export function AddProductScreen({
       }
       navigation.goBack();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se pudo guardar el producto';
+      const message = error instanceof Error ? error.message : t('add.saveError');
       showToast(message, 'error');
     } finally {
       setBusy(false);
     }
-  }, [form, navigation, showToast, original]);
+  }, [form, navigation, showToast, original, t]);
 
   // Bloqueo del botón guardar (misma fuente que la validación).
   const canSave = useMemo(() => !busy && isProductFormValid(form), [busy, form]);
@@ -264,21 +266,19 @@ export function AddProductScreen({
     return (
       <View style={styles.screen} testID="add-screen">
         <Header
-          title="Añadir"
+          title={t('add.title')}
           showBack={true}
           onBack={() => navigation.navigate(ROUTES.HOME)}
           testID="add-header"
         />
         <ScrollView contentContainerStyle={styles.menu}>
           <Card testID="add-photo-card">
-            <Text style={styles.menuTitle}>Con una foto</Text>
+            <Text style={styles.menuTitle}>{t('add.photoTitle')}</Text>
             <Text style={styles.menuHint}>
-              {cameraAvailable
-                ? 'Haz una foto a la etiqueta de caducidad y la IA rellena el formulario.'
-                : 'La cámara no está disponible en web: elige una foto de la galería y la IA rellena el formulario.'}
+              {cameraAvailable ? t('add.photoHintCamera') : t('add.photoHintWeb')}
             </Text>
             <Button
-              label={cameraAvailable ? 'Hacer foto' : 'Elegir foto'}
+              label={cameraAvailable ? t('add.takePhoto') : t('add.choosePhoto')}
               onPress={() => {
                 void onPickPhoto(cameraAvailable);
               }}
@@ -288,7 +288,7 @@ export function AddProductScreen({
             {cameraAvailable && (
               <Button
                 variant="secondary"
-                label="Elegir de la galería"
+                label={t('add.chooseGallery')}
                 disabled={busy}
                 onPress={() => {
                   void onPickPhoto(false);
@@ -298,26 +298,21 @@ export function AddProductScreen({
             )}
           </Card>
           <Card testID="add-manual-card">
-            <Text style={styles.menuTitle}>A mano</Text>
-            <Text style={styles.menuHint}>
-              Nombre, cantidad y fecha de caducidad. Con código de barras opcional.
-            </Text>
+            <Text style={styles.menuTitle}>{t('add.manualTitle')}</Text>
+            <Text style={styles.menuHint}>{t('add.manualHint')}</Text>
             <Button
               variant="secondary"
-              label="Rellenar a mano"
+              label={t('add.fillManual')}
               onPress={() => setMode('manual')}
               disabled={busy}
               testID="add-manual-button"
             />
           </Card>
           <Card testID="add-scan-card">
-            <Text style={styles.menuTitle}>Código de barras</Text>
-            <Text style={styles.menuHint}>
-              Escanea el EAN con la cámara: si ya diste de alta el producto se rellena solo, y si
-              no, se busca en Open Food Facts. Sin IA.
-            </Text>
+            <Text style={styles.menuTitle}>{t('add.scanTitle')}</Text>
+            <Text style={styles.menuHint}>{t('add.scanHint')}</Text>
             <Button
-              label="Escanear código"
+              label={t('add.scanButton')}
               onPress={openScanner}
               disabled={busy}
               testID="add-scan-button"
@@ -334,7 +329,7 @@ export function AddProductScreen({
             testID="add-toast"
           />
         )}
-        {busy && <Text style={styles.busy}>Analizando…</Text>}
+        {busy && <Text style={styles.busy}>{t('add.analyzing')}</Text>}
       </View>
     );
   }
@@ -353,32 +348,32 @@ export function AddProductScreen({
   return (
     <View style={styles.screen} testID="add-screen-form">
       <Header
-        title={original ? 'Editar producto' : 'Nuevo producto'}
+        title={original ? t('add.editTitle') : t('add.newTitle')}
         showBack={true}
         onBack={original ? () => navigation.goBack() : backToMenu}
         testID="add-form-header"
       />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formContainer}>
         <TextInput
-          label="Nombre"
+          label={t('add.name')}
           value={form.name}
           onChangeText={text => patchField({name: text})}
           error={errors.name}
-          placeholder="P. ej. Leche entera 1 l"
+          placeholder={t('add.namePlaceholder')}
           testID="add-name-input"
         />
         <TextInput
-          label="Cantidad"
+          label={t('add.quantity')}
           type="numeric"
           value={form.quantity}
           onChangeText={quantity => patchField({quantity})}
           error={errors.quantity}
           testID="add-quantity-input"
         />
-        <Text style={styles.fieldLabel}>Unidad</Text>
+        <Text style={styles.fieldLabel}>{t('add.unit')}</Text>
         <View style={styles.chips}>{unitChips}</View>
         <TextInput
-          label="Caducidad (DD/MM/AAAA)"
+          label={t('add.expiry')}
           value={form.expiryDate}
           type="numeric"
           onChangeText={text => {
@@ -389,43 +384,41 @@ export function AddProductScreen({
             patchField({expiryDate});
           }}
           error={errors.expiryDate}
-          placeholder="20/09/2026"
+          placeholder={t('add.expiryPlaceholder')}
           testID="add-expiry-input"
         />
         <TextInput
-          label="Código de barras (opcional)"
+          label={t('add.ean')}
           value={form.ean}
           onChangeText={text => patchField({ean: text})}
           error={errors.ean}
-          placeholder="13 dígitos"
+          placeholder={t('add.eanPlaceholder')}
           testID="add-ean-input"
           onSubmitEditing={() => {
             void onEanEndEditing();
           }}
-          returnKeyLabel="Buscar"
+          returnKeyLabel={t('add.eanSearchKey')}
         />
         <Button
           variant="secondary"
-          label="📷 Escanear con la cámara"
-          accessibilityLabel="Escanear código de barras con la cámara"
+          label={t('add.scanCamera')}
+          accessibilityLabel={t('add.scanCameraA11y')}
           onPress={openScanner}
           disabled={busy}
           testID="add-ean-scan-button"
         />
         {eanLookupState === 'local' && (
-          <Text style={styles.lookupInfo}>📝 Rellenado desde tu historial (EAN conocido)</Text>
+          <Text style={styles.lookupInfo}>{t('add.lookupLocal')}</Text>
         )}
         {eanLookupState === 'remote' && (
-          <Text style={styles.lookupInfo}>🌐 Rellenado desde Open Food Facts</Text>
+          <Text style={styles.lookupInfo}>{t('add.lookupRemote')}</Text>
         )}
         {eanLookupState === 'notfound' && (
-          <Text style={styles.lookupWarn}>
-            No encontrado en Open Food Facts: revisa los datos a mano.
-          </Text>
+          <Text style={styles.lookupWarn}>{t('add.lookupNotFound')}</Text>
         )}
         <View style={styles.saveRow}>
           <Button
-            label={original ? 'Guardar cambios' : 'Guardar producto'}
+            label={original ? t('common.saveChanges') : t('add.saveProduct')}
             onPress={() => {
               void onSave();
             }}
@@ -437,7 +430,7 @@ export function AddProductScreen({
       {consent !== null && (
         <AiConsent
           photo={consent.kind === 'photo'}
-          endpoint={consent.kind === 'ean' ? OFF_BASE_URL : 'Servicio de visión (Ajustes)'}
+          endpoint={consent.kind === 'ean' ? OFF_BASE_URL : t('add.visionEndpoint')}
           visible={true}
           onCancel={() => setConsent(null)}
           onSend={() => {

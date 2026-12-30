@@ -16,6 +16,7 @@ import React, {
   createContext,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -26,8 +27,10 @@ import {
   DEFAULT_PREFERENCES,
   isPreferences,
   mergePreferences,
+  type Language,
   type Preferences,
 } from './preferences';
+import {detectDeviceLanguage, setActiveLanguage} from '../../i18n';
 import {repositories} from '../../data/repositories/repositoryFactory';
 import type {PreferencesRepository} from '../../data/repositories/preferencesRepository';
 
@@ -40,6 +43,8 @@ export interface ThemeContextValue {
   readonly isLoading: boolean;
   /** Update the manual theme override; persists to storage. */
   setThemeMode(mode: ThemeMode): void;
+  /** Update the app language; persists to storage. */
+  setLanguage(language: Language): void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -74,6 +79,8 @@ export function ThemeProvider({
   const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
   const [isLoading, setIsLoading] = useState(true);
 
+  useLayoutEffect(() => setActiveLanguage(preferences.language), [preferences.language]);
+
   // Load persisted preferences exactly once.
   useEffect(() => {
     let cancelled = false;
@@ -84,12 +91,12 @@ export function ThemeProvider({
           if (stored !== null && isPreferences(stored)) {
             setPreferences(stored);
           } else {
-            setPreferences(DEFAULT_PREFERENCES);
+            setPreferences({...DEFAULT_PREFERENCES, language: detectDeviceLanguage()});
           }
         }
       } catch {
         if (!cancelled) {
-          setPreferences(DEFAULT_PREFERENCES);
+          setPreferences({...DEFAULT_PREFERENCES, language: detectDeviceLanguage()});
         }
       } finally {
         if (!cancelled) {
@@ -119,12 +126,17 @@ export function ThemeProvider({
     [updatePreferences],
   );
 
+  const setLanguage = useCallback(
+    (language: Language) => updatePreferences({language}),
+    [updatePreferences],
+  );
+
   const resolved = resolveMode(preferences, effectiveSystem);
   const theme = useMemo(() => makeTheme(resolved), [resolved]);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({theme, preferences, isLoading, setThemeMode}),
-    [theme, preferences, isLoading, setThemeMode],
+    () => ({theme, preferences, isLoading, setThemeMode, setLanguage}),
+    [theme, preferences, isLoading, setThemeMode, setLanguage],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

@@ -10,7 +10,7 @@ usuario, datos locales en el móvil.
 
 ## Estado — MVP (fases A + B mergeadas a `main`)
 
-La app es navegable de punta a punta. **182 tests en verde**, CI 4/4 (lint,
+La app es navegable de punta a punta. **190 tests en verde**, CI 4/4 (lint,
 typecheck, tests, build web + APK Android).
 
 ### Features funcionando

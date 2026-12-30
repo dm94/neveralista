@@ -20,6 +20,7 @@ import {BarcodeScannerScreen} from '../../ui/screens/BarcodeScannerScreen';
 import {InventoryScreen} from '../../ui/screens/InventoryScreen';
 import {SettingsScreen} from '../../ui/screens/SettingsScreen';
 import {PrivacyScreen} from '../../ui/screens/PrivacyScreen';
+import {useI18n} from '../../ui/i18n/useI18n';
 import {ROUTES, type RootStackParamList} from './types';
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -27,6 +28,7 @@ const Stack = createStackNavigator<RootStackParamList>();
 /** Navegador raíz: Inventario → Añadir → Ajustes, en pila. */
 export function RootNavigator(): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
 
   return (
     <Stack.Navigator
@@ -39,27 +41,27 @@ export function RootNavigator(): React.JSX.Element {
       <Stack.Screen
         name={ROUTES.HOME}
         component={InventoryScreen}
-        options={{title: 'Inventario', headerShown: false}}
+        options={{title: t('nav.inventory'), headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.ADD}
         component={AddProductScreen}
-        options={{title: 'Añadir', headerShown: false}}
+        options={{title: t('nav.add'), headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.SCAN}
         component={BarcodeScannerScreen}
-        options={{title: 'Escanear código', headerShown: false}}
+        options={{title: t('nav.scan'), headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.SETTINGS}
         component={SettingsScreen}
-        options={{title: 'Ajustes', headerShown: false}}
+        options={{title: t('nav.settings'), headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.PRIVACY}
         component={PrivacyScreen}
-        options={{title: 'Privacidad', headerShown: false}}
+        options={{title: t('nav.privacy'), headerShown: false}}
       />
     </Stack.Navigator>
   );

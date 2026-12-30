@@ -2,6 +2,7 @@ import {buildNotificationPlan, daysUntilExpiry} from '../domain/freshness';
 import type {AppSettings, NotificationPlanEntry, Product} from '../domain/types';
 import type {NotificationState} from '../data/repositories/notificationStateRepository';
 import type {NotificationStateRepository} from '../data/repositories/repositoryFactory';
+import {t} from '../i18n';
 
 // ─── Clave de día natural (dedupe) ──────────────────────────────────────────
 
@@ -125,14 +126,12 @@ export function pickBannerEntry(
 /** Mensaje del banner para una entrada del plan (español, con emoji). */
 export function bannerMessage(entry: NotificationPlanEntry): string {
   if (entry.type === 'expired') {
-    return `⚠️ ${entry.productName} ya ha caducado`;
+    return t('notif.expiredBanner', {name: entry.productName});
   }
   if (entry.daysLeft <= 0) {
-    return `⚠️ ${entry.productName} caduca hoy`;
+    return t('notif.expiresTodayBanner', {name: entry.productName});
   }
-  return `🟡 ${entry.productName} caduca en ${entry.daysLeft} ${
-    entry.daysLeft === 1 ? 'día' : 'días'
-  }`;
+  return t('notif.expiresIn', {name: entry.productName, count: entry.daysLeft});
 }
 
 // ─── Sync de apertura (async, la que llama App al arrancar) ─────────────────
@@ -178,13 +177,13 @@ export function expiryLabel(
 ): {readonly text: string; readonly daysLeft: number | null} {
   const days = daysUntilExpiry(product, nowMs);
   if (days === null) {
-    return {text: 'Sin fecha', daysLeft: null};
+    return {text: t('notif.noDate'), daysLeft: null};
   }
   if (days < 0) {
-    return {text: `Caducado hace ${-days}d`, daysLeft: days};
+    return {text: t('notif.expiredAgo', {days: -days}), daysLeft: days};
   }
   if (days === 0) {
-    return {text: 'Caduca hoy', daysLeft: 0};
+    return {text: t('notif.expiresToday'), daysLeft: 0};
   }
-  return {text: `Caduca en ${days}d`, daysLeft: days};
+  return {text: t('notif.expiresInShort', {days}), daysLeft: days};
 }

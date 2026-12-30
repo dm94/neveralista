@@ -7,51 +7,35 @@ import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {Header} from '../components/Header';
+import {useI18n} from '../i18n/useI18n';
 
 export function PrivacyScreen({navigation}: RootStackScreenProps<'Privacy'>): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
   const styles = makeStyles(theme);
   return (
     <View style={styles.screen} testID="privacy-screen">
       <Header
-        title="Privacidad"
+        title={t('privacy.title')}
         showBack={true}
         onBack={() => navigation.navigate(ROUTES.SETTINGS)}
         testID="privacy-header"
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.h}>Datos en el dispositivo</Text>
-        <Text style={styles.p}>
-          El inventario, el historial de códigos de barras y los ajustes se guardan solo en este
-          dispositivo. La app no tiene servidor propio ni cuentas de usuario. Si desinstalas la app
-          o usas «Borrar datos locales» en Ajustes, esos datos se eliminan.
-        </Text>
+        <Text style={styles.h}>{t('privacy.h.local')}</Text>
+        <Text style={styles.p}>{t('privacy.p.local')}</Text>
 
-        <Text style={styles.h}>Reconocimiento de fotos</Text>
-        <Text style={styles.p}>
-          Cuando confirmas el envío de una foto, la imagen se envía al servicio de visión que
-          configures (por defecto api.openai.com). Ese servicio procesa la foto según su propia
-          política. NeveraLista no guarda copia de la foto ni registra la API key. La URL debe usar
-          HTTPS.
-        </Text>
+        <Text style={styles.h}>{t('privacy.h.photo')}</Text>
+        <Text style={styles.p}>{t('privacy.p.photo')}</Text>
 
-        <Text style={styles.h}>Códigos de barras</Text>
-        <Text style={styles.p}>
-          Si el código no está en la base local, y confirmas la consulta, el código EAN se envía a
-          Open Food Facts (world.openfoodfacts.org). Si no confirmas, no se envía nada.
-        </Text>
+        <Text style={styles.h}>{t('privacy.h.ean')}</Text>
+        <Text style={styles.p}>{t('privacy.p.ean')}</Text>
 
-        <Text style={styles.h}>API key</Text>
-        <Text style={styles.p}>
-          En Android la API key se cifra con Android Keystore antes de guardarse. En web queda solo
-          en la memoria de la página y se pierde al cerrarla.
-        </Text>
+        <Text style={styles.h}>{t('privacy.h.key')}</Text>
+        <Text style={styles.p}>{t('privacy.p.key')}</Text>
 
-        <Text style={styles.h}>Avisos</Text>
-        <Text style={styles.p}>
-          En Android las notificaciones de caducidad se programan de forma local. No se envía ningún
-          dato para ellas.
-        </Text>
+        <Text style={styles.h}>{t('privacy.h.notif')}</Text>
+        <Text style={styles.p}>{t('privacy.p.notif')}</Text>
       </ScrollView>
     </View>
   );

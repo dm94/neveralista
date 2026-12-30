@@ -22,10 +22,12 @@ import {Card} from '../components/Card';
 import {Button} from '../components/Button';
 import {EmptyState} from '../components/EmptyState';
 import {BottomSheet} from '../components/BottomSheet';
+import {useI18n} from '../i18n/useI18n';
 
 /** Pantalla de inventario (Home de la pila). */
 export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
   const styles = makeStyles(theme);
 
   const [products, setProducts] = useState<readonly Product[]>([]);
@@ -45,13 +47,13 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
       setProducts(list);
       setSettings(currentSettings);
       void scheduleReminders(list, currentSettings).catch(() => {
-        console.warn('No se pudieron programar los avisos');
+        console.warn(t('inventory.scheduleError'));
       });
     } catch {
       // Sin inventario legible → lista vacía (la app nunca se rompe).
       setProducts([]);
     }
-  }, []);
+  }, [t]);
 
   // Recarga al abrir y en cada vuelta a la pantalla (add/consumir/ajustes).
   useFocusEffect(
@@ -112,23 +114,23 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   return (
     <View style={styles.screen} testID="inventory-screen">
       <Header
-        title="Inventario"
+        title={t('inventory.title')}
         actionIcon="plus"
         onActionPress={() => navigation.navigate(ROUTES.ADD)}
-        actionAccessibilityLabel="Añadir producto"
+        actionAccessibilityLabel={t('inventory.addProduct')}
         actionTestID="inventory-add-button"
         secondaryActionIcon="sliders"
         onSecondaryActionPress={() => navigation.navigate(ROUTES.SETTINGS)}
-        secondaryActionAccessibilityLabel="Abrir ajustes"
+        secondaryActionAccessibilityLabel={t('inventory.openSettings')}
         secondaryActionTestID="inventory-settings-button"
         testID="inventory-header"
       />
       {isEmpty ? (
         <EmptyState
           icon="🥬"
-          title="Tu nevera está vacía"
-          message="Añade tu primer producto con una foto, un código de barras o a mano."
-          ctaLabel="Añadir producto"
+          title={t('inventory.emptyTitle')}
+          message={t('inventory.emptyMessage')}
+          ctaLabel={t('inventory.emptyCta')}
           onCtaPress={() => navigation.navigate(ROUTES.ADD)}
           testID="inventory-empty-state"
         />
@@ -147,7 +149,11 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                 }
               }}
               testID={`inventory-card-${row.product.id}`}
-              accessibilityLabel={`Editar ${row.emoji} ${row.product.name}, ${row.expiryText}`}>
+              accessibilityLabel={t('inventory.editA11y', {
+                emoji: row.emoji,
+                name: row.product.name,
+                expiry: row.expiryText,
+              })}>
               <View style={styles.row}>
                 <Text style={styles.emoji} aria-hidden={true}>
                   {row.emoji}
@@ -166,13 +172,13 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                   <Text style={styles.expiry}>
                     {row.product.expiresAt !== undefined &&
                       displayDate(row.product.expiresAt) + ' · '}
-                    Editar
+                    {t('inventory.edit')}
                   </Text>
                 </View>
                 <View style={styles.actions}>
                   <Button
                     variant="secondary"
-                    label="Consumir"
+                    label={t('inventory.consume')}
                     onPress={() => {
                       void onConsume(row.product);
                     }}
@@ -181,7 +187,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                   />
                   <Button
                     variant="ghost"
-                    label="Quitar"
+                    label={t('inventory.remove')}
                     onPress={() => setPendingRemove(row.product)}
                     disabled={busyIds.includes(row.product.id)}
                     testID={`inventory-remove-${row.product.id}`}
@@ -193,15 +199,17 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
         />
       )}
       <BottomSheet
-        title="Quitar producto"
+        title={t('inventory.removeTitle')}
         visible={pendingRemove !== null}
         onClose={() => setPendingRemove(null)}
         testID="inventory-remove-sheet">
         <View style={styles.confirm}>
-          <Text style={styles.confirmText}>¿Quitar «{pendingRemove?.name}» del inventario?</Text>
+          <Text style={styles.confirmText}>
+            {t('inventory.removeConfirm', {name: pendingRemove?.name ?? ''})}
+          </Text>
           <Button
             variant="destructive"
-            label="Quitar"
+            label={t('inventory.remove')}
             onPress={() => {
               const product = pendingRemove;
               setPendingRemove(null);
@@ -213,7 +221,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
           />
           <Button
             variant="ghost"
-            label="Cancelar"
+            label={t('common.cancel')}
             onPress={() => setPendingRemove(null)}
             testID="inventory-remove-cancel"
           />

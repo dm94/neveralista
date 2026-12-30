@@ -7,12 +7,22 @@
 // (products/ean/settings) queden limpios.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {detectDeviceLanguage, isLanguage, type Language} from '../../i18n';
 import {decode, encode} from '../storage/serializer';
 import {KEY_UI_PREFERENCES} from '../storage/keys';
 
-/** Preferencias de apariencia persistidas por ThemeProvider. */
+export type {Language};
+
+/** Preferencias de apariencia e idioma persistidas por ThemeProvider. */
 export interface Preferences {
   readonly themeMode: 'light' | 'dark' | 'system';
+  readonly language: Language;
+}
+
+/** Forma en disco: `language` puede faltar en versiones anteriores. */
+interface StoredPreferences {
+  readonly themeMode: Preferences['themeMode'];
+  readonly language?: unknown;
 }
 
 /** Persistencia de las preferencias de UI. */
@@ -23,13 +33,21 @@ export interface PreferencesRepository {
 
 // ─── Guard ───────────────────────────────────────────────────────────────────
 
-/** Guard estructural compartido con ui/theme/preferences.ts. */
-export function isPreferencesShape(v: unknown): v is Preferences {
+/** Guard del blob en disco (acepta blobs antiguos sin `language`). */
+function isStoredPreferences(v: unknown): v is StoredPreferences {
   if (typeof v !== 'object' || v === null) {
     return false;
   }
   const o = v as Record<string, unknown>;
   return o.themeMode === 'light' || o.themeMode === 'dark' || o.themeMode === 'system';
+}
+
+/** Normaliza el blob añadiendo el idioma del dispositivo si falta. */
+export function normalizePreferences(stored: StoredPreferences): Preferences {
+  return {
+    themeMode: stored.themeMode,
+    language: isLanguage(stored.language) ? stored.language : detectDeviceLanguage(),
+  };
 }
 
 // ─── Implementación AsyncStorage ─────────────────────────────────────────────
@@ -51,8 +69,8 @@ export const preferencesRepository: PreferencesRepository = {
     if (raw === null) {
       return null;
     }
-    const result = decode(raw, isPreferencesShape);
-    return result.ok ? result.value : null;
+    const result = decode(raw, isStoredPreferences);
+    return result.ok ? normalizePreferences(result.value) : null;
   },
 
   async savePreferences(prefs: Preferences): Promise<void> {

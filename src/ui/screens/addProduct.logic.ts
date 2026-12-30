@@ -7,6 +7,7 @@
 import type {EanRecord, Product, Unit} from '../../domain/types';
 import {validateEan, validateProduct} from '../../domain/validation';
 import {newId} from '../../domain/ids';
+import {t} from '../../i18n';
 import {parseIsoDateToUtcNoon} from '../../services/visionClient';
 import type {OffProductLookup, VisionSuggestion} from '../../services/types';
 
@@ -156,22 +157,22 @@ export function validateProductForm(form: ProductFormState): AddProductFieldErro
   } = {};
 
   if (form.name.trim().length === 0) {
-    errors.name = 'El nombre del producto es obligatorio';
+    errors.name = t('validation.productNameRequired');
   }
 
   if (parseFormQuantity(form.quantity) === null) {
-    errors.quantity = 'La cantidad debe ser mayor que 0';
+    errors.quantity = t('validation.quantityInvalid');
   }
 
   if (form.expiryDate.trim().length > 0 && parseDisplayDate(form.expiryDate.trim()) === null) {
-    errors.expiryDate = 'La fecha de caducidad no es válida';
+    errors.expiryDate = t('validation.expiryInvalid');
   }
 
   const ean = form.ean.trim();
   if (ean.length > 0) {
     const eanResult = validateEan(ean);
     if (!eanResult.valid) {
-      errors.ean = eanResult.issues[0]?.message ?? 'EAN inválido';
+      errors.ean = eanResult.issues[0]?.message ?? t('validation.eanInvalid');
     }
   }
 
@@ -208,12 +209,12 @@ export function productFromForm(
 ): Product {
   const quantity = parseFormQuantity(form.quantity);
   if (quantity === null) {
-    throw new Error('La cantidad debe ser mayor que 0');
+    throw new Error(t('validation.quantityInvalid'));
   }
   const expiryIso = form.expiryDate.trim();
   const expiresAt = expiryIso.length === 0 ? undefined : parseDisplayDate(expiryIso);
   if (expiresAt === null) {
-    throw new Error('La fecha de caducidad no es válida');
+    throw new Error(t('validation.expiryInvalid'));
   }
   const ean = form.ean.trim();
 
@@ -232,7 +233,7 @@ export function productFromForm(
 
   const validation = validateProduct(product);
   if (!validation.valid) {
-    const message = validation.issues[0]?.message ?? 'Producto inválido';
+    const message = validation.issues[0]?.message ?? t('validation.productInvalid');
     throw new Error(message);
   }
   return product;

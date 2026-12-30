@@ -7,6 +7,7 @@ import React, {useEffect} from 'react';
 import {Animated, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {t} from '../../i18n';
 
 export interface BottomSheetProps {
   /** Visible state (controlled). */
@@ -42,7 +43,11 @@ export function BottomSheet({
   return (
     <Modal visible={visible} transparent={true} animationType="none" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cerrar" />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel={t('common.close')}
+        />
         <Animated.View style={[styles.sheet, {transform: [{translateY}]}]} testID={testID}>
           <View style={styles.handle} aria-hidden={true} />
           {title !== undefined && <Text style={styles.title}>{title}</Text>}

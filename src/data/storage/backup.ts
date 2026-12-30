@@ -4,6 +4,7 @@
 
 import type {EanRecord, Product} from '../../domain/types';
 import {isEanRecordMap, isProductArray} from './serializer';
+import {t} from '../../i18n';
 
 /** Versión actual del formato de copia. */
 export const BACKUP_VERSION = 1 as const;
@@ -41,33 +42,33 @@ export function createBackup(
 /** Valida y parsea una copia de seguridad. No lanza. */
 export function parseBackup(raw: string): BackupParseResult {
   if (typeof raw !== 'string' || raw.trim().length === 0) {
-    return {ok: false, error: 'La copia está vacía.'};
+    return {ok: false, error: t('backup.empty')};
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return {ok: false, error: 'La copia no es JSON válido.'};
+    return {ok: false, error: t('backup.invalidJson')};
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return {ok: false, error: 'La copia no tiene el formato esperado.'};
+    return {ok: false, error: t('backup.badFormat')};
   }
   const obj = parsed as Record<string, unknown>;
   if (obj.app !== undefined && obj.app !== 'neveralista') {
-    return {ok: false, error: 'La copia no pertenece a NeveraLista.'};
+    return {ok: false, error: t('backup.notNevera')};
   }
   if (obj.version !== BACKUP_VERSION) {
-    return {ok: false, error: `Versión de copia no soportada: ${String(obj.version)}.`};
+    return {ok: false, error: t('backup.version', {version: String(obj.version)})};
   }
   if (!isProductArray(obj.products)) {
-    return {ok: false, error: 'La lista de productos de la copia no es válida.'};
+    return {ok: false, error: t('backup.badProducts')};
   }
   if (!isEanRecordMap(obj.ean)) {
-    return {ok: false, error: 'La base de códigos de barras de la copia no es válida.'};
+    return {ok: false, error: t('backup.badEan')};
   }
   for (const record of Object.values(obj.ean)) {
     if (obj.ean[record.ean] !== record) {
-      return {ok: false, error: 'La base de códigos de barras tiene claves incoherentes.'};
+      return {ok: false, error: t('backup.badKeys')};
     }
   }
   return {ok: true, value: {products: obj.products, ean: obj.ean}};

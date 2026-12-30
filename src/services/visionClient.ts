@@ -20,6 +20,7 @@ import type {AppSettings, Unit} from '../domain/types';
 import {UNITS} from '../domain/types';
 import {validateEan} from '../domain/validation';
 import type {VisionSuggestion} from './types';
+import {t} from '../i18n';
 
 /** Timeout por defecto de la petición de visión (ms). */
 export const VISION_TIMEOUT_MS = 30_000;
@@ -144,7 +145,7 @@ export async function recognizeProduct(
   const url = `${settings.visionBaseUrl.replace(/\/+$/, '')}/chat/completions`;
   const mime = dependencies.mimeType || 'image/jpeg';
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) {
-    throw new Error('Elige una imagen JPEG, PNG, GIF o WebP.');
+    throw new Error(t('vision.err.imageType'));
   }
   const body = {
     model: settings.visionModel,
@@ -178,7 +179,7 @@ export async function recognizeProduct(
       signal: controller.signal,
     });
   } catch {
-    throw new Error('No se pudo contactar con el servicio de visión (red o timeout).');
+    throw new Error(t('vision.err.network'));
   } finally {
     clearTimeout(timer);
   }
@@ -193,18 +194,18 @@ export async function recognizeProduct(
   try {
     outer = JSON.parse(await response.text());
   } catch {
-    throw new Error('La respuesta del servicio de visión no es JSON válido.');
+    throw new Error(t('vision.err.invalidJson'));
   }
   if (!isRecord(outer) || !Array.isArray(outer.choices) || outer.choices.length === 0) {
-    throw new Error('La respuesta del servicio de visión no contiene elecciones (choices).');
+    throw new Error(t('vision.err.noChoices'));
   }
   const firstChoice = outer.choices[0] as unknown;
   if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) {
-    throw new Error('La respuesta del servicio de visión tiene un formato inesperado.');
+    throw new Error(t('vision.err.unexpectedFormat'));
   }
   const content = firstChoice.message.content;
   if (typeof content !== 'string' || content.trim().length === 0) {
-    throw new Error('El modelo de visión no devolvió contenido.');
+    throw new Error(t('vision.err.noContent'));
   }
 
   // Contenido → JSON del modelo (robusto: fences, texto alrededor…).
@@ -213,16 +214,16 @@ export async function recognizeProduct(
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    throw new Error('El modelo no devolvió un JSON de producto válido.');
+    throw new Error(t('vision.err.invalidProductJson'));
   }
   if (!isRecord(parsed)) {
-    throw new Error('El modelo no devolvió un objeto JSON de producto.');
+    throw new Error(t('vision.err.notObject'));
   }
 
   // Validación campo a campo con las reglas del dominio.
   const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
   if (name.length === 0) {
-    throw new Error('El modelo no identificó el nombre del producto.');
+    throw new Error(t('vision.err.noName'));
   }
 
   const unit = parseUnit(parsed.unit) ?? 'unit';

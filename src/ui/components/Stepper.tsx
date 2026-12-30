@@ -9,6 +9,7 @@ import React, {useCallback, useEffect, useRef} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {t} from '../../i18n';
 import {MinusIcon, PlusIcon} from './icons';
 
 export interface StepperProps {
@@ -99,7 +100,7 @@ export function Stepper({
         onPressOut={stopHold}
         disabled={!canDecrement}
         accessibilityRole="button"
-        accessibilityLabel={`Reducir ${label ?? 'valor'}`}
+        accessibilityLabel={t('common.decrease', {label: label ?? t('common.value').toLowerCase()})}
         accessibilityState={{disabled: !canDecrement}}
         style={[styles.button, !canDecrement && styles.buttonDisabled]}>
         <MinusIcon size={20} color={canDecrement ? theme.colors.primary : theme.colors.onBgFaint} />
@@ -108,7 +109,7 @@ export function Stepper({
       <View
         style={styles.valueContainer}
         accessibilityRole="text"
-        accessibilityLabel={`${label ?? 'Valor'}: ${valueText}`}>
+        accessibilityLabel={`${label ?? t('common.value')}: ${valueText}`}>
         <Text style={[styles.value, {color: theme.colors.onBg}]}>{valueText}</Text>
       </View>
 
@@ -118,7 +119,7 @@ export function Stepper({
         onPressOut={stopHold}
         disabled={!canIncrement}
         accessibilityRole="button"
-        accessibilityLabel={`Aumentar ${label ?? 'valor'}`}
+        accessibilityLabel={t('common.increase', {label: label ?? t('common.value').toLowerCase()})}
         accessibilityState={{disabled: !canIncrement}}
         style={[styles.button, !canIncrement && styles.buttonDisabled]}>
         <PlusIcon size={20} color={canIncrement ? theme.colors.primary : theme.colors.onBgFaint} />

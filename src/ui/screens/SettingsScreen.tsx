@@ -9,6 +9,8 @@ import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useTheme} from '../theme/useTheme';
 import type {Theme, ThemeMode} from '../theme/tokens';
+import {useI18n} from '../i18n/useI18n';
+import type {Language, MessageKey} from '../../i18n';
 import {repositories, clearLocalData} from '../../data/repositories/repositoryFactory';
 import {DEFAULT_APP_SETTINGS, type AppSettings} from '../../domain/types';
 import {createBackup, parseBackup} from '../../data/storage/backup';
@@ -28,15 +30,21 @@ import {scheduleReminders} from '../../services/reminders';
 
 type SettingsPanel = 'none' | 'export' | 'import' | 'clear';
 
-const THEME_OPTIONS: readonly {readonly mode: ThemeMode; readonly label: string}[] = [
-  {mode: 'light', label: 'Claro'},
-  {mode: 'dark', label: 'Oscuro'},
-  {mode: 'system', label: 'Sistema'},
+const THEME_OPTIONS: readonly {readonly mode: ThemeMode; readonly labelKey: MessageKey}[] = [
+  {mode: 'light', labelKey: 'settings.themeLight'},
+  {mode: 'dark', labelKey: 'settings.themeDark'},
+  {mode: 'system', labelKey: 'settings.themeSystem'},
+];
+
+const LANGUAGE_OPTIONS: readonly {readonly language: Language; readonly labelKey: MessageKey}[] = [
+  {language: 'es', labelKey: 'settings.languageEs'},
+  {language: 'en', labelKey: 'settings.languageEn'},
 ];
 
 /** Pantalla de ajustes. */
 export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): React.JSX.Element {
   const {theme, preferences, setThemeMode} = useTheme();
+  const {t, setLanguage} = useI18n();
   const styles = makeStyles(theme);
 
   const [form, setForm] = useState<SettingsFormState>(
@@ -90,7 +98,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
     const fieldErrors = validateSettingsForm(form);
     setErrors(fieldErrors);
     if (!isSettingsFormValid(form)) {
-      showToast('Revisa los campos marcados', 'error');
+      showToast(t('settings.reviewFields'), 'error');
       return;
     }
     setBusy(true);
@@ -101,19 +109,19 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         await scheduleReminders(await repositories.productRepository.list(), settings);
       } catch {
         setToast({
-          message: 'Ajustes guardados. No se pudieron actualizar los avisos.',
+          message: t('settings.savedRemindersError'),
           variant: 'error',
         });
         return;
       }
-      setToast({message: 'Ajustes guardados', variant: 'info'});
+      setToast({message: t('settings.saved'), variant: 'info'});
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se pudieron guardar los ajustes';
+      const message = error instanceof Error ? error.message : t('settings.saveError');
       setToast({message, variant: 'error'});
     } finally {
       setBusy(false);
     }
-  }, [form, showToast]);
+  }, [form, showToast, t]);
 
   /** Prepara la copia de seguridad (sin API key). */
   const openExport = useCallback(async () => {
@@ -129,9 +137,9 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       setExportJson(createBackup(products, eanMap));
       setPanel('export');
     } catch {
-      showToast('No se pudo crear la copia', 'error');
+      showToast(t('settings.exportError'), 'error');
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   /** Valida e importa la copia: reemplaza inventario y BD de EAN. */
   const onImport = useCallback(async () => {
@@ -153,17 +161,18 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       setImportText('');
       setPanel('none');
       showToast(
-        `Copia importada: ${parsed.value.products.length} productos, ${
-          Object.keys(parsed.value.ean).length
-        } códigos`,
+        t('settings.imported', {
+          products: parsed.value.products.length,
+          codes: Object.keys(parsed.value.ean).length,
+        }),
         'info',
       );
     } catch {
-      showToast('No se pudo importar la copia', 'error');
+      showToast(t('settings.importError'), 'error');
     } finally {
       setBusy(false);
     }
-  }, [importText, showToast]);
+  }, [importText, showToast, t]);
 
   /** Borra todos los datos locales tras confirmar. */
   const onClear = useCallback(async () => {
@@ -172,70 +181,89 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       setForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS));
       setErrors(validateSettingsForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS)));
       setPanel('none');
-      showToast('Datos locales borrados', 'info');
+      showToast(t('settings.cleared'), 'info');
     } catch {
-      showToast('No se pudieron borrar los datos', 'error');
+      showToast(t('settings.clearError'), 'error');
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   return (
     <View style={styles.screen} testID="settings-screen">
       <Header
-        title="Ajustes"
+        title={t('settings.title')}
         showBack={true}
         onBack={() => navigation.navigate(ROUTES.HOME)}
         testID="settings-header"
       />
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.section} accessibilityRole="header">
-          Apariencia
+          {t('settings.appearance')}
         </Text>
         <View style={styles.themeRow}>
-          {THEME_OPTIONS.map(option => (
-            <View key={option.mode} style={styles.themeOption}>
+          {THEME_OPTIONS.map(option => {
+            const label = t(option.labelKey);
+            return (
+              <View key={option.mode} style={styles.themeOption}>
+                <Button
+                  variant={preferences.themeMode === option.mode ? 'primary' : 'secondary'}
+                  label={label}
+                  accessibilityLabel={t('settings.themeA11y', {label: label.toLowerCase()})}
+                  onPress={() => setThemeMode(option.mode)}
+                  testID={`settings-theme-${option.mode}`}
+                />
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.section} accessibilityRole="header">
+          {t('settings.language')}
+        </Text>
+        <View style={styles.themeRow}>
+          {LANGUAGE_OPTIONS.map(option => (
+            <View key={option.language} style={styles.themeOption}>
               <Button
-                variant={preferences.themeMode === option.mode ? 'primary' : 'secondary'}
-                label={option.label}
-                accessibilityLabel={`Tema ${option.label.toLowerCase()}`}
-                onPress={() => setThemeMode(option.mode)}
-                testID={`settings-theme-${option.mode}`}
+                variant={preferences.language === option.language ? 'primary' : 'secondary'}
+                label={t(option.labelKey)}
+                accessibilityLabel={t(option.labelKey)}
+                onPress={() => setLanguage(option.language)}
+                testID={`settings-language-${option.language}`}
               />
             </View>
           ))}
         </View>
 
         <Text style={styles.section} accessibilityRole="header">
-          Visión IA
+          {t('settings.aiSection')}
         </Text>
         <TextInput
-          label="URL base del servicio de visión"
+          label={t('settings.baseUrl')}
           value={form.visionBaseUrl}
           onChangeText={text => patchField({visionBaseUrl: text})}
           error={errors.visionBaseUrl}
-          placeholder="https://api.openai.com/v1"
+          placeholder={t('settings.baseUrlPlaceholder')}
           testID="settings-base-url-input"
         />
         <TextInput
-          label="Modelo de visión"
+          label={t('settings.model')}
           value={form.visionModel}
           onChangeText={text => patchField({visionModel: text})}
           error={errors.visionModel}
-          placeholder="gpt-4o-mini"
+          placeholder={t('settings.modelPlaceholder')}
           testID="settings-model-input"
         />
         <TextInput
-          label="API key (opcional; no se muestra nunca)"
+          label={t('settings.apiKey')}
           value={form.visionApiKey}
           onChangeText={text => patchField({visionApiKey: text})}
-          placeholder="sk-…"
+          placeholder={t('settings.apiKeyPlaceholder')}
           secure={true}
           testID="settings-api-key-input"
         />
         <Text style={styles.section} accessibilityRole="header">
-          Avisos de caducidad
+          {t('settings.notifSection')}
         </Text>
         <TextInput
-          label="Avisar con días de antelación (0–30)"
+          label={t('settings.warnDays')}
           value={form.warnDaysBefore}
           onChangeText={text => patchField({warnDaysBefore: text})}
           error={errors.warnDaysBefore}
@@ -243,7 +271,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
           testID="settings-warn-days-input"
         />
         <TextInput
-          label="Hora del aviso (0–23)"
+          label={t('settings.notifyHour')}
           value={form.notifyHour}
           onChangeText={text => patchField({notifyHour: text})}
           error={errors.notifyHour}
@@ -252,7 +280,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         />
         <View style={styles.saveRow}>
           <Button
-            label="Guardar ajustes"
+            label={t('settings.save')}
             onPress={() => {
               void onSave();
             }}
@@ -262,11 +290,11 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         </View>
 
         <Text style={styles.section} accessibilityRole="header">
-          Datos y privacidad
+          {t('settings.dataSection')}
         </Text>
         <Button
           variant="secondary"
-          label="Exportar copia"
+          label={t('settings.export')}
           onPress={() => {
             void openExport();
           }}
@@ -274,33 +302,31 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         />
         <Button
           variant="secondary"
-          label="Importar copia"
+          label={t('settings.import')}
           onPress={() => setPanel('import')}
           testID="settings-import-button"
         />
         <Button
           variant="secondary"
-          label="Política de privacidad"
+          label={t('settings.privacy')}
           onPress={() => navigation.navigate(ROUTES.PRIVACY)}
           testID="settings-privacy-button"
         />
         <Button
           variant="destructive"
-          label="Borrar datos locales"
+          label={t('settings.clear')}
           onPress={() => setPanel('clear')}
           testID="settings-clear-button"
         />
       </ScrollView>
 
       <BottomSheet
-        title="Copia de seguridad"
+        title={t('settings.exportSheetTitle')}
         visible={panel === 'export'}
         onClose={() => setPanel('none')}
         testID="settings-export-sheet">
         <View style={styles.sheetBody}>
-          <Text style={styles.sheetText}>
-            Copia el texto y guárdalo en un lugar seguro. No incluye la API key.
-          </Text>
+          <Text style={styles.sheetText}>{t('settings.exportSheetBody')}</Text>
           <Text selectable={true} style={styles.code} testID="settings-export-json">
             {exportJson}
           </Text>
@@ -308,23 +334,20 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       </BottomSheet>
 
       <BottomSheet
-        title="Importar copia"
+        title={t('settings.import')}
         visible={panel === 'import'}
         onClose={() => setPanel('none')}
         testID="settings-import-sheet">
         <View style={styles.sheetBody}>
-          <Text style={styles.sheetText}>
-            Pega el texto de una copia. Se reemplazan el inventario y los códigos de barras
-            actuales.
-          </Text>
+          <Text style={styles.sheetText}>{t('settings.importSheetBody')}</Text>
           <TextInput
-            label="Contenido de la copia"
+            label={t('settings.importLabel')}
             value={importText}
             onChangeText={setImportText}
             testID="settings-import-input"
           />
           <Button
-            label="Reemplazar datos"
+            label={t('settings.importConfirm')}
             onPress={() => {
               void onImport();
             }}
@@ -335,18 +358,15 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       </BottomSheet>
 
       <BottomSheet
-        title="Borrar datos locales"
+        title={t('settings.clearTitle')}
         visible={panel === 'clear'}
         onClose={() => setPanel('none')}
         testID="settings-clear-sheet">
         <View style={styles.sheetBody}>
-          <Text style={styles.sheetText}>
-            Se borrarán el inventario, los códigos aprendidos, los ajustes y el tema. Esta acción no
-            se puede deshacer.
-          </Text>
+          <Text style={styles.sheetText}>{t('settings.clearSheetBody')}</Text>
           <Button
             variant="destructive"
-            label="Borrar todo"
+            label={t('settings.clearConfirm')}
             onPress={() => {
               void onClear();
             }}

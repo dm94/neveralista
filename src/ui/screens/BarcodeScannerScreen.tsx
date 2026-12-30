@@ -13,28 +13,27 @@ import {StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import {Header} from '../components/Header';
 import type {RootStackScreenProps} from '../../app/navigation/types';
+import {useI18n} from '../i18n/useI18n';
 
 /** Pantalla de escaneo — sustituta informativa en web. */
 export function BarcodeScannerScreen({
   navigation,
 }: RootStackScreenProps<'Scan'>): React.JSX.Element {
   const {theme} = useTheme();
+  const {t} = useI18n();
   const styles = makeStyles(theme);
 
   return (
     <View style={styles.screen} testID="scan-screen">
       <Header
-        title="Escanear código"
+        title={t('scan.title')}
         showBack={true}
         onBack={() => navigation.goBack()}
         testID="scan-header"
       />
       <View style={styles.center}>
-        <Text style={styles.title}>📷 Escáner no disponible en web</Text>
-        <Text style={styles.hint}>
-          Abre la app en Android y usa «Escanear código» para leer el código de barras del producto
-          con la cámara. En web puedes escribir el EAN a mano en el formulario.
-        </Text>
+        <Text style={styles.title}>{t('scan.webTitle')}</Text>
+        <Text style={styles.hint}>{t('scan.webHint')}</Text>
       </View>
     </View>
   );

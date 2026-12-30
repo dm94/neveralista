@@ -92,7 +92,7 @@ seguridad, calidad de CI y documentación).
 
 ## Fase 6 — Internacionalización
 
-- [ ] Igual que Outfita 1.10: extraer los textos a `src/i18n/es.ts` y
+- [x] Igual que Outfita 1.10: extraer los textos a `src/i18n/es.ts` y
       `en.ts` con un hook `useI18n`, y añadir la preferencia de idioma en
       Ajustes. Hoy todo el texto está en español dentro de cada pantalla.
 

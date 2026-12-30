@@ -14,6 +14,7 @@ import {
   type ImageLibraryOptions,
 } from 'react-native-image-picker';
 import type {PickedImage, PickImageOptions} from './pickImageTypes';
+import {t} from '../../i18n';
 
 export type {PickedImage, PickImageOptions} from './pickImageTypes';
 
@@ -31,7 +32,7 @@ export async function pickImage(options: PickImageOptions = {}): Promise<PickedI
   if (options.camera && Platform.OS === 'android') {
     const permission = PermissionsAndroid.PERMISSIONS.CAMERA;
     if (!permission || (await PermissionsAndroid.request(permission)) !== 'granted') {
-      throw new Error('Permite el acceso a la cámara o elige una foto de la galería.');
+      throw new Error(t('pick.cameraPermission'));
     }
   }
   const pick = options.camera ? launchCamera : launchImageLibrary;
@@ -40,12 +41,12 @@ export async function pickImage(options: PickImageOptions = {}): Promise<PickedI
       return null;
     }
     if (response.errorCode) {
-      throw new Error('No se pudo abrir la foto. Prueba con otra imagen.');
+      throw new Error(t('pick.openError'));
     }
     const asset: Asset | undefined = response.assets?.[0];
     const base64 = asset?.base64;
     if (base64 === undefined || base64.length === 0) {
-      throw new Error('No se pudo leer la imagen. Prueba con otra foto.');
+      throw new Error(t('pick.readError'));
     }
     return {
       base64,
