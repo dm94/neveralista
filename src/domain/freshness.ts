@@ -67,9 +67,15 @@ export function getExpiryStatus(
   nowMs: number,
 ): ExpiryStatus {
   const days = daysUntilExpiry(product, nowMs);
-  if (days === null) return 'none';
-  if (days < 0) return 'expired';
-  if (days <= settings.warnDaysBefore) return 'soon';
+  if (days === null) {
+    return 'none';
+  }
+  if (days < 0) {
+    return 'expired';
+  }
+  if (days <= settings.warnDaysBefore) {
+    return 'soon';
+  }
   return 'ok';
 }
 
@@ -78,7 +84,9 @@ export function getExpiryStatus(
  * 0 = caduca hoy · negativo = caducado hace |n| días · `null` = sin fecha.
  */
 export function daysUntilExpiry(product: Product, nowMs: number): number | null {
-  if (product.expiresAt === undefined) return null;
+  if (product.expiresAt === undefined) {
+    return null;
+  }
   return daysBetweenDays(nowMs, product.expiresAt);
 }
 
@@ -94,18 +102,20 @@ export function sortProductsByExpiry(
   products: readonly Product[],
   nowMs: number,
 ): readonly Product[] {
-  const indexed = products.map((product, index) => ({ product, index }));
+  const indexed = products.map((product, index) => ({product, index}));
   const NONE = Number.MAX_SAFE_INTEGER;
   indexed.sort((a, b) => {
     const da = daysUntilExpiry(a.product, nowMs);
     const db = daysUntilExpiry(b.product, nowMs);
     const ka = da ?? NONE;
     const kb = db ?? NONE;
-    if (ka !== kb) return ka - kb;
+    if (ka !== kb) {
+      return ka - kb;
+    }
     // Desempate estable: conserva el orden original.
     return a.index - b.index;
   });
-  return indexed.map((entry) => entry.product);
+  return indexed.map(entry => entry.product);
 }
 
 // ─── Plan de notificaciones ──────────────────────────────────────────────────
@@ -146,19 +156,29 @@ export function buildNotificationPlan(
   const defaultSlot = todayAtHour > nowMs ? todayAtHour : tomorrowAtHour;
 
   for (const product of products) {
-    if (product.expiresAt === undefined) continue; // sin fecha → nunca avisa
-    if (alreadyNotified.has(product.id)) continue; // ya avisado hoy
-    if (seenProductIds.has(product.id)) continue; // duplicado en la entrada
+    if (product.expiresAt === undefined) {
+      continue;
+    } // sin fecha → nunca avisa
+    if (alreadyNotified.has(product.id)) {
+      continue;
+    } // ya avisado hoy
+    if (seenProductIds.has(product.id)) {
+      continue;
+    } // duplicado en la entrada
 
     const days = daysUntilExpiry(product, nowMs);
-    if (days === null) continue;
+    if (days === null) {
+      continue;
+    }
 
     const isExpired = days < 0;
     const isSoon = !isExpired && days <= settings.warnDaysBefore;
     if (!isExpired && !isSoon) {
       // Producto 'ok': aviso solo si entra en ventana dentro del horizonte.
       const daysUntilWindow = days - settings.warnDaysBefore; // > 0 aquí
-      if (daysUntilWindow > NOTIFICATION_HORIZON_DAYS) continue; // fuera de horizonte
+      if (daysUntilWindow > NOTIFICATION_HORIZON_DAYS) {
+        continue;
+      } // fuera de horizonte
     }
 
     const type: NotificationType = isExpired ? 'expired' : 'expiring';

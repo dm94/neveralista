@@ -3,10 +3,10 @@
 // texto accionable y CTA. Alto contraste, texto centrado.
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { Button } from './Button';
+import {StyleSheet, Text, View} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {Button} from './Button';
 
 export interface EmptyStateProps {
   /** Emoji or symbol shown above the message. */
@@ -30,7 +30,7 @@ export function EmptyState({
   onCtaPress,
   testID,
 }: EmptyStateProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
   return (
     <View style={styles.container} testID={testID} accessibilityRole="text">

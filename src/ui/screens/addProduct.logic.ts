@@ -4,11 +4,11 @@
 // El dominio manda: la validación final es `validateProduct` (fase A) y el
 // id se genera con `newId()`; aquí solo se parsea y se pre-rellena.
 
-import type { EanRecord, Product, Unit } from '../../domain/types';
-import { validateEan, validateProduct } from '../../domain/validation';
-import { newId } from '../../domain/ids';
-import { parseIsoDateToUtcNoon } from '../../services/visionClient';
-import type { OffProductLookup, VisionSuggestion } from '../../services/types';
+import type {EanRecord, Product, Unit} from '../../domain/types';
+import {validateEan, validateProduct} from '../../domain/validation';
+import {newId} from '../../domain/ids';
+import {parseIsoDateToUtcNoon} from '../../services/visionClient';
+import type {OffProductLookup, VisionSuggestion} from '../../services/types';
 
 // ─── Estado del formulario ───────────────────────────────────────────────────
 
@@ -26,7 +26,7 @@ export interface ProductFormState {
 
 /** Formulario vacío (modo manual desde cero). */
 export function emptyProductForm(): ProductFormState {
-  return { name: '', quantity: '1', unit: 'unit', expiryDate: '', ean: '' };
+  return {name: '', quantity: '1', unit: 'unit', expiryDate: '', ean: ''};
 }
 
 // ─── Conversión fecha ISO ↔ timestamp (mediodía UTC) ────────────────────────
@@ -98,7 +98,7 @@ export function formFromVision(suggestion: VisionSuggestion): ProductFormState {
 export function formFromOff(lookup: OffProductLookup, ean?: string): ProductFormState {
   const label = [lookup.name, lookup.brand].filter(Boolean).join(' · ');
   return {
-    name: label.length > 0 ? label : (lookup.name ?? ''),
+    name: label.length > 0 ? label : lookup.name ?? '',
     quantity: '1',
     unit: 'unit',
     expiryDate: '',
@@ -130,9 +130,13 @@ export interface AddProductFieldErrors {
 
 /** Parseo intermedio de la cantidad. */
 export function parseFormQuantity(raw: string): number | null {
-  if (raw.trim().length === 0) return null;
+  if (raw.trim().length === 0) {
+    return null;
+  }
   const value = Number(raw.replace(',', '.'));
-  if (!Number.isFinite(value) || value <= 0) return null;
+  if (!Number.isFinite(value) || value <= 0) {
+    return null;
+  }
   return value;
 }
 
@@ -172,10 +176,10 @@ export function validateProductForm(form: ProductFormState): AddProductFieldErro
   }
 
   return {
-    ...(errors.name !== undefined && { name: errors.name }),
-    ...(errors.quantity !== undefined && { quantity: errors.quantity }),
-    ...(errors.expiryDate !== undefined && { expiryDate: errors.expiryDate }),
-    ...(errors.ean !== undefined && { ean: errors.ean }),
+    ...(errors.name !== undefined && {name: errors.name}),
+    ...(errors.quantity !== undefined && {quantity: errors.quantity}),
+    ...(errors.expiryDate !== undefined && {expiryDate: errors.expiryDate}),
+    ...(errors.ean !== undefined && {ean: errors.ean}),
   };
 }
 
@@ -208,20 +212,22 @@ export function productFromForm(
   }
   const expiryIso = form.expiryDate.trim();
   const expiresAt = expiryIso.length === 0 ? undefined : parseDisplayDate(expiryIso);
-  if (expiresAt === null) throw new Error('La fecha de caducidad no es válida');
+  if (expiresAt === null) {
+    throw new Error('La fecha de caducidad no es válida');
+  }
   const ean = form.ean.trim();
 
   const product: Product = {
     id: original?.id ?? newId(),
-    ...(original?.notes !== undefined && { notes: original.notes }),
-    ...(original?.location !== undefined && { location: original.location }),
-    ...(original?.category !== undefined && { category: original.category }),
+    ...(original?.notes !== undefined && {notes: original.notes}),
+    ...(original?.location !== undefined && {location: original.location}),
+    ...(original?.category !== undefined && {category: original.category}),
     name: form.name.trim(),
-    quantity: { value: quantity },
+    quantity: {value: quantity},
     unit: form.unit,
     addedAt: original?.addedAt ?? nowMs,
-    ...(expiresAt !== null && expiresAt !== undefined && { expiresAt }),
-    ...(ean.length > 0 && { ean }),
+    ...(expiresAt !== null && expiresAt !== undefined && {expiresAt}),
+    ...(ean.length > 0 && {ean}),
   };
 
   const validation = validateProduct(product);

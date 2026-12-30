@@ -3,7 +3,7 @@
 // EAN-8 de 8, o basura tipo QR/URL). `normalizeScannedCode` debe devolver
 // SIEMPRE un EAN-13 con checksum válido o null — nunca basura al formulario.
 
-import { normalizeScannedCode } from '../../src/ui/screens/scanBarcode.logic';
+import {normalizeScannedCode} from '../../src/ui/screens/scanBarcode.logic';
 
 describe('normalizeScannedCode', () => {
   it('acepta un EAN-13 válido tal cual', () => {

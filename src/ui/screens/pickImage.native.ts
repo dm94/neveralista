@@ -6,19 +6,16 @@
 // Devuelve la imagen en base64 SIN el prefijo `data:` (contrato de
 // `recognizeProduct`), con includeBase64:true obligatorio.
 
-import { PermissionsAndroid, Platform } from 'react-native';
+import {PermissionsAndroid, Platform} from 'react-native';
 import {
   launchCamera,
   launchImageLibrary,
   type Asset,
   type ImageLibraryOptions,
 } from 'react-native-image-picker';
-import type {
-  PickedImage,
-  PickImageOptions,
-} from './pickImageTypes';
+import type {PickedImage, PickImageOptions} from './pickImageTypes';
 
-export type { PickedImage, PickImageOptions } from './pickImageTypes';
+export type {PickedImage, PickImageOptions} from './pickImageTypes';
 
 /** Opciones por defecto: una foto, comprimida, con base64. */
 const DEFAULT_OPTIONS: ImageLibraryOptions = {
@@ -33,14 +30,18 @@ const DEFAULT_OPTIONS: ImageLibraryOptions = {
 export async function pickImage(options: PickImageOptions = {}): Promise<PickedImage | null> {
   if (options.camera && Platform.OS === 'android') {
     const permission = PermissionsAndroid.PERMISSIONS.CAMERA;
-    if (!permission || await PermissionsAndroid.request(permission) !== 'granted') {
+    if (!permission || (await PermissionsAndroid.request(permission)) !== 'granted') {
       throw new Error('Permite el acceso a la cámara o elige una foto de la galería.');
     }
   }
   const pick = options.camera ? launchCamera : launchImageLibrary;
-  return pick(DEFAULT_OPTIONS).then((response) => {
-    if (response.didCancel) return null;
-    if (response.errorCode) throw new Error('No se pudo abrir la foto. Prueba con otra imagen.');
+  return pick(DEFAULT_OPTIONS).then(response => {
+    if (response.didCancel) {
+      return null;
+    }
+    if (response.errorCode) {
+      throw new Error('No se pudo abrir la foto. Prueba con otra imagen.');
+    }
     const asset: Asset | undefined = response.assets?.[0];
     const base64 = asset?.base64;
     if (base64 === undefined || base64.length === 0) {
@@ -48,9 +49,9 @@ export async function pickImage(options: PickImageOptions = {}): Promise<PickedI
     }
     return {
       base64,
-      ...(asset?.fileName !== undefined && { fileName: asset.fileName }),
-      ...(asset?.fileSize !== undefined && { fileSize: asset.fileSize }),
-      ...(asset?.type !== undefined && { type: asset.type }),
+      ...(asset?.fileName !== undefined && {fileName: asset.fileName}),
+      ...(asset?.fileSize !== undefined && {fileSize: asset.fileSize}),
+      ...(asset?.type !== undefined && {type: asset.type}),
     };
   });
 }

@@ -7,8 +7,8 @@
 // (products/ean/settings) queden limpios.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { decode, encode } from '../storage/serializer';
-import { KEY_UI_PREFERENCES } from '../storage/keys';
+import {decode, encode} from '../storage/serializer';
+import {KEY_UI_PREFERENCES} from '../storage/keys';
 
 /** Unidad de peso (solo se usa como preferencia de UI heredada del diseño). */
 export type WeightUnit = 'kg' | 'lb';
@@ -29,11 +29,12 @@ export interface PreferencesRepository {
 
 /** Guard estructural compartido con ui/theme/preferences.ts. */
 export function isPreferencesShape(v: unknown): v is Preferences {
-  if (typeof v !== 'object' || v === null) return false;
+  if (typeof v !== 'object' || v === null) {
+    return false;
+  }
   const o = v as Record<string, unknown>;
-  const okMode =
-    o['themeMode'] === 'light' || o['themeMode'] === 'dark' || o['themeMode'] === 'system';
-  const okUnit = o['weightUnit'] === 'kg' || o['weightUnit'] === 'lb';
+  const okMode = o.themeMode === 'light' || o.themeMode === 'dark' || o.themeMode === 'system';
+  const okUnit = o.weightUnit === 'kg' || o.weightUnit === 'lb';
   return okMode && okUnit;
 }
 
@@ -53,7 +54,9 @@ function storage(): MinimalAsyncStorage {
 export const preferencesRepository: PreferencesRepository = {
   async getPreferences(): Promise<Preferences | null> {
     const raw = await storage().getItem(KEY_UI_PREFERENCES);
-    if (raw === null) return null;
+    if (raw === null) {
+      return null;
+    }
     const result = decode(raw, isPreferencesShape);
     return result.ok ? result.value : null;
   },

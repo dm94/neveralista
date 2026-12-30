@@ -12,8 +12,7 @@ let _generator: () => string = uuidV4;
 
 function uuidV4(): string {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const crypto = (globalThis as any)['crypto'];
+    const crypto = (globalThis as any).crypto;
     if (crypto && typeof crypto.randomUUID === 'function') {
       return crypto.randomUUID();
     }
@@ -25,8 +24,10 @@ function uuidV4(): string {
 
 /** Deterministic fallback using Math.random() — not cryptographically safe */
 function fallbackUuidV4(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    // eslint-disable-next-line no-bitwise
     const r = (Math.random() * 16) | 0;
+    // eslint-disable-next-line no-bitwise
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });

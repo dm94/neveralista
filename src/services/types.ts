@@ -1,7 +1,7 @@
 // ─── Tipos compartidos de la capa de servicios ───────────────────────────────
 // Los servicios usan `fetch` inyectable y no dependen de React ni storage.
 
-import type { Unit } from '../domain/types';
+import type {Unit} from '../domain/types';
 
 /** Resultado de consultar Open Food Facts por un EAN. */
 export interface OffProductLookup {

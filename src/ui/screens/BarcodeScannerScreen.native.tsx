@@ -17,12 +17,12 @@
 // Invariant Violation de TurboModuleRegistry — se captura y la pantalla
 // muestra un aviso en lugar de reventar la app entera.
 
-import React, { useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import { Header } from '../components/Header';
-import { normalizeScannedCode } from './scanBarcode.logic';
-import type { RootStackScreenProps } from '../../app/navigation/types';
+import React, {useRef} from 'react';
+import {StyleSheet, Text, View} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import {Header} from '../components/Header';
+import {normalizeScannedCode} from './scanBarcode.logic';
+import type {RootStackScreenProps} from '../../app/navigation/types';
 
 /** Componente Camera del paquete, o null si el módulo nativo no está. */
 const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() => {
@@ -40,13 +40,13 @@ export function BarcodeScannerScreen({
   navigation,
   route,
 }: RootStackScreenProps<'Scan'>): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
   // `done` evita entregas múltiples del mismo/otro código tras el primero.
   const done = useRef(false);
   const params = route.params;
 
-  const handleReadCode = (event: { nativeEvent: { codeStringValue: string } }) => {
+  const handleReadCode = (event: {nativeEvent: {codeStringValue: string}}) => {
     if (done.current || params === undefined) {
       return;
     }
@@ -68,16 +68,13 @@ export function BarcodeScannerScreen({
       />
       {params === undefined ? (
         <View style={styles.center}>
-          <Text style={styles.centerHint}>
-            No hay nada que escanear: entra desde «Añadir».
-          </Text>
+          <Text style={styles.centerHint}>No hay nada que escanear: entra desde «Añadir».</Text>
         </View>
       ) : CameraOrNull === null ? (
         <View style={styles.center}>
           <Text style={styles.centerHint}>
-            El módulo de cámara no está en esta instalación de la app. Instala
-            el APK completo (release) de la última CI — el que tienes no
-            incluye el escáner.
+            El módulo de cámara no está en esta instalación de la app. Instala el APK completo
+            (release) de la última CI — el que tienes no incluye el escáner.
           </Text>
         </View>
       ) : (
@@ -101,15 +98,15 @@ export function BarcodeScannerScreen({
 
 const makeStyles = (theme: ReturnType<typeof useTheme>['theme']) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: theme.colors.bg },
+    screen: {flex: 1, backgroundColor: theme.colors.bg},
     center: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       padding: theme.spacing[5],
     },
-    centerHint: { ...theme.typography.body, color: theme.colors.onBgMuted },
-    cameraWrap: { flex: 1, overflow: 'hidden' },
+    centerHint: {...theme.typography.body, color: theme.colors.onBgMuted},
+    cameraWrap: {flex: 1, overflow: 'hidden'},
     hint: {
       position: 'absolute',
       bottom: 48,
@@ -118,7 +115,7 @@ const makeStyles = (theme: ReturnType<typeof useTheme>['theme']) =>
       textAlign: 'center',
       color: '#FFFFFF',
       textShadowColor: 'rgba(0, 0, 0, 0.8)',
-      textShadowOffset: { width: 0, height: 1 },
+      textShadowOffset: {width: 0, height: 1},
       textShadowRadius: 4,
       ...theme.typography.bodyStrong,
     },

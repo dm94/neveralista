@@ -13,22 +13,22 @@
 //
 // La validación/construcción vive en addProduct.logic (pura, testeada).
 
-import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, {useCallback, useMemo, useState} from 'react';
+import {ScrollView, StyleSheet, Text, View} from 'react-native';
 
-import { ROUTES, type RootStackScreenProps } from '../../app/navigation/types';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { repositories } from '../../data/repositories/repositoryFactory';
-import { UNITS, type Product, type Unit } from '../../domain/types';
-import { validateEan } from '../../domain/validation';
-import { Header } from '../components/Header';
-import { Button } from '../components/Button';
-import { Card } from '../components/Card';
-import { TextInput } from '../components/TextInput';
+import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {repositories} from '../../data/repositories/repositoryFactory';
+import {UNITS, type Product, type Unit} from '../../domain/types';
+import {validateEan} from '../../domain/validation';
+import {Header} from '../components/Header';
+import {Button} from '../components/Button';
+import {Card} from '../components/Card';
+import {TextInput} from '../components/TextInput';
 
-import { Chip } from '../components/Chip';
-import { Toast } from '../components/Toast';
+import {Chip} from '../components/Chip';
+import {Toast} from '../components/Toast';
 import {
   emptyProductForm,
   formFromEanRecord,
@@ -42,31 +42,32 @@ import {
 // Multiplataforma: en web Metro resuelve `./pickImage` (base, con
 // `<input type="file">`); en nativo `./pickImage.native.ts`
 // (react-native-image-picker). El paquete NATIVO nunca se importa en web.
-import { pickImage, isCameraAvailable } from './pickImage';
-import { recognizeProduct } from '../../services/visionClient';
-import { fetchProductByEan } from '../../services/openFoodFacts';
+import {pickImage, isCameraAvailable} from './pickImage';
+import {recognizeProduct} from '../../services/visionClient';
+import {fetchProductByEan} from '../../services/openFoodFacts';
 
 /** Modo de alta activo en la pantalla. */
 export type AddMode = 'menu' | 'manual';
 
 /** Pantalla de alta de producto. */
 export function AddProductScreen({
-  navigation, route,
+  navigation,
+  route,
 }: RootStackScreenProps<'Add'>): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
 
   const original = route.params?.product;
   const [mode, setMode] = useState<AddMode>(original ? 'manual' : 'menu');
-  const [form, setForm] = useState(() => original ? formFromProduct(original) : emptyProductForm());
+  const [form, setForm] = useState(() =>
+    original ? formFromProduct(original) : emptyProductForm(),
+  );
   const errors = validateProductForm(form);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<{ message: string; variant: 'info' | 'error' } | null>(
-    null,
+  const [toast, setToast] = useState<{message: string; variant: 'info' | 'error'} | null>(null);
+  const [eanLookupState, setEanLookupState] = useState<'idle' | 'local' | 'remote' | 'notfound'>(
+    'idle',
   );
-  const [eanLookupState, setEanLookupState] = useState<
-    'idle' | 'local' | 'remote' | 'notfound'
-  >('idle');
   const [cameraAvailable] = useState<boolean>(() => isCameraAvailable());
   /** Aplica un formulario nuevo (tras IA/EAN) limpiando errores previos. */
   const applyForm = useCallback((next: ReturnType<typeof emptyProductForm>) => {
@@ -76,34 +77,38 @@ export function AddProductScreen({
 
   /** Cambia un campo del formulario y revalida. */
   const patchField = useCallback((patch: Partial<ReturnType<typeof emptyProductForm>>) => {
-    setForm(prev => ({ ...prev, ...patch }));
+    setForm(prev => ({...prev, ...patch}));
   }, []);
 
   /** Toast efímero: se auto-descarta con el propio Toast (duration). */
   const showToast = useCallback((message: string, variant: 'info' | 'error') => {
-    setToast({ message, variant });
+    setToast({message, variant});
   }, []);
 
   // ── Modo FOTO ────────────────────────────────────────────────────────────
   /** Flujo foto → IA → formulario (en web usa el input HTML de ficheros). */
-  const onPickPhoto = useCallback(async (camera: boolean) => {
-    setBusy(true);
-    try {
-      const image = await pickImage({ camera });
-      if (image === null) return; // cancelado por el usuario
-      const settings = await repositories.settingsRepository.get();
-      const suggestion = await recognizeProduct(image.base64, settings, { mimeType: image.type });
-      applyForm(formFromVision(suggestion));
-      setMode('manual'); // el formulario de confirmación es el modo manual
-      showToast('Foto analizada. Revisa los campos y guarda.', 'info');
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'No se pudo analizar la foto';
-      showToast(message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  }, [applyForm, showToast]);
+  const onPickPhoto = useCallback(
+    async (camera: boolean) => {
+      setBusy(true);
+      try {
+        const image = await pickImage({camera});
+        if (image === null) {
+          return;
+        } // cancelado por el usuario
+        const settings = await repositories.settingsRepository.get();
+        const suggestion = await recognizeProduct(image.base64, settings, {mimeType: image.type});
+        applyForm(formFromVision(suggestion));
+        setMode('manual'); // el formulario de confirmación es el modo manual
+        showToast('Foto analizada. Revisa los campos y guarda.', 'info');
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'No se pudo analizar la foto';
+        showToast(message, 'error');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [applyForm, showToast],
+  );
 
   // ── Modo MANUAL ──────────────────────────────────────────────────────────
   /**
@@ -140,7 +145,7 @@ export function AddProductScreen({
         } else {
           setEanLookupState('notfound');
           // Conserva el código en el formulario para el alta a mano.
-          setForm((prev) => (prev.ean === ean ? prev : { ...prev, ean }));
+          setForm(prev => (prev.ean === ean ? prev : {...prev, ean}));
         }
       } finally {
         setBusy(false);
@@ -151,7 +156,9 @@ export function AddProductScreen({
 
   /** Al salir del campo EAN tecleado a mano. */
   const onEanEndEditing = useCallback(() => {
-    if (!original) void lookupEan(form.ean);
+    if (!original) {
+      void lookupEan(form.ean);
+    }
   }, [form.ean, lookupEan, original]);
 
   /**
@@ -164,8 +171,11 @@ export function AddProductScreen({
       onCode: (ean: string) => {
         navigation.goBack();
         setMode('manual');
-        if (original) patchField({ ean });
-        else void lookupEan(ean);
+        if (original) {
+          patchField({ean});
+        } else {
+          void lookupEan(ean);
+        }
       },
     });
   }, [lookupEan, navigation, original, patchField]);
@@ -191,9 +201,9 @@ export function AddProductScreen({
           await repositories.eanRepository.upsert({
             ean,
             name: product.name,
-            defaultQuantity: { value: product.quantity.value },
+            defaultQuantity: {value: product.quantity.value},
             unit: product.unit,
-            ...(product.category !== undefined && { category: product.category }),
+            ...(product.category !== undefined && {category: product.category}),
             lastSeenAt: Date.now(),
             timesUsed: (previo?.timesUsed ?? 0) + 1,
           });
@@ -203,8 +213,7 @@ export function AddProductScreen({
       }
       navigation.goBack();
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'No se pudo guardar el producto';
+      const message = error instanceof Error ? error.message : 'No se pudo guardar el producto';
       showToast(message, 'error');
     } finally {
       setBusy(false);
@@ -246,8 +255,15 @@ export function AddProductScreen({
               testID="add-photo-button"
             />
             {cameraAvailable && (
-              <Button variant="secondary" label="Elegir de la galería" disabled={busy}
-                onPress={() => void onPickPhoto(false)} testID="add-gallery-button" />
+              <Button
+                variant="secondary"
+                label="Elegir de la galería"
+                disabled={busy}
+                onPress={() => {
+                  void onPickPhoto(false);
+                }}
+                testID="add-gallery-button"
+              />
             )}
           </Card>
           <Card testID="add-manual-card">
@@ -266,8 +282,8 @@ export function AddProductScreen({
           <Card testID="add-scan-card">
             <Text style={styles.menuTitle}>Código de barras</Text>
             <Text style={styles.menuHint}>
-              Escanea el EAN con la cámara: si ya diste de alta el producto se
-              rellena solo, y si no, se busca en Open Food Facts. Sin IA.
+              Escanea el EAN con la cámara: si ya diste de alta el producto se rellena solo, y si
+              no, se busca en Open Food Facts. Sin IA.
             </Text>
             <Button
               label="Escanear código"
@@ -298,7 +314,7 @@ export function AddProductScreen({
       key={unit}
       label={unit}
       variant={form.unit === unit ? 'selected' : 'default'}
-      onPress={() => patchField({ unit })}
+      onPress={() => patchField({unit})}
       testID={`add-unit-${unit}`}
     />
   ));
@@ -315,7 +331,7 @@ export function AddProductScreen({
         <TextInput
           label="Nombre"
           value={form.name}
-          onChangeText={(text) => patchField({ name: text })}
+          onChangeText={text => patchField({name: text})}
           error={errors.name}
           placeholder="P. ej. Leche entera 1 l"
           testID="add-name-input"
@@ -324,7 +340,7 @@ export function AddProductScreen({
           label="Cantidad"
           type="numeric"
           value={form.quantity}
-          onChangeText={(quantity) => patchField({ quantity })}
+          onChangeText={quantity => patchField({quantity})}
           error={errors.quantity}
           testID="add-quantity-input"
         />
@@ -334,10 +350,12 @@ export function AddProductScreen({
           label="Caducidad (DD/MM/AAAA)"
           value={form.expiryDate}
           type="numeric"
-          onChangeText={(text) => {
+          onChangeText={text => {
             const digits = text.replace(/\//g, '');
-            const expiryDate = digits.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
-            patchField({ expiryDate });
+            const expiryDate = digits
+              .replace(/^(\d{2})(\d)/, '$1/$2')
+              .replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+            patchField({expiryDate});
           }}
           error={errors.expiryDate}
           placeholder="20/09/2026"
@@ -346,11 +364,13 @@ export function AddProductScreen({
         <TextInput
           label="Código de barras (opcional)"
           value={form.ean}
-          onChangeText={(text) => patchField({ ean: text })}
+          onChangeText={text => patchField({ean: text})}
           error={errors.ean}
           placeholder="13 dígitos"
           testID="add-ean-input"
-          onSubmitEditing={() => void onEanEndEditing()}
+          onSubmitEditing={() => {
+            void onEanEndEditing();
+          }}
           returnKeyLabel="Buscar"
         />
         <Button
@@ -374,7 +394,9 @@ export function AddProductScreen({
         <View style={styles.saveRow}>
           <Button
             label={original ? 'Guardar cambios' : 'Guardar producto'}
-            onPress={() => void onSave()}
+            onPress={() => {
+              void onSave();
+            }}
             disabled={!canSave}
             testID="add-save-button"
           />
@@ -396,13 +418,13 @@ export function AddProductScreen({
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: theme.colors.bg },
+    screen: {flex: 1, backgroundColor: theme.colors.bg},
     menu: {
       padding: theme.spacing[4],
       gap: theme.spacing[4],
     },
-    menuTitle: { ...theme.typography.h3, color: theme.colors.onBg },
-    menuHint: { ...theme.typography.caption, color: theme.colors.onBgMuted },
+    menuTitle: {...theme.typography.h3, color: theme.colors.onBg},
+    menuHint: {...theme.typography.caption, color: theme.colors.onBgMuted},
     busy: {
       ...theme.typography.caption,
       color: theme.colors.onBgMuted,
@@ -413,9 +435,9 @@ const makeStyles = (theme: Theme) =>
       padding: theme.spacing[4],
       gap: theme.spacing[3],
     },
-    fieldLabel: { ...theme.typography.label, color: theme.colors.onBgMuted },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2] },
-    lookupInfo: { ...theme.typography.caption, color: theme.colors.primary },
-    lookupWarn: { ...theme.typography.caption, color: theme.colors.accent },
-    saveRow: { paddingTop: theme.spacing[2] },
+    fieldLabel: {...theme.typography.label, color: theme.colors.onBgMuted},
+    chips: {flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2]},
+    lookupInfo: {...theme.typography.caption, color: theme.colors.primary},
+    lookupWarn: {...theme.typography.caption, color: theme.colors.accent},
+    saveRow: {paddingTop: theme.spacing[2]},
   });

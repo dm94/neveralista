@@ -14,22 +14,12 @@
 // shim web). Para tests se usa InMemoryRepository a través del factory.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { AppSettings, EanRecord, Product } from '../../domain/types';
-import { DEFAULT_APP_SETTINGS } from '../../domain/types';
-import { validateSettings } from '../../domain/validation';
-import {
-  decode,
-  encode,
-  isAppSettings,
-  isEanRecordMap,
-  isProductArray,
-} from '../storage/serializer';
-import { KEY_EAN, KEY_PRODUCTS, KEY_SETTINGS } from '../storage/keys';
-import type {
-  EanRepository,
-  ProductRepository,
-  SettingsRepository,
-} from './types';
+import type {AppSettings, EanRecord, Product} from '../../domain/types';
+import {DEFAULT_APP_SETTINGS} from '../../domain/types';
+import {validateSettings} from '../../domain/validation';
+import {decode, encode, isAppSettings, isEanRecordMap, isProductArray} from '../storage/serializer';
+import {KEY_EAN, KEY_PRODUCTS, KEY_SETTINGS} from '../storage/keys';
+import type {EanRepository, ProductRepository, SettingsRepository} from './types';
 
 // ─── Shared storage surface ──────────────────────────────────────────────────
 
@@ -45,9 +35,7 @@ export interface AsyncStorageInterface {
  * Es el punto de inyección para los tests (mockAsyncStorage); en la app se
  * usan los singletons de más abajo, que pasan AsyncStorage real.
  */
-export function createAsyncStorageRepositories(
-  injectedStorage: AsyncStorageInterface,
-): {
+export function createAsyncStorageRepositories(injectedStorage: AsyncStorageInterface): {
   readonly products: ProductRepository;
   readonly ean: EanRepository;
   readonly settings: SettingsRepository;
@@ -72,28 +60,28 @@ function buildRepositories(store: AsyncStorageInterface): {
   const products: ProductRepository = {
     async list(): Promise<readonly Product[]> {
       const raw = await store.getItem(KEY_PRODUCTS);
-      if (raw === null) return [];
+      if (raw === null) {
+        return [];
+      }
       const result = decode(raw, isProductArray);
       return result.ok ? result.value : [];
     },
 
     async getById(id: string): Promise<Product | null> {
       const all = await products.list();
-      return all.find((p) => p.id === id) ?? null;
+      return all.find(p => p.id === id) ?? null;
     },
 
     async save(product: Product): Promise<void> {
       const all = await products.list();
-      const exists = all.some((p) => p.id === product.id);
-      const next = exists
-        ? all.map((p) => (p.id === product.id ? product : p))
-        : [...all, product];
+      const exists = all.some(p => p.id === product.id);
+      const next = exists ? all.map(p => (p.id === product.id ? product : p)) : [...all, product];
       await store.setItem(KEY_PRODUCTS, encode(next));
     },
 
     async remove(id: string): Promise<void> {
       const all = await products.list();
-      const next = all.filter((p) => p.id !== id);
+      const next = all.filter(p => p.id !== id);
       await store.setItem(KEY_PRODUCTS, encode(next));
     },
   };
@@ -115,7 +103,9 @@ function buildRepositories(store: AsyncStorageInterface): {
     async incrementUsage(eanCode: string, nowMs?: number): Promise<EanRecord | null> {
       const map = await loadEanMap(store);
       const existing = map[eanCode];
-      if (existing === undefined) return null;
+      if (existing === undefined) {
+        return null;
+      }
       const updated: EanRecord = {
         ...existing,
         timesUsed: existing.timesUsed + 1,
@@ -132,9 +122,13 @@ function buildRepositories(store: AsyncStorageInterface): {
   const settingsRepo: SettingsRepository = {
     async get(): Promise<AppSettings> {
       const raw = await store.getItem(KEY_SETTINGS);
-      if (raw === null) return DEFAULT_APP_SETTINGS;
+      if (raw === null) {
+        return DEFAULT_APP_SETTINGS;
+      }
       const result = decode(raw, isAppSettings);
-      if (!result.ok) return DEFAULT_APP_SETTINGS;
+      if (!result.ok) {
+        return DEFAULT_APP_SETTINGS;
+      }
       // Doble check de rango: un blob con valores fuera de rango cae a defaults.
       return validateSettings(result.value).valid ? result.value : DEFAULT_APP_SETTINGS;
     },
@@ -144,17 +138,17 @@ function buildRepositories(store: AsyncStorageInterface): {
     },
   };
 
-  return { products, ean, settings: settingsRepo };
+  return {products, ean, settings: settingsRepo};
 }
 
 /** Decodifica el mapa EAN → registro; vacío si falta o está corrupto. */
-async function loadEanMap(
-  store: AsyncStorageInterface,
-): Promise<Record<string, EanRecord>> {
+async function loadEanMap(store: AsyncStorageInterface): Promise<Record<string, EanRecord>> {
   const raw = await store.getItem(KEY_EAN);
-  if (raw === null) return {};
+  if (raw === null) {
+    return {};
+  }
   const result = decode(raw, isEanRecordMap);
-  return result.ok ? { ...result.value } : {};
+  return result.ok ? {...result.value} : {};
 }
 
 // ─── Singletons de la app (AsyncStorage real) ────────────────────────────────

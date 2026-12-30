@@ -52,10 +52,8 @@ export function createMockAsyncStorage(): MockAsyncStorage {
     }),
 
     multiGet: jest.fn(
-      async (
-        keys: readonly string[],
-      ): Promise<readonly (readonly [string, string | null])[]> => {
-        return keys.map((k) => [k, store.get(k) ?? null] as const);
+      async (keys: readonly string[]): Promise<readonly (readonly [string, string | null])[]> => {
+        return keys.map(k => [k, store.get(k) ?? null] as const);
       },
     ),
   };
@@ -72,10 +70,7 @@ export function createMockAsyncStorage(): MockAsyncStorage {
  *     'neveralista.ean.v1': 'not-valid-json',
  *   });
  */
-export function populateMockStore(
-  mock: MockAsyncStorage,
-  entries: Record<string, string>,
-): void {
+export function populateMockStore(mock: MockAsyncStorage, entries: Record<string, string>): void {
   for (const [key, value] of Object.entries(entries)) {
     mock.store.set(key, value);
   }

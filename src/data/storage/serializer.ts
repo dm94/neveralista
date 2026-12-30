@@ -17,15 +17,15 @@ import type {
   StorageLocation,
   Unit,
 } from '../../domain/types';
-import { UNITS, STORAGE_LOCATIONS } from '../../domain/types';
-import { validateEan } from '../../domain/validation';
-import { isV1Key } from './keys';
+import {UNITS, STORAGE_LOCATIONS} from '../../domain/types';
+import {validateEan} from '../../domain/validation';
+import {isV1Key} from './keys';
 
 // ─── Result type ─────────────────────────────────────────────────────────────
 
 export type SerializedResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: string };
+  | {readonly ok: true; readonly value: T}
+  | {readonly ok: false; readonly error: string};
 
 // ─── Encode / decode ─────────────────────────────────────────────────────────
 
@@ -46,18 +46,18 @@ export function decode<T>(
   validate: (input: unknown) => input is T,
 ): SerializedResult<T> {
   if (raw === null || raw === undefined) {
-    return { ok: false, error: 'empty' };
+    return {ok: false, error: 'empty'};
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch (err) {
-    return { ok: false, error: `parse:${(err as Error).message}` };
+    return {ok: false, error: `parse:${(err as Error).message}`};
   }
   if (!validate(parsed)) {
-    return { ok: false, error: 'schema' };
+    return {ok: false, error: 'schema'};
   }
-  return { ok: true, value: parsed };
+  return {ok: true, value: parsed};
 }
 
 // ─── Guards internos genéricos ───────────────────────────────────────────────
@@ -90,7 +90,7 @@ export function isStorageLocation(v: unknown): v is StorageLocation {
 
 /** Guard estricto de `Quantity`: objeto con `value` numérico > 0. */
 export function isQuantity(v: unknown): v is Quantity {
-  return isObject(v) && isPositiveFiniteNumber(v['value']);
+  return isObject(v) && isPositiveFiniteNumber(v.value);
 }
 
 // ─── Product ─────────────────────────────────────────────────────────────────
@@ -101,18 +101,42 @@ export function isQuantity(v: unknown): v is Quantity {
  * ean (si está) con checksum válido, timestamps finitos, location del enum.
  */
 export function isProduct(v: unknown): v is Product {
-  if (!isObject(v)) return false;
-  if (typeof v['id'] !== 'string' || v['id'].length === 0) return false;
-  if (typeof v['name'] !== 'string' || v['name'].length === 0) return false;
-  if (!isQuantity(v['quantity'])) return false;
-  if (!isUnit(v['unit'])) return false;
-  if (!isFiniteNumber(v['addedAt'])) return false;
-  if (v['ean'] !== undefined && typeof v['ean'] !== 'string') return false;
-  if (v['ean'] !== undefined && !validateEan(v['ean']).valid) return false;
-  if (v['expiresAt'] !== undefined && !isFiniteNumber(v['expiresAt'])) return false;
-  if (!isOptionalString(v['category'])) return false;
-  if (!isOptionalString(v['notes'])) return false;
-  if (v['location'] !== undefined && !isStorageLocation(v['location'])) return false;
+  if (!isObject(v)) {
+    return false;
+  }
+  if (typeof v.id !== 'string' || v.id.length === 0) {
+    return false;
+  }
+  if (typeof v.name !== 'string' || v.name.length === 0) {
+    return false;
+  }
+  if (!isQuantity(v.quantity)) {
+    return false;
+  }
+  if (!isUnit(v.unit)) {
+    return false;
+  }
+  if (!isFiniteNumber(v.addedAt)) {
+    return false;
+  }
+  if (v.ean !== undefined && typeof v.ean !== 'string') {
+    return false;
+  }
+  if (v.ean !== undefined && !validateEan(v.ean).valid) {
+    return false;
+  }
+  if (v.expiresAt !== undefined && !isFiniteNumber(v.expiresAt)) {
+    return false;
+  }
+  if (!isOptionalString(v.category)) {
+    return false;
+  }
+  if (!isOptionalString(v.notes)) {
+    return false;
+  }
+  if (v.location !== undefined && !isStorageLocation(v.location)) {
+    return false;
+  }
   return true;
 }
 
@@ -128,20 +152,38 @@ export function isProductArray(v: unknown): v is readonly Product[] {
  * (13 dígitos + checksum); `timesUsed` un entero ≥ 0.
  */
 export function isEanRecord(v: unknown): v is EanRecord {
-  if (!isObject(v)) return false;
-  if (typeof v['ean'] !== 'string' || !validateEan(v['ean']).valid) return false;
-  if (typeof v['name'] !== 'string' || v['name'].length === 0) return false;
-  if (v['defaultQuantity'] !== undefined && !isQuantity(v['defaultQuantity'])) return false;
-  if (v['unit'] !== undefined && !isUnit(v['unit'])) return false;
-  if (!isOptionalString(v['category'])) return false;
-  if (!isFiniteNumber(v['lastSeenAt'])) return false;
-  if (!Number.isInteger(v['timesUsed']) || (v['timesUsed'] as number) < 0) return false;
+  if (!isObject(v)) {
+    return false;
+  }
+  if (typeof v.ean !== 'string' || !validateEan(v.ean).valid) {
+    return false;
+  }
+  if (typeof v.name !== 'string' || v.name.length === 0) {
+    return false;
+  }
+  if (v.defaultQuantity !== undefined && !isQuantity(v.defaultQuantity)) {
+    return false;
+  }
+  if (v.unit !== undefined && !isUnit(v.unit)) {
+    return false;
+  }
+  if (!isOptionalString(v.category)) {
+    return false;
+  }
+  if (!isFiniteNumber(v.lastSeenAt)) {
+    return false;
+  }
+  if (!Number.isInteger(v.timesUsed) || (v.timesUsed as number) < 0) {
+    return false;
+  }
   return true;
 }
 
 /** Guard de la BD aprendida de EANs (objeto EAN → registro). */
 export function isEanRecordMap(v: unknown): v is Readonly<Record<string, EanRecord>> {
-  if (!isObject(v)) return false;
+  if (!isObject(v)) {
+    return false;
+  }
   return Object.values(v).every(isEanRecord);
 }
 
@@ -153,15 +195,27 @@ export function isEanRecordMap(v: unknown): v is Readonly<Record<string, EanReco
  * valida el dominio; aquí solo se comprueba la forma mínima serializable.
  */
 export function isAppSettings(v: unknown): v is AppSettings {
-  if (!isObject(v)) return false;
-  if (typeof v['visionBaseUrl'] !== 'string' || v['visionBaseUrl'].length === 0) return false;
-  if (typeof v['visionModel'] !== 'string' || v['visionModel'].length === 0) return false;
-  if (v['visionApiKey'] !== undefined && typeof v['visionApiKey'] !== 'string') return false;
-  if (!Number.isInteger(v['warnDaysBefore'])) return false;
-  if (!Number.isInteger(v['notifyHour'])) return false;
+  if (!isObject(v)) {
+    return false;
+  }
+  if (typeof v.visionBaseUrl !== 'string' || v.visionBaseUrl.length === 0) {
+    return false;
+  }
+  if (typeof v.visionModel !== 'string' || v.visionModel.length === 0) {
+    return false;
+  }
+  if (v.visionApiKey !== undefined && typeof v.visionApiKey !== 'string') {
+    return false;
+  }
+  if (!Number.isInteger(v.warnDaysBefore)) {
+    return false;
+  }
+  if (!Number.isInteger(v.notifyHour)) {
+    return false;
+  }
   return true;
 }
 
 // ─── Re-exported key check ───────────────────────────────────────────────────
 
-export { isV1Key };
+export {isV1Key};

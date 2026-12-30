@@ -3,10 +3,10 @@
 // acción primaria a la derecha (icono-texto) y acción overflow.
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { ChevronLeftIcon, PlusIcon, SlidersIcon } from './icons';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {ChevronLeftIcon, PlusIcon, SlidersIcon} from './icons';
 
 export interface HeaderProps {
   /** Screen title. */
@@ -69,11 +69,10 @@ export function Header({
   secondaryActionTestID,
   testID,
 }: HeaderProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
   const hasPrimaryAction =
-    (actionIcon !== undefined || actionLabel !== undefined) &&
-    onActionPress !== undefined;
+    (actionIcon !== undefined || actionLabel !== undefined) && onActionPress !== undefined;
   const hasSecondaryAction =
     (secondaryActionIcon !== undefined || secondaryActionLabel !== undefined) &&
     onSecondaryActionPress !== undefined;
@@ -87,8 +86,7 @@ export function Header({
             accessibilityRole="button"
             accessibilityLabel="Volver"
             hitSlop={8}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
+            style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
             <View style={styles.backBox}>
               <ChevronLeftIcon size={26} color={iconColor} />
             </View>
@@ -105,13 +103,10 @@ export function Header({
           <Pressable
             onPress={onSecondaryActionPress}
             accessibilityRole="button"
-            accessibilityLabel={
-              secondaryActionAccessibilityLabel ?? secondaryActionLabel ?? ''
-            }
+            accessibilityLabel={secondaryActionAccessibilityLabel ?? secondaryActionLabel ?? ''}
             hitSlop={8}
             testID={secondaryActionTestID}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
+            style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
             <View style={styles.actionBox}>
               {secondaryActionIcon !== undefined ? (
                 <HeaderIcon icon={secondaryActionIcon} color={iconColor} />
@@ -128,8 +123,7 @@ export function Header({
             accessibilityLabel={actionAccessibilityLabel ?? actionLabel ?? ''}
             hitSlop={8}
             testID={actionTestID}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
+            style={({pressed}) => ({opacity: pressed ? 0.6 : 1})}>
             <View style={styles.actionBox}>
               {actionIcon !== undefined ? (
                 <HeaderIcon icon={actionIcon} color={iconColor} />

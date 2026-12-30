@@ -7,7 +7,7 @@
 // The implementations in this folder (AsyncStorage, InMemory, …) satisfy
 // these interfaces and are constructed via `repositoryFactory`.
 
-import type { AppSettings, EanRecord, Product } from '../../domain/types';
+import type {AppSettings, EanRecord, Product} from '../../domain/types';
 
 // ─── ProductRepository ───────────────────────────────────────────────────────
 

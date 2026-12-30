@@ -4,7 +4,7 @@
 // No usa placeholder como única guía (P1: usable con sudor/guantes).
 // Numérico: keyboardType="numeric", cifras con numeric tabular.
 
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import {
   KeyboardTypeOptions,
   Pressable,
@@ -13,9 +13,9 @@ import {
   TextInput as RNTextInput,
   View,
 } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { CloseIcon } from './icons';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {CloseIcon} from './icons';
 
 export type TextInputType = 'text' | 'numeric' | 'search';
 
@@ -59,32 +59,26 @@ export function TextInput({
   secure = false,
   testID,
 }: TextInputProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const [focused, setFocused] = useState(false);
   const styles = makeStyles(theme);
 
-  const keyboardType: KeyboardTypeOptions =
-    type === 'numeric' ? 'numeric' : 'default';
+  const keyboardType: KeyboardTypeOptions = type === 'numeric' ? 'numeric' : 'default';
 
   const hasClearButton = type === 'search' && value.length > 0;
 
   const borderColor = error
     ? theme.colors.danger
     : focused
-      ? theme.colors.primary
-      : theme.colors.outline;
+    ? theme.colors.primary
+    : theme.colors.outline;
 
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: error ? theme.colors.danger : theme.colors.onBgMuted }]}>
+      <Text style={[styles.label, {color: error ? theme.colors.danger : theme.colors.onBgMuted}]}>
         {label}
       </Text>
-      <View
-        style={[
-          styles.inputWrapper,
-          { borderColor, borderWidth: focused ? 2 : 1 },
-        ]}
-      >
+      <View style={[styles.inputWrapper, {borderColor, borderWidth: focused ? 2 : 1}]}>
         <RNTextInput
           value={value}
           onChangeText={onChangeText}
@@ -97,10 +91,7 @@ export function TextInput({
           editable={!disabled}
           returnKeyLabel={returnKeyLabel}
           secureTextEntry={secure}
-          style={[
-            styles.input,
-            { color: disabled ? theme.colors.onBgFaint : theme.colors.onBg },
-          ]}
+          style={[styles.input, {color: disabled ? theme.colors.onBgFaint : theme.colors.onBg}]}
           accessibilityLabel={accessibilityLabel ?? label}
           testID={testID}
         />
@@ -109,15 +100,12 @@ export function TextInput({
             onPress={() => onChangeText('')}
             accessibilityLabel="Limpiar búsqueda"
             style={styles.clearButton}
-            hitSlop={8}
-          >
+            hitSlop={8}>
             <CloseIcon size={14} color={theme.colors.onBgMuted} />
           </Pressable>
         )}
       </View>
-      {error && (
-        <Text style={[styles.errorText, { color: theme.colors.danger }]}>{error}</Text>
-      )}
+      {error && <Text style={[styles.errorText, {color: theme.colors.danger}]}>{error}</Text>}
     </View>
   );
 }

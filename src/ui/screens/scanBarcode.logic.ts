@@ -12,10 +12,10 @@
 //  - Cualquier otra cosa (QR, URL, basura de lectura) → null: no se inyecta
 //    nunca en el formulario.
 
-import { validateEan } from '../../domain/validation';
+import {validateEan} from '../../domain/validation';
 
 /** Digit count → prefijo de ceros para convertir a EAN-13 (null = no soportado). */
-const LENGTH_TO_PAD: Readonly<Record<number, string>> = { 8: '00000', 12: '0', 13: '' };
+const LENGTH_TO_PAD: Readonly<Record<number, string>> = {8: '00000', 12: '0', 13: ''};
 
 /**
  * Normaliza el crudo del lector a EAN-13 válido, o `null` si lo leído no es

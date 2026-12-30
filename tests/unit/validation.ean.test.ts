@@ -2,7 +2,7 @@
 // Casos válidos reales: 4006381333931 (Stabilo), 1234567890128 (ejemplo GS1),
 // 9780201379624 (ISBN-13, mismo algoritmo).
 
-import { validateEan, EAN_LENGTH } from '../../src/domain/validation';
+import {validateEan, EAN_LENGTH} from '../../src/domain/validation';
 
 describe('validateEan (EAN-13)', () => {
   it('acepta un EAN-13 válido con checksum correcto', () => {

@@ -3,21 +3,16 @@
 // La validación no normaliza: cada función devuelve issues con códigos del
 // dominio (`ValidationIssueCode`) para que la UI los muestre tal cual.
 
-import type {
-  AppSettings,
-  Product,
-  ValidationIssue,
-  ValidationResult,
-} from './types';
+import type {AppSettings, Product, ValidationIssue, ValidationResult} from './types';
 
 // ─── Helpers internos ────────────────────────────────────────────────────────
 
 function issue(code: ValidationIssue['code'], message: string): ValidationIssue {
-  return { code, message };
+  return {code, message};
 }
 
 function result(issues: readonly ValidationIssue[]): ValidationResult {
-  return { valid: issues.length === 0, issues };
+  return {valid: issues.length === 0, issues};
 }
 
 // ─── EAN-13 ──────────────────────────────────────────────────────────────────
@@ -146,9 +141,7 @@ export function validateSettings(settings: AppSettings): ValidationResult {
   // visionBaseUrl: URL http(s) válida.
   const parsed = parseHttpUrl(settings.visionBaseUrl);
   if (!parsed) {
-    issues.push(
-      issue('SETTINGS_BASE_URL_INVALID', 'La URL base debe ser una URL http(s) válida'),
-    );
+    issues.push(issue('SETTINGS_BASE_URL_INVALID', 'La URL base debe ser una URL http(s) válida'));
   }
 
   return result(issues);
@@ -164,9 +157,13 @@ export function validateSettings(settings: AppSettings): ValidationResult {
  */
 export function parseHttpUrl(raw: string): string | null {
   const trimmed = raw.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return null;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
   // Debe tener algo tras el esquema (host) y sin espacios.
   const rest = trimmed.slice(trimmed.indexOf('://') + 3);
-  if (rest.length === 0 || /\s/.test(rest)) return null;
+  if (rest.length === 0 || /\s/.test(rest)) {
+    return null;
+  }
   return trimmed;
 }

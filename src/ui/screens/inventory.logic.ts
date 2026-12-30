@@ -4,10 +4,10 @@
 // factory) para que los tests validen las llamadas exactas a save/remove con
 // mocks, sin storage real ni React.
 
-import type { AppSettings, ExpiryStatus, Product } from '../../domain/types';
-import { getExpiryStatus, sortProductsByExpiry } from '../../domain/freshness';
-import { expiryLabel } from '../../services/notifications';
-import type { ProductRepository } from '../../data/repositories/types';
+import type {AppSettings, ExpiryStatus, Product} from '../../domain/types';
+import {getExpiryStatus, sortProductsByExpiry} from '../../domain/freshness';
+import {expiryLabel} from '../../services/notifications';
+import type {ProductRepository} from '../../data/repositories/types';
 
 // ─── Filas del listado ───────────────────────────────────────────────────────
 
@@ -76,7 +76,7 @@ export function buildInventoryRows(
   nowMs: number,
 ): readonly InventoryRow[] {
   const sorted = sortProductsByExpiry(products, nowMs);
-  return sorted.map((product) => {
+  return sorted.map(product => {
     const expiryStatus = getExpiryStatus(product, settings, nowMs);
     const label = expiryLabel(product, nowMs);
     return {
@@ -102,24 +102,18 @@ export interface InventoryActionsDeps {
  *  - value > 1 → `save` con value − 1 (respetando el resto de campos).
  *  - value ≤ 1 → `remove` (el producto se agotó).
  */
-export async function consumeProduct(
-  product: Product,
-  deps: InventoryActionsDeps,
-): Promise<void> {
+export async function consumeProduct(product: Product, deps: InventoryActionsDeps): Promise<void> {
   if (product.quantity.value <= 1) {
     await deps.productRepository.remove(product.id);
     return;
   }
   await deps.productRepository.save({
     ...product,
-    quantity: { value: product.quantity.value - 1 },
+    quantity: {value: product.quantity.value - 1},
   });
 }
 
 /** Quitar un producto del inventario (elimina por id). */
-export async function removeProduct(
-  product: Product,
-  deps: InventoryActionsDeps,
-): Promise<void> {
+export async function removeProduct(product: Product, deps: InventoryActionsDeps): Promise<void> {
   await deps.productRepository.remove(product.id);
 }

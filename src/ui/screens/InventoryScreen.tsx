@@ -6,31 +6,25 @@
 // de añadir (plus) y ajustes (sliders). Sin React en la lógica:
 // buildInventoryRows + acciones inyectando los repos del factory.
 
-import { scheduleReminders } from '../../services/reminders';
-import { displayDate } from './addProduct.logic';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { ROUTES, type RootStackScreenProps } from '../../app/navigation/types';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { repositories } from '../../data/repositories/repositoryFactory';
-import { DEFAULT_APP_SETTINGS, type AppSettings, type Product } from '../../domain/types';
-import {
-  buildInventoryRows,
-  consumeProduct,
-  removeProduct,
-} from './inventory.logic';
-import { Header } from '../components/Header';
-import { Card } from '../components/Card';
-import { Button } from '../components/Button';
-import { EmptyState } from '../components/EmptyState';
+import {scheduleReminders} from '../../services/reminders';
+import {displayDate} from './addProduct.logic';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {FlatList, StyleSheet, Text, View} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
+import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {repositories} from '../../data/repositories/repositoryFactory';
+import {DEFAULT_APP_SETTINGS, type AppSettings, type Product} from '../../domain/types';
+import {buildInventoryRows, consumeProduct, removeProduct} from './inventory.logic';
+import {Header} from '../components/Header';
+import {Card} from '../components/Card';
+import {Button} from '../components/Button';
+import {EmptyState} from '../components/EmptyState';
 
 /** Pantalla de inventario (Home de la pila). */
-export function InventoryScreen({
-  navigation,
-}: RootStackScreenProps<'Home'>): React.JSX.Element {
-  const { theme } = useTheme();
+export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): React.JSX.Element {
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
 
   const [products, setProducts] = useState<readonly Product[]>([]);
@@ -76,9 +70,7 @@ export function InventoryScreen({
   );
 
   const setBusy = useCallback((id: string, busy: boolean) => {
-    setBusyIds((prev) =>
-      busy ? [...prev, id] : prev.filter((busyId) => busyId !== id),
-    );
+    setBusyIds(prev => (busy ? [...prev, id] : prev.filter(busyId => busyId !== id)));
   }, []);
 
   /** Consumir 1 unidad (resta; elimina si llega a 0). */
@@ -142,17 +134,18 @@ export function InventoryScreen({
         <FlatList
           contentContainerStyle={styles.list}
           data={rows}
-          keyExtractor={(row) => row.product.id}
-          renderItem={({ item: row }) => (
+          keyExtractor={row => row.product.id}
+          renderItem={({item: row}) => (
             <Card
               variant="interactive"
               accent={row.accent}
               onPress={() => {
-                if (!busyIds.includes(row.product.id)) navigation.navigate(ROUTES.ADD, { product: row.product });
+                if (!busyIds.includes(row.product.id)) {
+                  navigation.navigate(ROUTES.ADD, {product: row.product});
+                }
               }}
               testID={`inventory-card-${row.product.id}`}
-              accessibilityLabel={`Editar ${row.emoji} ${row.product.name}, ${row.expiryText}`}
-            >
+              accessibilityLabel={`Editar ${row.emoji} ${row.product.name}, ${row.expiryText}`}>
               <View style={styles.row}>
                 <Text style={styles.emoji} aria-hidden={true}>
                   {row.emoji}
@@ -164,13 +157,13 @@ export function InventoryScreen({
                   <Text
                     style={[
                       styles.expiry,
-                      row.expiryStatus === 'expired' && { color: theme.colors.danger },
-                    ]}
-                  >
+                      row.expiryStatus === 'expired' && {color: theme.colors.danger},
+                    ]}>
                     {row.quantityText} · {row.expiryText}
                   </Text>
                   <Text style={styles.expiry}>
-                    {row.product.expiresAt !== undefined && displayDate(row.product.expiresAt) + ' · '}
+                    {row.product.expiresAt !== undefined &&
+                      displayDate(row.product.expiresAt) + ' · '}
                     Editar
                   </Text>
                 </View>
@@ -178,14 +171,18 @@ export function InventoryScreen({
                   <Button
                     variant="secondary"
                     label="Consumir"
-                    onPress={() => void onConsume(row.product)}
+                    onPress={() => {
+                      void onConsume(row.product);
+                    }}
                     disabled={busyIds.includes(row.product.id)}
                     testID={`inventory-consume-${row.product.id}`}
                   />
                   <Button
                     variant="ghost"
                     label="Quitar"
-                    onPress={() => void onRemove(row.product)}
+                    onPress={() => {
+                      void onRemove(row.product);
+                    }}
                     disabled={busyIds.includes(row.product.id)}
                     testID={`inventory-remove-${row.product.id}`}
                   />
@@ -201,7 +198,7 @@ export function InventoryScreen({
 
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: theme.colors.bg },
+    screen: {flex: 1, backgroundColor: theme.colors.bg},
     list: {
       padding: theme.spacing[4],
       gap: theme.spacing[3],
@@ -211,10 +208,10 @@ const makeStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: theme.spacing[3],
     },
-    emoji: { fontSize: 24 },
-    info: { flex: 1, gap: theme.spacing[1] },
-    name: { ...theme.typography.bodyStrong, color: theme.colors.onBg },
-    expiry: { ...theme.typography.caption, color: theme.colors.onBgMuted },
+    emoji: {fontSize: 24},
+    info: {flex: 1, gap: theme.spacing[1]},
+    name: {...theme.typography.bodyStrong, color: theme.colors.onBg},
+    expiry: {...theme.typography.caption, color: theme.colors.onBgMuted},
     actions: {
       flexDirection: 'column',
       gap: theme.spacing[1],

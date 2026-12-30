@@ -12,19 +12,20 @@
 // Las pantallas llevan además su propio `Header` del design system como
 // título/acciones (los iconos plus/sliders de InventoryScreen viven ahí).
 
-import { createStackNavigator } from '@react-navigation/stack';
-import { useTheme } from '../../ui/theme/useTheme';
-import { AddProductScreen } from '../../ui/screens/AddProductScreen';
-import { BarcodeScannerScreen } from '../../ui/screens/BarcodeScannerScreen';
-import { InventoryScreen } from '../../ui/screens/InventoryScreen';
-import { SettingsScreen } from '../../ui/screens/SettingsScreen';
-import { ROUTES, type RootStackParamList } from './types';
+import React from 'react';
+import {createStackNavigator} from '@react-navigation/stack';
+import {useTheme} from '../../ui/theme/useTheme';
+import {AddProductScreen} from '../../ui/screens/AddProductScreen';
+import {BarcodeScannerScreen} from '../../ui/screens/BarcodeScannerScreen';
+import {InventoryScreen} from '../../ui/screens/InventoryScreen';
+import {SettingsScreen} from '../../ui/screens/SettingsScreen';
+import {ROUTES, type RootStackParamList} from './types';
 
 const Stack = createStackNavigator<RootStackParamList>();
 
 /** Navegador raíz: Inventario → Añadir → Ajustes, en pila. */
 export function RootNavigator(): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
 
   return (
     <Stack.Navigator
@@ -32,28 +33,27 @@ export function RootNavigator(): React.JSX.Element {
       screenOptions={{
         headerBackTitleVisible: false,
         headerTintColor: theme.colors.onBg,
-        headerStyle: { backgroundColor: theme.colors.bg },
-      }}
-    >
+        headerStyle: {backgroundColor: theme.colors.bg},
+      }}>
       <Stack.Screen
         name={ROUTES.HOME}
         component={InventoryScreen}
-        options={{ title: 'Inventario', headerShown: false }}
+        options={{title: 'Inventario', headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.ADD}
         component={AddProductScreen}
-        options={{ title: 'Añadir', headerShown: false }}
+        options={{title: 'Añadir', headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.SCAN}
         component={BarcodeScannerScreen}
-        options={{ title: 'Escanear código', headerShown: false }}
+        options={{title: 'Escanear código', headerShown: false}}
       />
       <Stack.Screen
         name={ROUTES.SETTINGS}
         component={SettingsScreen}
-        options={{ title: 'Ajustes', headerShown: false }}
+        options={{title: 'Ajustes', headerShown: false}}
       />
     </Stack.Navigator>
   );

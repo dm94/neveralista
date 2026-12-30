@@ -13,25 +13,25 @@
 
 ## Tokens de color
 
-| Token | Claro | Oscuro | Uso |
-|-------|-------|--------|-----|
-| `bg` | `#FAFAF7` | `#121412` | Fondo de pantalla |
-| `card` | blanco | `#1A1D1A` | Tarjetas y filas |
-| `primary` | `#1B7A4A` | `#4CC38A` | Acciones principales |
-| `primarySoft` | `#D9F0E3` | `#1F3A2C` | Fondos suaves de primario |
-| `onBg` / `onCard` | — | — | Texto principal/secundario |
-| `outline` | — | — | Bordes |
-| `danger` | — | — | Caducado (🔴), errores |
-| `warning` | — | — | Próximo a caducar (🟡) |
+| Token             | Claro     | Oscuro    | Uso                        |
+| ----------------- | --------- | --------- | -------------------------- |
+| `bg`              | `#FAFAF7` | `#121412` | Fondo de pantalla          |
+| `card`            | blanco    | `#1A1D1A` | Tarjetas y filas           |
+| `primary`         | `#1B7A4A` | `#4CC38A` | Acciones principales       |
+| `primarySoft`     | `#D9F0E3` | `#1F3A2C` | Fondos suaves de primario  |
+| `onBg` / `onCard` | —         | —         | Texto principal/secundario |
+| `outline`         | —         | —         | Bordes                     |
+| `danger`          | —         | —         | Caducado (🔴), errores     |
+| `warning`         | —         | —         | Próximo a caducar (🟡)     |
 
 ## Estados de frescura (dominio → UI)
 
-| Estado | Emoji | Acento de fila | Etiqueta |
-|--------|-------|----------------|----------|
-| `expired` | 🔴 | rojo | «Caducado hace Nd» |
-| `soon` | 🟡 | ámbar | «Caduca en Nd» / «Hoy» |
-| `fresh` | 🟢 | — | — |
-| `unknown` | ⚪ | — | «Sin fecha» |
+| Estado    | Emoji | Acento de fila | Etiqueta               |
+| --------- | ----- | -------------- | ---------------------- |
+| `expired` | 🔴    | rojo           | «Caducado hace Nd»     |
+| `soon`    | 🟡    | ámbar          | «Caduca en Nd» / «Hoy» |
+| `fresh`   | 🟢    | —              | —                      |
+| `unknown` | ⚪    | —              | «Sin fecha»            |
 
 ## Componentes (`src/ui/components/`)
 

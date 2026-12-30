@@ -4,10 +4,10 @@
 // helpers: defaults, type guard, and a safe merge that falls back to defaults
 // when keys are missing.
 
-import type { Preferences, WeightUnit } from '../../data/repositories/preferencesRepository';
-import type { ThemeMode } from './tokens';
+import type {Preferences, WeightUnit} from '../../data/repositories/preferencesRepository';
+import type {ThemeMode} from './tokens';
 
-export type { Preferences, WeightUnit };
+export type {Preferences, WeightUnit};
 
 export const DEFAULT_PREFERENCES: Preferences = {
   themeMode: 'system',
@@ -15,10 +15,12 @@ export const DEFAULT_PREFERENCES: Preferences = {
 } as const;
 
 export function isPreferences(value: unknown): value is Preferences {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
   const v = value as Record<string, unknown>;
-  const okMode = v['themeMode'] === 'light' || v['themeMode'] === 'dark' || v['themeMode'] === 'system';
-  const okUnit = v['weightUnit'] === 'kg' || v['weightUnit'] === 'lb';
+  const okMode = v.themeMode === 'light' || v.themeMode === 'dark' || v.themeMode === 'system';
+  const okUnit = v.weightUnit === 'kg' || v.weightUnit === 'lb';
   return okMode && okUnit;
 }
 

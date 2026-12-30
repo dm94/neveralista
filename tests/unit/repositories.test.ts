@@ -2,28 +2,22 @@
 // Cada test crea un mock fresco y repositorios construidos sobre él, sin tocar
 // el AsyncStorage real ni el singleton del factory.
 
-import type { AppSettings, EanRecord, Product } from '../../src/domain/types';
-import { DEFAULT_APP_SETTINGS } from '../../src/domain/types';
-import { createMockAsyncStorage, populateMockStore } from './mockAsyncStorage';
-import type { MockAsyncStorage } from './mockAsyncStorage';
+import type {AppSettings, EanRecord, Product} from '../../src/domain/types';
+import {DEFAULT_APP_SETTINGS} from '../../src/domain/types';
+import {createMockAsyncStorage, populateMockStore} from './mockAsyncStorage';
+import type {MockAsyncStorage} from './mockAsyncStorage';
 import {
   createAsyncStorageRepositories,
   type AsyncStorageInterface,
 } from '../../src/data/repositories/AsyncStorageRepository';
-import {
-  KEY_EAN,
-  KEY_PRODUCTS,
-  KEY_SETTINGS,
-} from '../../src/data/storage/keys';
+import {KEY_EAN, KEY_PRODUCTS, KEY_SETTINGS} from '../../src/data/storage/keys';
 
 let mock: MockAsyncStorage;
 let repos: ReturnType<typeof createAsyncStorageRepositories>;
 
 beforeEach(() => {
   mock = createMockAsyncStorage();
-  repos = createAsyncStorageRepositories(
-    mock as unknown as AsyncStorageInterface,
-  );
+  repos = createAsyncStorageRepositories(mock as unknown as AsyncStorageInterface);
 });
 
 /** Producto válido de ejemplo. */
@@ -31,15 +25,18 @@ function makeProduct(patch: Record<string, unknown> = {}): Product {
   const base: Record<string, unknown> = {
     id: 'p-1',
     name: 'Leche entera',
-    quantity: { value: 1 },
+    quantity: {value: 1},
     unit: 'l',
     addedAt: 1_700_000_000_000,
     expiresAt: 1_700_100_000_000,
     location: 'fridge',
   };
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined) delete base[key];
-    else base[key] = value;
+    if (value === undefined) {
+      delete base[key];
+    } else {
+      base[key] = value;
+    }
   }
   return base as unknown as Product;
 }
@@ -48,14 +45,17 @@ function makeRecord(patch: Record<string, unknown> = {}): EanRecord {
   const base: Record<string, unknown> = {
     ean: '4006381333931',
     name: 'Rotulador',
-    defaultQuantity: { value: 1 },
+    defaultQuantity: {value: 1},
     unit: 'unit',
     lastSeenAt: 1_700_000_000_000,
     timesUsed: 1,
   };
   for (const [key, value] of Object.entries(patch)) {
-    if (value === undefined) delete base[key];
-    else base[key] = value;
+    if (value === undefined) {
+      delete base[key];
+    } else {
+      base[key] = value;
+    }
   }
   return base as unknown as EanRecord;
 }
@@ -76,7 +76,7 @@ describe('productRepository (AsyncStorage mock)', () => {
 
   it('save actualiza si el id ya existe (no duplica)', async () => {
     await repos.products.save(makeProduct());
-    const editado = makeProduct({ name: 'Leche semidesnatada' });
+    const editado = makeProduct({name: 'Leche semidesnatada'});
     await repos.products.save(editado);
     const lista = await repos.products.list();
     expect(lista).toHaveLength(1);
@@ -89,8 +89,8 @@ describe('productRepository (AsyncStorage mock)', () => {
   });
 
   it('remove elimina solo el producto indicado', async () => {
-    await repos.products.save(makeProduct({ id: 'a' }));
-    await repos.products.save(makeProduct({ id: 'b' }));
+    await repos.products.save(makeProduct({id: 'a'}));
+    await repos.products.save(makeProduct({id: 'b'}));
     await repos.products.remove('a');
     const lista = await repos.products.list();
     expect(lista.map((p: Product) => p.id)).toEqual(['b']);
@@ -105,13 +105,13 @@ describe('productRepository (AsyncStorage mock)', () => {
   });
 
   it('degrada a lista vacía ante un blob corrupto (no lanza)', async () => {
-    populateMockStore(mock, { [KEY_PRODUCTS]: '{{no es json' });
+    populateMockStore(mock, {[KEY_PRODUCTS]: '{{no es json'});
     await expect(repos.products.list()).resolves.toEqual([]);
   });
 
   it('degrada a lista vacía ante un blob con forma inválida', async () => {
     populateMockStore(mock, {
-      [KEY_PRODUCTS]: JSON.stringify([{ id: 'x', name: '' }]),
+      [KEY_PRODUCTS]: JSON.stringify([{id: 'x', name: ''}]),
     });
     await expect(repos.products.list()).resolves.toEqual([]);
   });
@@ -119,7 +119,7 @@ describe('productRepository (AsyncStorage mock)', () => {
   it('degrada a lista vacía ante datos de la app anterior (gym)', async () => {
     populateMockStore(mock, {
       [KEY_PRODUCTS]: JSON.stringify([
-        { id: 't1', name: 'Push', createdAt: 1, updatedAt: 2, exercises: [] },
+        {id: 't1', name: 'Push', createdAt: 1, updatedAt: 2, exercises: []},
       ]),
     });
     await expect(repos.products.list()).resolves.toEqual([]);
@@ -140,14 +140,14 @@ describe('eanRepository (AsyncStorage mock)', () => {
   });
 
   it('upsert reemplaza un registro existente', async () => {
-    await repos.ean.upsert(makeRecord({ name: 'Viejo' }));
-    await repos.ean.upsert(makeRecord({ name: 'Nuevo' }));
+    await repos.ean.upsert(makeRecord({name: 'Viejo'}));
+    await repos.ean.upsert(makeRecord({name: 'Nuevo'}));
     const r = await repos.ean.getByEan('4006381333931');
     expect(r?.name).toBe('Nuevo');
   });
 
   it('incrementUsage suma timesUsed y refresca lastSeenAt', async () => {
-    await repos.ean.upsert(makeRecord({ timesUsed: 2 }));
+    await repos.ean.upsert(makeRecord({timesUsed: 2}));
     const ahora = 1_800_000_000_000;
     const r = await repos.ean.incrementUsage('4006381333931', ahora);
     expect(r).not.toBeNull();
@@ -169,7 +169,7 @@ describe('eanRepository (AsyncStorage mock)', () => {
   });
 
   it('degrada a BD vacía ante un blob corrupto (no lanza)', async () => {
-    populateMockStore(mock, { [KEY_EAN]: 'NO-JSON[' });
+    populateMockStore(mock, {[KEY_EAN]: 'NO-JSON['});
     await expect(repos.ean.getByEan('4006381333931')).resolves.toBeNull();
     // Y un upsert posterior reconstruye el mapa sin el blob roto.
     await repos.ean.upsert(makeRecord());
@@ -196,13 +196,13 @@ describe('settingsRepository (AsyncStorage mock)', () => {
   });
 
   it('get cae a defaults ante un blob corrupto', async () => {
-    populateMockStore(mock, { [KEY_SETTINGS]: 'no-soy-json' });
+    populateMockStore(mock, {[KEY_SETTINGS]: 'no-soy-json'});
     await expect(repos.settings.get()).resolves.toEqual(DEFAULT_APP_SETTINGS);
   });
 
   it('get cae a defaults si el blob tiene forma inválida', async () => {
     populateMockStore(mock, {
-      [KEY_SETTINGS]: JSON.stringify({ visionBaseUrl: 42 }),
+      [KEY_SETTINGS]: JSON.stringify({visionBaseUrl: 42}),
     });
     await expect(repos.settings.get()).resolves.toEqual(DEFAULT_APP_SETTINGS);
   });
@@ -220,7 +220,7 @@ describe('settingsRepository (AsyncStorage mock)', () => {
   });
 
   it('get conserva visionApiKey guardada', async () => {
-    const settings: AppSettings = { ...DEFAULT_APP_SETTINGS, visionApiKey: 'sk-abc' };
+    const settings: AppSettings = {...DEFAULT_APP_SETTINGS, visionApiKey: 'sk-abc'};
     await repos.settings.save(settings);
     const leidos = await repos.settings.get();
     expect(leidos.visionApiKey).toBe('sk-abc');

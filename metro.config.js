@@ -31,10 +31,7 @@ const config = {
           filePath: require.resolve('react-native-web'),
         };
       }
-      if (
-        platform === 'web' &&
-        (moduleName.startsWith('./') || moduleName.startsWith('../'))
-      ) {
+      if (platform === 'web' && (moduleName.startsWith('./') || moduleName.startsWith('../'))) {
         // `preferNativePlatform` hace que Metro prefiera `archivo.native.ts`
         // TAMBIÉN en web (solo comprueba la plataforma, no si es nativa).
         // Eso rompería el split multiplataforma (p. ej. pickImage.ts /
@@ -42,7 +39,7 @@ const config = {
         // react-native-image-picker y fallaría). En web resolvemos los
         // imports relativos sin preferencia nativa: .web.ts → .ts.
         return context.resolveRequest(
-          { ...context, preferNativePlatform: false },
+          {...context, preferNativePlatform: false},
           moduleName,
           platform,
         );

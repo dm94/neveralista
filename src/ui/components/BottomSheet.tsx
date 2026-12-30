@@ -3,10 +3,10 @@
 // `visible`. Backdrop tocable para cerrar. En MVP sin gesture-handler: sin
 // drag-to-dismiss (se cierra con backdrop, botón o acción de éxito).
 
-import React, { useEffect } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
+import React, {useEffect} from 'react';
+import {Animated, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
 
 export interface BottomSheetProps {
   /** Visible state (controlled). */
@@ -27,7 +27,7 @@ export function BottomSheet({
   children,
   testID,
 }: BottomSheetProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
   const translateY = React.useRef(new Animated.Value(400)).current;
 
@@ -43,7 +43,7 @@ export function BottomSheet({
     <Modal visible={visible} transparent={true} animationType="none" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cerrar" />
-        <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]} testID={testID}>
+        <Animated.View style={[styles.sheet, {transform: [{translateY}]}]} testID={testID}>
           <View style={styles.handle} aria-hidden={true} />
           {title !== undefined && <Text style={styles.title}>{title}</Text>}
           {children}

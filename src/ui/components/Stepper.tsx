@@ -5,11 +5,11 @@
 // Mantener pulsado = repetición acelerada.
 // Es el componente estrella del MVP: sin teclado para ajustes finos.
 
-import React, { useCallback, useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { MinusIcon, PlusIcon } from './icons';
+import React, {useCallback, useEffect, useRef} from 'react';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {MinusIcon, PlusIcon} from './icons';
 
 export interface StepperProps {
   /** Current numeric value. */
@@ -48,7 +48,7 @@ export function Stepper({
   label,
   testID,
 }: StepperProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -56,7 +56,9 @@ export function Stepper({
   const change = useCallback(
     (delta: number) => {
       const next = clamp(Math.round((value + delta) / step) * step, min, max);
-      if (next !== value) onChange(next);
+      if (next !== value) {
+        onChange(next);
+      }
     },
     [value, step, min, max, onChange],
   );
@@ -71,8 +73,12 @@ export function Stepper({
   );
 
   const stopHold = useCallback(() => {
-    if (holdTimeoutRef.current) clearTimeout(holdTimeoutRef.current);
-    if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+    }
+    if (holdTimerRef.current) {
+      clearInterval(holdTimerRef.current);
+    }
     holdTimeoutRef.current = null;
     holdTimerRef.current = null;
   }, []);
@@ -94,21 +100,16 @@ export function Stepper({
         disabled={!canDecrement}
         accessibilityRole="button"
         accessibilityLabel={`Reducir ${label ?? 'valor'}`}
-        accessibilityState={{ disabled: !canDecrement }}
-        style={[styles.button, !canDecrement && styles.buttonDisabled]}
-      >
-        <MinusIcon
-          size={20}
-          color={canDecrement ? theme.colors.primary : theme.colors.onBgFaint}
-        />
+        accessibilityState={{disabled: !canDecrement}}
+        style={[styles.button, !canDecrement && styles.buttonDisabled]}>
+        <MinusIcon size={20} color={canDecrement ? theme.colors.primary : theme.colors.onBgFaint} />
       </Pressable>
 
       <View
         style={styles.valueContainer}
         accessibilityRole="text"
-        accessibilityLabel={`${label ?? 'Valor'}: ${valueText}`}
-      >
-        <Text style={[styles.value, { color: theme.colors.onBg }]}>{valueText}</Text>
+        accessibilityLabel={`${label ?? 'Valor'}: ${valueText}`}>
+        <Text style={[styles.value, {color: theme.colors.onBg}]}>{valueText}</Text>
       </View>
 
       <Pressable
@@ -118,13 +119,9 @@ export function Stepper({
         disabled={!canIncrement}
         accessibilityRole="button"
         accessibilityLabel={`Aumentar ${label ?? 'valor'}`}
-        accessibilityState={{ disabled: !canIncrement }}
-        style={[styles.button, !canIncrement && styles.buttonDisabled]}
-      >
-        <PlusIcon
-          size={20}
-          color={canIncrement ? theme.colors.primary : theme.colors.onBgFaint}
-        />
+        accessibilityState={{disabled: !canIncrement}}
+        style={[styles.button, !canIncrement && styles.buttonDisabled]}>
+        <PlusIcon size={20} color={canIncrement ? theme.colors.primary : theme.colors.onBgFaint} />
       </Pressable>
     </View>
   );

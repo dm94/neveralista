@@ -1,7 +1,7 @@
 // ─── Smoke test — verifica que Jest + ts-jest + el dominio funcionan ─────────
 // Sin dependencias de React Native ni React DOM: TS puro.
 
-import { newId, UUID_V4_REGEX } from '../../src/domain/ids';
+import {newId, UUID_V4_REGEX} from '../../src/domain/ids';
 
 describe('smoke', () => {
   it('suma dos números', () => {

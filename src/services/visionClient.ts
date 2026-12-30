@@ -16,10 +16,10 @@
 //   { name: string, expiry_date: string|null (YYYY-MM-DD), quantity_number:
 //     number > 0, unit: 'unit'|'g'|'kg'|'ml'|'l'|'pack', ean: string|null }
 
-import type { AppSettings, Unit } from '../domain/types';
-import { UNITS } from '../domain/types';
-import { validateEan } from '../domain/validation';
-import type { VisionSuggestion } from './types';
+import type {AppSettings, Unit} from '../domain/types';
+import {UNITS} from '../domain/types';
+import {validateEan} from '../domain/validation';
+import type {VisionSuggestion} from './types';
 
 /** Timeout por defecto de la petición de visión (ms). */
 export const VISION_TIMEOUT_MS = 30_000;
@@ -30,7 +30,7 @@ const VISION_TEMPERATURE = 0;
 /** Tipo mínimo de `fetch` inyectable (igual que en openFoodFacts). */
 export type FetchLike = (
   input: string,
-  init?: { signal?: AbortSignal },
+  init?: {signal?: AbortSignal},
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -62,16 +62,17 @@ function isRecord(v: unknown): v is Record<string, unknown> {
  */
 export function stripMarkdownFences(text: string): string {
   const fenced = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/i.exec(text);
-  return (fenced !== null ? (fenced[1] ?? text) : text).trim();
+  return (fenced !== null ? fenced[1] ?? text : text).trim();
 }
 
 /** Extrae el primer bloque JSON balanceado del texto (para respuestas verbosas). */
 function extractJsonCandidate(text: string): string {
   const start = text.indexOf('{');
   const startArray = text.indexOf('[');
-  const from =
-    start === -1 ? startArray : startArray === -1 ? start : Math.min(start, startArray);
-  if (from === -1) return text;
+  const from = start === -1 ? startArray : startArray === -1 ? start : Math.min(start, startArray);
+  if (from === -1) {
+    return text;
+  }
   const open = text[from] as string;
   const close = open === '{' ? '}' : ']';
   for (let end = text.length - 1; end > from; end -= 1) {
@@ -87,21 +88,23 @@ function extractJsonCandidate(text: string): string {
  * Devuelve null ante formato inválido o fecha imposible (p. ej. 2026-02-30).
  */
 export function parseIsoDateToUtcNoon(value: unknown): number | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== 'string') {
+    return null;
+  }
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (match === null) return null;
+  if (match === null) {
+    return null;
+  }
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
   // Construir en UTC y verificar que el día existe (febrero 30, etc.).
   const ms = Date.UTC(year, month - 1, day, 12, 0, 0, 0);
   const d = new Date(ms);
-  if (
-    d.getUTCFullYear() !== year ||
-    d.getUTCMonth() !== month - 1 ||
-    d.getUTCDate() !== day
-  ) {
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) {
     return null;
   }
   return ms;
@@ -109,7 +112,9 @@ export function parseIsoDateToUtcNoon(value: unknown): number | null {
 
 /** Valida la unidad sugerida contra el enum del dominio. */
 function parseUnit(value: unknown): Unit | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== 'string') {
+    return null;
+  }
   return (UNITS as readonly string[]).includes(value) ? (value as Unit) : null;
 }
 
@@ -148,10 +153,10 @@ export async function recognizeProduct(
       {
         role: 'user',
         content: [
-          { type: 'text', text: VISION_PROMPT },
+          {type: 'text', text: VISION_PROMPT},
           {
             type: 'image_url',
-            image_url: { url: `data:${mime};base64,${base64Image}` },
+            image_url: {url: `data:${mime};base64,${base64Image}`},
           },
         ],
       },
@@ -190,14 +195,14 @@ export async function recognizeProduct(
   } catch {
     throw new Error('La respuesta del servicio de visión no es JSON válido.');
   }
-  if (!isRecord(outer) || !Array.isArray(outer['choices']) || outer['choices'].length === 0) {
+  if (!isRecord(outer) || !Array.isArray(outer.choices) || outer.choices.length === 0) {
     throw new Error('La respuesta del servicio de visión no contiene elecciones (choices).');
   }
-  const firstChoice = outer['choices'][0] as unknown;
-  if (!isRecord(firstChoice) || !isRecord(firstChoice['message'])) {
+  const firstChoice = outer.choices[0] as unknown;
+  if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) {
     throw new Error('La respuesta del servicio de visión tiene un formato inesperado.');
   }
-  const content = firstChoice['message']['content'];
+  const content = firstChoice.message.content;
   if (typeof content !== 'string' || content.trim().length === 0) {
     throw new Error('El modelo de visión no devolvió contenido.');
   }
@@ -215,28 +220,28 @@ export async function recognizeProduct(
   }
 
   // Validación campo a campo con las reglas del dominio.
-  const name = typeof parsed['name'] === 'string' ? parsed['name'].trim() : '';
+  const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
   if (name.length === 0) {
     throw new Error('El modelo no identificó el nombre del producto.');
   }
 
-  const unit = parseUnit(parsed['unit']) ?? 'unit';
-  const raw = parsed['quantity_number'];
+  const unit = parseUnit(parsed.unit) ?? 'unit';
+  const raw = parsed.quantity_number;
   const quantityRaw = typeof raw === 'string' ? Number(raw.replace(',', '.')) : raw;
   const quantityNumber =
     typeof quantityRaw === 'number' && Number.isFinite(quantityRaw) && quantityRaw > 0
       ? quantityRaw
       : 1;
 
-  const date = parsed['expiry_date'];
+  const date = parsed.expiry_date;
   const expiryDate = parseIsoDateToUtcNoon(
     typeof date === 'string' ? date.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$2-$1') : date,
   );
 
   // EAN: solo se acepta si es un EAN-13 con checksum válido; si no, null.
   let ean: string | null = null;
-  if (typeof parsed['ean'] === 'string' && validateEan(parsed['ean']).valid) {
-    ean = parsed['ean'];
+  if (typeof parsed.ean === 'string' && validateEan(parsed.ean).valid) {
+    ean = parsed.ean;
   }
 
   return {

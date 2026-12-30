@@ -2,8 +2,8 @@
 // Sin React: mapeo AppSettings ↔ formulario, validación por campo con
 // `validateSettings` (dominio) y construcción del AppSettings final.
 
-import type { AppSettings } from '../../domain/types';
-import { validateSettings, parseHttpUrl } from '../../domain/validation';
+import type {AppSettings} from '../../domain/types';
+import {validateSettings, parseHttpUrl} from '../../domain/validation';
 
 // ─── Estado del formulario ───────────────────────────────────────────────────
 
@@ -20,9 +20,7 @@ export interface SettingsFormState {
 }
 
 /** Formulario inicial a partir de los ajustes cargados. */
-export function settingsFormFromSettings(
-  settings: AppSettings,
-): SettingsFormState {
+export function settingsFormFromSettings(settings: AppSettings): SettingsFormState {
   return {
     visionBaseUrl: settings.visionBaseUrl,
     visionModel: settings.visionModel,
@@ -36,7 +34,9 @@ export function settingsFormFromSettings(
 
 /** Entero de un texto de input; `null` si no es un entero. */
 export function parseIntegerField(raw: string): number | null {
-  if (!/^-?\d+$/.test(raw.trim())) return null;
+  if (!/^-?\d+$/.test(raw.trim())) {
+    return null;
+  }
   return Number(raw.trim());
 }
 
@@ -60,16 +60,16 @@ export function settingsFromForm(form: SettingsFormState): AppSettings {
     visionModel: form.visionModel.trim(),
     warnDaysBefore: warnDays ?? -1, // inválido; validateSettings lo detecta
     notifyHour: notifyHour ?? -1, // inválido; validateSettings lo detecta
-    ...(apiKey.length > 0 && { visionApiKey: apiKey }),
+    ...(apiKey.length > 0 && {visionApiKey: apiKey}),
   };
 }
 
 /** Mensaje del primer issue de un código concreto, o undefined. */
 function firstIssueMessage(
-  issues: readonly { readonly code: string; readonly message: string }[],
+  issues: readonly {readonly code: string; readonly message: string}[],
   code: string,
 ): string | undefined {
-  const found = issues.find((i) => i.code === code);
+  const found = issues.find(i => i.code === code);
   return found?.message;
 }
 
@@ -80,11 +80,9 @@ function firstIssueMessage(
  *  - warnDaysBefore entero en [0, 30];
  *  - notifyHour entero en [0, 23].
  */
-export function validateSettingsForm(
-  form: SettingsFormState,
-): SettingsFieldErrors {
+export function validateSettingsForm(form: SettingsFormState): SettingsFieldErrors {
   const candidate = settingsFromForm(form);
-  const issues: { code: string; message: string }[] = [];
+  const issues: {code: string; message: string}[] = [];
   if (form.visionBaseUrl.trim().length === 0) {
     issues.push({
       code: 'SETTINGS_BASE_URL_INVALID',
@@ -116,7 +114,7 @@ export function validateSettingsForm(
   }
   // Los rangos exactos y la validez estructural los fija el dominio:
   const result = validateSettings(candidate);
-  issues.push(...result.issues.map((i) => ({ code: i.code, message: i.message })));
+  issues.push(...result.issues.map(i => ({code: i.code, message: i.message})));
 
   const errors: {
     visionBaseUrl?: string;
@@ -126,20 +124,26 @@ export function validateSettingsForm(
   } = {};
 
   const baseUrlMessage = firstIssueMessage(issues, 'SETTINGS_BASE_URL_INVALID');
-  if (baseUrlMessage !== undefined) errors.visionBaseUrl = baseUrlMessage;
+  if (baseUrlMessage !== undefined) {
+    errors.visionBaseUrl = baseUrlMessage;
+  }
   if (form.visionModel.trim().length === 0) {
     errors.visionModel = 'El modelo de visión es obligatorio';
   }
   const warnMessage = firstIssueMessage(issues, 'SETTINGS_WARN_DAYS_INVALID');
-  if (warnMessage !== undefined) errors.warnDaysBefore = warnMessage;
+  if (warnMessage !== undefined) {
+    errors.warnDaysBefore = warnMessage;
+  }
   const hourMessage = firstIssueMessage(issues, 'SETTINGS_NOTIFY_HOUR_INVALID');
-  if (hourMessage !== undefined) errors.notifyHour = hourMessage;
+  if (hourMessage !== undefined) {
+    errors.notifyHour = hourMessage;
+  }
 
   return {
-    ...(errors.visionBaseUrl !== undefined && { visionBaseUrl: errors.visionBaseUrl }),
-    ...(errors.visionModel !== undefined && { visionModel: errors.visionModel }),
-    ...(errors.warnDaysBefore !== undefined && { warnDaysBefore: errors.warnDaysBefore }),
-    ...(errors.notifyHour !== undefined && { notifyHour: errors.notifyHour }),
+    ...(errors.visionBaseUrl !== undefined && {visionBaseUrl: errors.visionBaseUrl}),
+    ...(errors.visionModel !== undefined && {visionModel: errors.visionModel}),
+    ...(errors.warnDaysBefore !== undefined && {warnDaysBefore: errors.warnDaysBefore}),
+    ...(errors.notifyHour !== undefined && {notifyHour: errors.notifyHour}),
   };
 }
 

@@ -2,7 +2,7 @@
 // Implementación en memoria de PreferencesRepository para tests y para el
 // entorno de test del factory (sin AsyncStorage).
 
-import type { Preferences, PreferencesRepository } from './preferencesRepository';
+import type {Preferences, PreferencesRepository} from './preferencesRepository';
 
 /** Crea un PreferencesRepository en memoria (para tests). */
 export function createInMemoryPreferencesRepository(): PreferencesRepository {

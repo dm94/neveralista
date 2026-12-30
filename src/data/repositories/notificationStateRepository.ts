@@ -9,8 +9,8 @@
 // dominio (`buildNotificationPlan`) y nunca se persiste.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { decode, encode } from '../storage/serializer';
-import { KEY_NOTIFICATIONS } from '../storage/keys';
+import {decode, encode} from '../storage/serializer';
+import {KEY_NOTIFICATIONS} from '../storage/keys';
 
 /** Estado persistido de las notificaciones locales. */
 export interface NotificationState {
@@ -30,14 +30,20 @@ export const EMPTY_NOTIFICATION_STATE: NotificationState = {
 
 /** Guard estructural del blob persistido (degrada a vacío si no cumple). */
 export function isNotificationState(v: unknown): v is NotificationState {
-  if (typeof v !== 'object' || v === null) return false;
-  const o = v as Record<string, unknown>;
-  if (!Array.isArray(o['notifiedToday'])) return false;
-  if (!o['notifiedToday'].every((id): id is string => typeof id === 'string')) {
+  if (typeof v !== 'object' || v === null) {
     return false;
   }
-  if (typeof o['day'] !== 'string') return false;
-  if (o['lastSyncAt'] !== undefined && typeof o['lastSyncAt'] !== 'number') {
+  const o = v as Record<string, unknown>;
+  if (!Array.isArray(o.notifiedToday)) {
+    return false;
+  }
+  if (!o.notifiedToday.every((id): id is string => typeof id === 'string')) {
+    return false;
+  }
+  if (typeof o.day !== 'string') {
+    return false;
+  }
+  if (o.lastSyncAt !== undefined && typeof o.lastSyncAt !== 'number') {
     return false;
   }
   return true;
@@ -56,7 +62,9 @@ function storage(): MinimalAsyncStorage {
 /** Carga el estado persistido; blob ausente/corrupto → estado vacío. */
 export async function loadNotificationState(): Promise<NotificationState> {
   const raw = await storage().getItem(KEY_NOTIFICATIONS);
-  if (raw === null) return EMPTY_NOTIFICATION_STATE;
+  if (raw === null) {
+    return EMPTY_NOTIFICATION_STATE;
+  }
   const result = decode(raw, isNotificationState);
   return result.ok ? result.value : EMPTY_NOTIFICATION_STATE;
 }

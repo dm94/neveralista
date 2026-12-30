@@ -20,8 +20,8 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
-import { useColorScheme } from 'react-native';
-import { makeTheme, type Theme, type ThemeMode } from './tokens';
+import {useColorScheme} from 'react-native';
+import {makeTheme, type Theme, type ThemeMode} from './tokens';
 import {
   DEFAULT_PREFERENCES,
   isPreferences,
@@ -29,8 +29,8 @@ import {
   type Preferences,
   type WeightUnit,
 } from './preferences';
-import { repositories } from '../../data/repositories/repositoryFactory';
-import type { PreferencesRepository } from '../../data/repositories/preferencesRepository';
+import {repositories} from '../../data/repositories/repositoryFactory';
+import type {PreferencesRepository} from '../../data/repositories/preferencesRepository';
 
 export interface ThemeContextValue {
   /** Concrete tokens (always light or dark). */
@@ -61,9 +61,7 @@ export interface ThemeProviderProps {
 
 /** Resolve 'system' preference + OS appearance to a concrete light/dark mode. */
 function resolveMode(prefs: Preferences, system: 'light' | 'dark'): 'light' | 'dark' {
-  return prefs.themeMode === 'light' || prefs.themeMode === 'dark'
-    ? prefs.themeMode
-    : system;
+  return prefs.themeMode === 'light' || prefs.themeMode === 'dark' ? prefs.themeMode : system;
 }
 
 export function ThemeProvider({
@@ -93,9 +91,13 @@ export function ThemeProvider({
           }
         }
       } catch {
-        if (!cancelled) setPreferences(DEFAULT_PREFERENCES);
+        if (!cancelled) {
+          setPreferences(DEFAULT_PREFERENCES);
+        }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     })();
     return () => {
@@ -105,8 +107,8 @@ export function ThemeProvider({
 
   const updatePreferences = useCallback(
     (patch: Partial<Preferences>) => {
-      setPreferences((prev) => {
-        const next = mergePreferences({ ...prev, ...patch });
+      setPreferences(prev => {
+        const next = mergePreferences({...prev, ...patch});
         // Fire-and-forget: a failed write is not fatal; the next change will retry.
         void repo.savePreferences(next).catch(() => undefined);
         return next;
@@ -116,12 +118,12 @@ export function ThemeProvider({
   );
 
   const setThemeMode = useCallback(
-    (mode: ThemeMode) => updatePreferences({ themeMode: mode }),
+    (mode: ThemeMode) => updatePreferences({themeMode: mode}),
     [updatePreferences],
   );
 
   const setWeightUnit = useCallback(
-    (unit: WeightUnit) => updatePreferences({ weightUnit: unit }),
+    (unit: WeightUnit) => updatePreferences({weightUnit: unit}),
     [updatePreferences],
   );
 
@@ -129,7 +131,7 @@ export function ThemeProvider({
   const theme = useMemo(() => makeTheme(resolved), [resolved]);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, preferences, isLoading, setThemeMode, setWeightUnit }),
+    () => ({theme, preferences, isLoading, setThemeMode, setWeightUnit}),
     [theme, preferences, isLoading, setThemeMode, setWeightUnit],
   );
 

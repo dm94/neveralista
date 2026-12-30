@@ -11,7 +11,7 @@
 // Respuesta 200: { status: 1, product: { product_name, brands, quantity,
 // categories, ... } }. `status: 0` = producto no encontrado.
 
-import type { OffProductLookup } from './types';
+import type {OffProductLookup} from './types';
 
 /** Timeout por defecto para la petición (ms). */
 export const OFF_TIMEOUT_MS = 10_000;
@@ -25,8 +25,8 @@ export const OFF_BASE_URL = 'https://world.openfoodfacts.org';
  */
 export type FetchLike = (
   input: string,
-  init?: { signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+  init?: {signal?: AbortSignal},
+) => Promise<{ok: boolean; status: number; text(): Promise<string>}>;
 
 // ─── Helpers de parseo defensivo ─────────────────────────────────────────────
 
@@ -36,24 +36,28 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 /** Extrae un string no vacío de un valor desconocido; `undefined` si no lo es. */
 function asNonEmptyString(v: unknown): string | undefined {
-  if (typeof v !== 'string') return undefined;
+  if (typeof v !== 'string') {
+    return undefined;
+  }
   const trimmed = v.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
 /** Une las categorías tags de OFF en un string legible, o undefined. */
 function joinCategories(v: unknown): string | undefined {
-  if (!Array.isArray(v)) return undefined;
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
   const joined = v
     .filter((c): c is string => typeof c === 'string')
-    .map((c) => c.trim())
-    .filter((c) => c.length > 0)
+    .map(c => c.trim())
+    .filter(c => c.length > 0)
     .join(', ');
   return joined.length > 0 ? joined : undefined;
 }
 
 /** Not-found / error tipado interno. */
-const NOT_FOUND: OffProductLookup = { found: false } as const;
+const NOT_FOUND: OffProductLookup = {found: false} as const;
 
 // ─── API ─────────────────────────────────────────────────────────────────────
 
@@ -94,28 +98,36 @@ export async function fetchProductByEan(
     } catch {
       return NOT_FOUND;
     }
-    if (!isRecord(body)) return NOT_FOUND;
+    if (!isRecord(body)) {
+      return NOT_FOUND;
+    }
 
     // `status === 1` (o ausente con product válido) = encontrado.
-    const status = body['status'];
-    const productRaw = body['product'];
-    if (!isRecord(productRaw)) return NOT_FOUND;
-    if (status !== undefined && status !== 1) return NOT_FOUND;
+    const status = body.status;
+    const productRaw = body.product;
+    if (!isRecord(productRaw)) {
+      return NOT_FOUND;
+    }
+    if (status !== undefined && status !== 1) {
+      return NOT_FOUND;
+    }
 
-    const name = asNonEmptyString(productRaw['product_name']);
-    const brand = asNonEmptyString(productRaw['brands']);
-    const quantityText = asNonEmptyString(productRaw['quantity']);
-    const category = joinCategories(productRaw['categories_tags']);
+    const name = asNonEmptyString(productRaw.product_name);
+    const brand = asNonEmptyString(productRaw.brands);
+    const quantityText = asNonEmptyString(productRaw.quantity);
+    const category = joinCategories(productRaw.categories_tags);
 
     // Un producto sin nombre no sirve para rellenar el formulario.
-    if (name === undefined) return NOT_FOUND;
+    if (name === undefined) {
+      return NOT_FOUND;
+    }
 
     return {
       found: true,
       name,
-      ...(brand !== undefined && { brand }),
-      ...(quantityText !== undefined && { quantityText }),
-      ...(category !== undefined && { category }),
+      ...(brand !== undefined && {brand}),
+      ...(quantityText !== undefined && {quantityText}),
+      ...(category !== undefined && {category}),
     };
   } catch {
     // Error de red, abort por timeout, etc. → nunca lanzar.

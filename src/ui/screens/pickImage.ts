@@ -14,16 +14,16 @@
 // La lectura del archivo es File API nativa del navegador y devuelve base64
 // SIN el prefijo `data:` (contrato de `recognizeProduct`).
 
-import type { PickedImage, PickImageOptions } from './pickImageTypes';
+import type {PickedImage, PickImageOptions} from './pickImageTypes';
 
-export type { PickedImage, PickImageOptions } from './pickImageTypes';
+export type {PickedImage, PickImageOptions} from './pickImageTypes';
 
 /**
  * Abre el selector de archivos del navegador (galería). Devuelve `null` si
  * el usuario cancela o el archivo no se puede leer.
  */
 export function pickImage(options: PickImageOptions = {}): Promise<PickedImage | null> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     // En RN-web React permiten DOM; createElement('input') es el camino
     // canónico para un file picker imperativo.
     const input = document.createElement('input');
@@ -34,7 +34,9 @@ export function pickImage(options: PickImageOptions = {}): Promise<PickedImage |
 
     let settled = false;
     const finish = (result: PickedImage | null) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       input.remove();
       resolve(result);
@@ -56,7 +58,7 @@ export function pickImage(options: PickImageOptions = {}): Promise<PickedImage |
           finish(null);
           return;
         }
-        finish({ base64, fileName: file.name, fileSize: file.size, type: file.type });
+        finish({base64, fileName: file.name, fileSize: file.size, type: file.type});
       };
       reader.readAsDataURL(file);
       // `options.includeBase64` no aplica: la base64 es la salida aquí.

@@ -20,24 +20,13 @@ import {
   createProductRepository,
   createSettingsRepository,
 } from './InMemoryRepository';
-import { createInMemoryPreferencesRepository } from './InMemoryPreferencesRepository';
-import {
-  eanRepository,
-  productRepository,
-  settingsRepository,
-} from './AsyncStorageRepository';
-import { preferencesRepository } from './preferencesRepository';
-import {
-  loadNotificationState,
-  saveNotificationState,
-} from './notificationStateRepository';
-import type { NotificationState } from './notificationStateRepository';
-import type {
-  EanRepository,
-  ProductRepository,
-  SettingsRepository,
-} from './types';
-import type { PreferencesRepository } from './preferencesRepository';
+import {createInMemoryPreferencesRepository} from './InMemoryPreferencesRepository';
+import {eanRepository, productRepository, settingsRepository} from './AsyncStorageRepository';
+import {preferencesRepository} from './preferencesRepository';
+import {loadNotificationState, saveNotificationState} from './notificationStateRepository';
+import type {NotificationState} from './notificationStateRepository';
+import type {EanRepository, ProductRepository, SettingsRepository} from './types';
+import type {PreferencesRepository} from './preferencesRepository';
 
 /** Persistencia del estado de la fase de notificaciones (dedupe por día). */
 export interface NotificationStateRepository {
@@ -81,7 +70,7 @@ export interface Repositories {
 export function isTestEnvironment(): boolean {
   // Jest fija NODE_ENV=test por convención. Accedemos a `process` vía
   // globalThis para mantener compatibilidad con tsconfig estricto sin @types/node.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   const g = globalThis as any;
   return g.process?.env?.NODE_ENV === 'test';
 }

@@ -6,14 +6,10 @@
 // Es la especificación de cualquier backend futuro (SQLite, REST, …): basta
 // con soltar otro adaptador con la misma interfaz.
 
-import type { AppSettings, EanRecord, Product } from '../../domain/types';
-import { DEFAULT_APP_SETTINGS } from '../../domain/types';
-import { validateSettings } from '../../domain/validation';
-import type {
-  EanRepository,
-  ProductRepository,
-  SettingsRepository,
-} from './types';
+import type {AppSettings, EanRecord, Product} from '../../domain/types';
+import {DEFAULT_APP_SETTINGS} from '../../domain/types';
+import {validateSettings} from '../../domain/validation';
+import type {EanRepository, ProductRepository, SettingsRepository} from './types';
 
 // ─── State ───────────────────────────────────────────────────────────────────
 
@@ -68,7 +64,9 @@ export function createEanRepository(store: InMemoryStore): EanRepository {
 
     async incrementUsage(ean: string, nowMs?: number): Promise<EanRecord | null> {
       const existing = store.ean.get(ean);
-      if (existing === undefined) return null;
+      if (existing === undefined) {
+        return null;
+      }
       const updated: EanRecord = {
         ...existing,
         timesUsed: existing.timesUsed + 1,
@@ -85,11 +83,11 @@ export function createEanRepository(store: InMemoryStore): EanRepository {
 export function createSettingsRepository(store: InMemoryStore): SettingsRepository {
   return {
     async get(): Promise<AppSettings> {
-      if (store.settings === null) return DEFAULT_APP_SETTINGS;
+      if (store.settings === null) {
+        return DEFAULT_APP_SETTINGS;
+      }
       // Mismo contrato que AsyncStorage: valores fuera de rango → defaults.
-      return validateSettings(store.settings).valid
-        ? store.settings
-        : DEFAULT_APP_SETTINGS;
+      return validateSettings(store.settings).valid ? store.settings : DEFAULT_APP_SETTINGS;
     },
 
     async save(settings: AppSettings): Promise<void> {

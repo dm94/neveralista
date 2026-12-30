@@ -5,10 +5,10 @@
 //   - `accent`      → borde izquierdo de 4 px (primary | accent | danger)
 // Toda la card es táctil cuando navega (objetivo ≥ 48 px de alto).
 
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
+import React, {useState} from 'react';
+import {Pressable, StyleSheet, View, type ViewStyle} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
 
 export type CardVariant = 'default' | 'interactive';
 export type CardAccent = 'none' | 'primary' | 'accent' | 'danger';
@@ -35,7 +35,7 @@ export function Card({
   accessibilityLabel,
   testID,
 }: CardProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const [pressed, setPressed] = useState(false);
   const styles = makeStyles(theme);
 
@@ -43,10 +43,10 @@ export function Card({
     accent === 'primary'
       ? theme.colors.primary
       : accent === 'accent'
-        ? theme.colors.accent
-        : accent === 'danger'
-          ? theme.colors.danger
-          : undefined;
+      ? theme.colors.accent
+      : accent === 'danger'
+      ? theme.colors.danger
+      : undefined;
 
   const isInteractive = variant === 'interactive' && onPress !== undefined;
 
@@ -66,8 +66,7 @@ export function Card({
           borderLeftColor: accentColor,
         },
         style,
-      ]}
-    >
+      ]}>
       {children}
     </View>
   );
@@ -81,8 +80,7 @@ export function Card({
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         testID={testID}
-        style={styles.stretch}
-      >
+        style={styles.stretch}>
         {body}
       </Pressable>
     );

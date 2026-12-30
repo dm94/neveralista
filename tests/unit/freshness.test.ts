@@ -2,8 +2,8 @@
 // Todos los casos fijan `nowMs` explícito: los tests no dependen de la hora
 // real. nowMs = 2026-09-07 10:00 local (lunes), zona de tests = hora del host.
 
-import type { AppSettings, Product } from '../../src/domain/types';
-import { DEFAULT_APP_SETTINGS } from '../../src/domain/types';
+import type {AppSettings, Product} from '../../src/domain/types';
+import {DEFAULT_APP_SETTINGS} from '../../src/domain/types';
 import {
   buildNotificationPlan,
   daysUntilExpiry,
@@ -21,7 +21,7 @@ function productoConCaducidad(offsetDias: number, patch: Partial<Product> = {}):
   return {
     id: 'p1',
     name: 'Leche',
-    quantity: { value: 1 },
+    quantity: {value: 1},
     unit: 'unit',
     addedAt: NOW - MS_DIA,
     expiresAt: START_HOY + offsetDias * MS_DIA,
@@ -33,7 +33,7 @@ function productoSinFecha(patch: Partial<Product> = {}): Product {
   return {
     id: 'p0',
     name: 'Sal',
-    quantity: { value: 1 },
+    quantity: {value: 1},
     unit: 'unit',
     addedAt: NOW - MS_DIA,
     ...patch,
@@ -41,7 +41,7 @@ function productoSinFecha(patch: Partial<Product> = {}): Product {
 }
 
 function settings(patch: Partial<AppSettings> = {}): AppSettings {
-  return { ...DEFAULT_APP_SETTINGS, ...patch };
+  return {...DEFAULT_APP_SETTINGS, ...patch};
 }
 
 // ─── getExpiryStatus / daysUntilExpiry ───────────────────────────────────────
@@ -77,14 +77,14 @@ describe('getExpiryStatus / daysUntilExpiry', () => {
   });
 
   it('soon depende de warnDaysBefore (0 = solo caduca hoy avisa)', () => {
-    const s = settings({ warnDaysBefore: 0 });
+    const s = settings({warnDaysBefore: 0});
     expect(getExpiryStatus(productoConCaducidad(0), s, NOW)).toBe('soon');
     expect(getExpiryStatus(productoConCaducidad(1), s, NOW)).toBe('ok');
   });
 
   it('un expiresAt hoy a mediodía cuenta como 0 días (no se redondea al alza)', () => {
     const p = productoConCaducidad(0);
-    const conHora = { ...p, expiresAt: START_HOY + 12 * 3_600_000 };
+    const conHora = {...p, expiresAt: START_HOY + 12 * 3_600_000};
     expect(daysUntilExpiry(conHora, NOW)).toBe(0);
     expect(getExpiryStatus(conHora, settings(), NOW)).toBe('soon');
   });
@@ -94,18 +94,15 @@ describe('getExpiryStatus / daysUntilExpiry', () => {
 
 describe('sortProductsByExpiry', () => {
   it('ordena caducados primero (más antiguos primero), luego futuros, sin fecha al final', () => {
-    const caducado = productoConCaducidad(-2, { id: 'caducado', name: 'Caducado' });
-    const caducadoAyer = productoConCaducidad(-1, { id: 'caducado-ayer', name: 'Caducado ayer' });
-    const manana = productoConCaducidad(1, { id: 'manana', name: 'Mañana' });
-    const hoy = productoConCaducidad(0, { id: 'hoy', name: 'Hoy' });
-    const lejos = productoConCaducidad(10, { id: 'lejos', name: 'Lejos' });
-    const sinFecha = productoSinFecha({ id: 'sin-fecha', name: 'Sin fecha' });
+    const caducado = productoConCaducidad(-2, {id: 'caducado', name: 'Caducado'});
+    const caducadoAyer = productoConCaducidad(-1, {id: 'caducado-ayer', name: 'Caducado ayer'});
+    const manana = productoConCaducidad(1, {id: 'manana', name: 'Mañana'});
+    const hoy = productoConCaducidad(0, {id: 'hoy', name: 'Hoy'});
+    const lejos = productoConCaducidad(10, {id: 'lejos', name: 'Lejos'});
+    const sinFecha = productoSinFecha({id: 'sin-fecha', name: 'Sin fecha'});
 
-    const orden = sortProductsByExpiry(
-      [sinFecha, lejos, caducado, manana, hoy, caducadoAyer],
-      NOW,
-    );
-    expect(orden.map((p) => p.id)).toEqual([
+    const orden = sortProductsByExpiry([sinFecha, lejos, caducado, manana, hoy, caducadoAyer], NOW);
+    expect(orden.map(p => p.id)).toEqual([
       'caducado', // −2 días: el más urgente
       'caducado-ayer', // −1 día
       'hoy', // 0
@@ -116,13 +113,13 @@ describe('sortProductsByExpiry', () => {
   });
 
   it('no muta el array de entrada y es estable con empates', () => {
-    const a = productoConCaducidad(5, { id: 'a' });
-    const b = productoConCaducidad(5, { id: 'b' });
+    const a = productoConCaducidad(5, {id: 'a'});
+    const b = productoConCaducidad(5, {id: 'b'});
     const entrada = [b, a];
     const salida = sortProductsByExpiry(entrada, NOW);
     expect(salida).not.toBe(entrada);
-    expect(salida.map((p) => p.id)).toEqual(['b', 'a']); // orden original en empate
-    expect(entrada.map((p) => p.id)).toEqual(['b', 'a']); // entrada intacta
+    expect(salida.map(p => p.id)).toEqual(['b', 'a']); // orden original en empate
+    expect(entrada.map(p => p.id)).toEqual(['b', 'a']); // entrada intacta
   });
 });
 
@@ -132,29 +129,25 @@ describe('buildNotificationPlan', () => {
   it("incluye caducado y soon; 'ok' solo si entra en ventana dentro del horizonte; 'none' nunca", () => {
     const plan = buildNotificationPlan(
       [
-        productoConCaducidad(-1, { id: 'caducado' }),
-        productoConCaducidad(2, { id: 'soon' }),
-        productoConCaducidad(11, { id: 'ok' }), // entra en ventana en 8 días → fuera del horizonte de 7
-        productoConCaducidad(6, { id: 'ok-en-horizonte' }), // entra en 3 días → incluido
-        productoSinFecha({ id: 'none' }),
+        productoConCaducidad(-1, {id: 'caducado'}),
+        productoConCaducidad(2, {id: 'soon'}),
+        productoConCaducidad(11, {id: 'ok'}), // entra en ventana en 8 días → fuera del horizonte de 7
+        productoConCaducidad(6, {id: 'ok-en-horizonte'}), // entra en 3 días → incluido
+        productoSinFecha({id: 'none'}),
       ],
-      settings({ notifyHour: 18, warnDaysBefore: 3 }),
+      settings({notifyHour: 18, warnDaysBefore: 3}),
       NOW,
     );
-    expect(plan.map((e) => e.productId).sort()).toEqual([
-      'caducado',
-      'ok-en-horizonte',
-      'soon',
-    ]);
+    expect(plan.map(e => e.productId).sort()).toEqual(['caducado', 'ok-en-horizonte', 'soon']);
   });
 
   it('marca el type correctamente: expiring para soon, expired para caducados', () => {
     const plan = buildNotificationPlan(
-      [productoConCaducidad(-3, { id: 'x' }), productoConCaducidad(1, { id: 'y' })],
+      [productoConCaducidad(-3, {id: 'x'}), productoConCaducidad(1, {id: 'y'})],
       settings(),
       NOW,
     );
-    const porId = new Map(plan.map((e) => [e.productId, e.type]));
+    const porId = new Map(plan.map(e => [e.productId, e.type]));
     expect(porId.get('x')).toBe('expired');
     expect(porId.get('y')).toBe('expiring');
   });
@@ -162,8 +155,8 @@ describe('buildNotificationPlan', () => {
   it('expirado con notifyHour aún no pasado: se agenda HOY a esa hora', () => {
     // NOW = 10:00; notifyHour = 18 → cita de hoy a las 18:00.
     const plan = buildNotificationPlan(
-      [productoConCaducidad(-1, { id: 'caducado' })],
-      settings({ notifyHour: 18 }),
+      [productoConCaducidad(-1, {id: 'caducado'})],
+      settings({notifyHour: 18}),
       NOW,
     );
     expect(plan).toHaveLength(1);
@@ -178,8 +171,8 @@ describe('buildNotificationPlan', () => {
   it('expirado con notifyHour ya pasado: se agenda MAÑANA a esa hora', () => {
     // NOW = 10:00; notifyHour = 9 → la cita de hoy ya pasó → mañana 09:00.
     const plan = buildNotificationPlan(
-      [productoConCaducidad(-1, { id: 'caducado' })],
-      settings({ notifyHour: 9 }),
+      [productoConCaducidad(-1, {id: 'caducado'})],
+      settings({notifyHour: 9}),
       NOW,
     );
     const cita = plan[0]!;
@@ -194,8 +187,8 @@ describe('buildNotificationPlan', () => {
     // warn=3, producto caduca en 5 días → daysLeft=5 hoy; entra en ventana
     // cuando queden 3 días, es decir, pasado mañana → cita el día que entra.
     const plan = buildNotificationPlan(
-      [productoConCaducidad(5, { id: 'soon' })],
-      settings({ warnDaysBefore: 3, notifyHour: 18 }),
+      [productoConCaducidad(5, {id: 'soon'})],
+      settings({warnDaysBefore: 3, notifyHour: 18}),
       NOW,
     );
     const cita = plan[0]!;
@@ -212,8 +205,8 @@ describe('buildNotificationPlan', () => {
     // del "día que entró" es pasada → cae al slot por defecto (hoy 18:00, la
     // hora aún no ha pasado a las 10:00).
     const plan = buildNotificationPlan(
-      [productoConCaducidad(2, { id: 'soon' })],
-      settings({ warnDaysBefore: 3, notifyHour: 18 }),
+      [productoConCaducidad(2, {id: 'soon'})],
+      settings({warnDaysBefore: 3, notifyHour: 18}),
       NOW,
     );
     const cita = plan[0]!;
@@ -229,8 +222,8 @@ describe('buildNotificationPlan', () => {
     // Producto caduca mañana (1 día ≤ 3): en ventana desde hace 2 días; la
     // cita de la hora de aviso de hoy (9:00) ya pasó → mañana 9:00.
     const plan = buildNotificationPlan(
-      [productoConCaducidad(1, { id: 'soon' })],
-      settings({ warnDaysBefore: 3, notifyHour: 9 }),
+      [productoConCaducidad(1, {id: 'soon'})],
+      settings({warnDaysBefore: 3, notifyHour: 9}),
       NOW,
     );
     const cita = plan[0]!;
@@ -241,43 +234,38 @@ describe('buildNotificationPlan', () => {
     expect(cita.scheduledAt).toBeGreaterThan(NOW);
   });
 
-  it("no duplica productos ya notificados hoy (notifiedToday)", () => {
-    const caducado = productoConCaducidad(-1, { id: 'caducado' });
-    const soon = productoConCaducidad(2, { id: 'soon' });
-    const plan = buildNotificationPlan(
-      [caducado, soon],
-      settings(),
-      NOW,
-      ['caducado'],
-    );
-    expect(plan.map((e) => e.productId)).toEqual(['soon']);
+  it('no duplica productos ya notificados hoy (notifiedToday)', () => {
+    const caducado = productoConCaducidad(-1, {id: 'caducado'});
+    const soon = productoConCaducidad(2, {id: 'soon'});
+    const plan = buildNotificationPlan([caducado, soon], settings(), NOW, ['caducado']);
+    expect(plan.map(e => e.productId)).toEqual(['soon']);
   });
 
   it('genera un máximo de una entrada por producto', () => {
     const plan = buildNotificationPlan(
       [
-        productoConCaducidad(-1, { id: 'x' }),
-        productoConCaducidad(0, { id: 'x' }), // mismo id, distinta fecha
+        productoConCaducidad(-1, {id: 'x'}),
+        productoConCaducidad(0, {id: 'x'}), // mismo id, distinta fecha
       ],
       settings(),
       NOW,
     );
-    expect(plan.filter((e) => e.productId === 'x')).toHaveLength(1);
+    expect(plan.filter(e => e.productId === 'x')).toHaveLength(1);
   });
 
   it('incluye el nombre del producto y ningún scheduledAt en pasado', () => {
     const plan = buildNotificationPlan(
       [
-        productoConCaducidad(-5, { id: 'a', name: 'Queso' }),
-        productoConCaducidad(3, { id: 'b', name: 'Jamón' }),
+        productoConCaducidad(-5, {id: 'a', name: 'Queso'}),
+        productoConCaducidad(3, {id: 'b', name: 'Jamón'}),
       ],
-      settings({ notifyHour: 9 }),
+      settings({notifyHour: 9}),
       NOW,
     );
     for (const entrada of plan) {
       expect(entrada.productName.length).toBeGreaterThan(0);
       expect(entrada.scheduledAt).toBeGreaterThan(NOW);
     }
-    expect(plan.find((e) => e.productId === 'a')?.productName).toBe('Queso');
+    expect(plan.find(e => e.productId === 'a')?.productName).toBe('Queso');
   });
 });

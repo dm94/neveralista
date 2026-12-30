@@ -1,7 +1,7 @@
 // ─── Tests: serializer (round-trip de Product/EanRecord/AppSettings + rechazo) ─
 
-import type { AppSettings, EanRecord, Product } from '../../src/domain/types';
-import { DEFAULT_APP_SETTINGS } from '../../src/domain/types';
+import type {AppSettings, EanRecord, Product} from '../../src/domain/types';
+import {DEFAULT_APP_SETTINGS} from '../../src/domain/types';
 import {
   decode,
   encode,
@@ -35,7 +35,7 @@ function makeProduct(patch: Record<string, unknown> = {}): Product {
     {
       id: 'p-1',
       name: 'Yogur',
-      quantity: { value: 4 },
+      quantity: {value: 4},
       unit: 'unit',
       addedAt: 1_700_000_000_000,
       expiresAt: 1_800_000_000_000,
@@ -51,7 +51,7 @@ function makeEanRecord(patch: Record<string, unknown> = {}): EanRecord {
     {
       ean: '4006381333931',
       name: 'Rotulador Stabilo',
-      defaultQuantity: { value: 1 },
+      defaultQuantity: {value: 1},
       unit: 'unit',
       category: 'Papelería',
       lastSeenAt: 1_700_000_000_000,
@@ -62,10 +62,7 @@ function makeEanRecord(patch: Record<string, unknown> = {}): EanRecord {
 }
 
 function makeSettings(patch: Record<string, unknown> = {}): AppSettings {
-  return applyPatch(
-    { ...DEFAULT_APP_SETTINGS, visionApiKey: 'sk-secreto' },
-    patch,
-  );
+  return applyPatch({...DEFAULT_APP_SETTINGS, visionApiKey: 'sk-secreto'}, patch);
 }
 
 // ─── Round-trips ─────────────────────────────────────────────────────────────
@@ -97,7 +94,7 @@ describe('serializer: round-trip', () => {
   });
 
   it('Product array: round-trip completo', () => {
-    const products = [makeProduct({ id: 'a' }), makeProduct({ id: 'b', expiresAt: undefined })];
+    const products = [makeProduct({id: 'a'}), makeProduct({id: 'b', expiresAt: undefined})];
     const result = decode(encode(products), isProductArray);
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -126,7 +123,7 @@ describe('serializer: round-trip', () => {
   });
 
   it('EanRecord map: round-trip del objeto { ean: registro }', () => {
-    const map = { '4006381333931': makeEanRecord() };
+    const map = {'4006381333931': makeEanRecord()};
     const result = decode(encode(map), isEanRecordMap);
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -165,47 +162,47 @@ describe('serializer: rechazo de datos inválidos', () => {
   });
 
   it('isProduct rechaza: nombre vacío, cantidad 0, unit inválida, addedAt no numérico', () => {
-    expect(isProduct(makeProduct({ name: '' }))).toBe(false);
-    expect(isProduct({ ...makeProduct(), quantity: { value: 0 } })).toBe(false);
-    expect(isProduct({ ...makeProduct(), quantity: { value: -3 } })).toBe(false);
-    expect(isProduct({ ...makeProduct(), quantity: { value: Number.NaN } })).toBe(false);
-    expect(isProduct({ ...makeProduct(), unit: 'litros' })).toBe(false);
-    expect(isProduct({ ...makeProduct(), addedAt: 'ayer' })).toBe(false);
+    expect(isProduct(makeProduct({name: ''}))).toBe(false);
+    expect(isProduct({...makeProduct(), quantity: {value: 0}})).toBe(false);
+    expect(isProduct({...makeProduct(), quantity: {value: -3}})).toBe(false);
+    expect(isProduct({...makeProduct(), quantity: {value: Number.NaN}})).toBe(false);
+    expect(isProduct({...makeProduct(), unit: 'litros'})).toBe(false);
+    expect(isProduct({...makeProduct(), addedAt: 'ayer'})).toBe(false);
     expect(isProduct('soy-un-string')).toBe(false);
     expect(isProduct(null)).toBe(false);
     expect(isProduct(42)).toBe(false);
   });
 
   it('isProduct rechaza un ean con checksum inválido', () => {
-    expect(isProduct(makeProduct({ ean: '4006381333930' }))).toBe(false);
-    expect(isProduct(makeProduct({ ean: '12' }))).toBe(false);
+    expect(isProduct(makeProduct({ean: '4006381333930'}))).toBe(false);
+    expect(isProduct(makeProduct({ean: '12'}))).toBe(false);
   });
 
   it('isProduct rechaza una location fuera del enum', () => {
-    expect(isProduct(makeProduct({ location: 'alacena' as Product['location'] }))).toBe(false);
+    expect(isProduct(makeProduct({location: 'alacena' as Product['location']}))).toBe(false);
   });
 
   it('isProductArray rechaza arrays con algún elemento inválido', () => {
-    const mezcla = [makeProduct(), { id: 'roto', name: '' }];
+    const mezcla = [makeProduct(), {id: 'roto', name: ''}];
     expect(isProductArray(mezcla)).toBe(false);
     expect(isProductArray('no-soy-array')).toBe(false);
   });
 
   it('isEanRecord rechaza: ean inválido, name vacío, timesUsed negativo o no entero', () => {
-    expect(isEanRecord(makeEanRecord({ ean: '4006381333930' }))).toBe(false);
-    expect(isEanRecord(makeEanRecord({ name: '' }))).toBe(false);
-    expect(isEanRecord(makeEanRecord({ timesUsed: -1 }))).toBe(false);
-    expect(isEanRecord(makeEanRecord({ timesUsed: 1.5 }))).toBe(false);
-    expect(isEanRecord(makeEanRecord({ defaultQuantity: { value: 0 } }))).toBe(false);
+    expect(isEanRecord(makeEanRecord({ean: '4006381333930'}))).toBe(false);
+    expect(isEanRecord(makeEanRecord({name: ''}))).toBe(false);
+    expect(isEanRecord(makeEanRecord({timesUsed: -1}))).toBe(false);
+    expect(isEanRecord(makeEanRecord({timesUsed: 1.5}))).toBe(false);
+    expect(isEanRecord(makeEanRecord({defaultQuantity: {value: 0}}))).toBe(false);
     expect(isEanRecord([])).toBe(false);
   });
 
   it('isAppSettings rechaza: campos no string, warnDays/notifyHour no enteros', () => {
-    expect(isAppSettings({ ...makeSettings(), visionBaseUrl: '' })).toBe(false);
-    expect(isAppSettings({ ...makeSettings(), visionBaseUrl: 123 })).toBe(false);
-    expect(isAppSettings({ ...makeSettings(), visionModel: '' })).toBe(false);
-    expect(isAppSettings({ ...makeSettings(), warnDaysBefore: 1.5 })).toBe(false);
-    expect(isAppSettings({ ...makeSettings(), notifyHour: '9' })).toBe(false);
+    expect(isAppSettings({...makeSettings(), visionBaseUrl: ''})).toBe(false);
+    expect(isAppSettings({...makeSettings(), visionBaseUrl: 123})).toBe(false);
+    expect(isAppSettings({...makeSettings(), visionModel: ''})).toBe(false);
+    expect(isAppSettings({...makeSettings(), warnDaysBefore: 1.5})).toBe(false);
+    expect(isAppSettings({...makeSettings(), notifyHour: '9'})).toBe(false);
     expect(isAppSettings(null)).toBe(false);
     expect(isAppSettings([])).toBe(false);
   });

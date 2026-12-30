@@ -1,14 +1,7 @@
-import {
-  buildNotificationPlan,
-  daysUntilExpiry,
-} from '../domain/freshness';
-import type {
-  AppSettings,
-  NotificationPlanEntry,
-  Product,
-} from '../domain/types';
-import type { NotificationState } from '../data/repositories/notificationStateRepository';
-import type { NotificationStateRepository } from '../data/repositories/repositoryFactory';
+import {buildNotificationPlan, daysUntilExpiry} from '../domain/freshness';
+import type {AppSettings, NotificationPlanEntry, Product} from '../domain/types';
+import type {NotificationState} from '../data/repositories/notificationStateRepository';
+import type {NotificationStateRepository} from '../data/repositories/repositoryFactory';
 
 // ─── Clave de día natural (dedupe) ──────────────────────────────────────────
 
@@ -72,13 +65,19 @@ export function syncNotificationState(
 
   // Avisos urgentes de la app abierta: caducados y en ventana, sin repetir.
   const dueNow = products
-    .map((product) => {
+    .map(product => {
       const days = daysUntilExpiry(product, nowMs);
-      if (days === null) return null;
+      if (days === null) {
+        return null;
+      }
       const isExpired = days < 0;
       const isSoon = !isExpired && days <= settings.warnDaysBefore;
-      if (!isExpired && !isSoon) return null;
-      if (already.has(product.id)) return null;
+      if (!isExpired && !isSoon) {
+        return null;
+      }
+      if (already.has(product.id)) {
+        return null;
+      }
       const type = isExpired ? 'expired' : 'expiring';
       return {
         productId: product.id,
@@ -94,13 +93,13 @@ export function syncNotificationState(
     notifiedToday:
       dueNow.length === 0
         ? notifiedToday
-        : [...notifiedToday, ...dueNow.map((entry) => entry.productId)],
+        : [...notifiedToday, ...dueNow.map(entry => entry.productId)],
     day: todayKey,
     lastSyncAt: nowMs,
   };
 
   const plan = buildNotificationPlan(products, settings, nowMs, notifiedToday);
-  return { state: next, dueNow, plan };
+  return {state: next, dueNow, plan};
 }
 // ─── Banner ──────────────────────────────────────────────────────────────────
 
@@ -112,9 +111,13 @@ export function syncNotificationState(
 export function pickBannerEntry(
   dueNow: readonly NotificationPlanEntry[],
 ): NotificationPlanEntry | null {
-  if (dueNow.length === 0) return null;
+  if (dueNow.length === 0) {
+    return null;
+  }
   return [...dueNow].sort((a, b) => {
-    if (a.type !== b.type) return a.type === 'expired' ? -1 : 1;
+    if (a.type !== b.type) {
+      return a.type === 'expired' ? -1 : 1;
+    }
     return a.daysLeft - b.daysLeft;
   })[0] as NotificationPlanEntry;
 }
@@ -155,12 +158,7 @@ export async function openAppSync(
   const nowMs = deps.nowMs ?? Date.now();
   try {
     const previous = await deps.notificationStateRepository.load();
-    const { state, dueNow } = syncNotificationState(
-      previous,
-      products,
-      settings,
-      nowMs,
-    );
+    const {state, dueNow} = syncNotificationState(previous, products, settings, nowMs);
     await deps.notificationStateRepository.save(state);
     return pickBannerEntry(dueNow);
   } catch {
@@ -177,10 +175,16 @@ export async function openAppSync(
 export function expiryLabel(
   product: Product,
   nowMs: number,
-): { readonly text: string; readonly daysLeft: number | null } {
+): {readonly text: string; readonly daysLeft: number | null} {
   const days = daysUntilExpiry(product, nowMs);
-  if (days === null) return { text: 'Sin fecha', daysLeft: null };
-  if (days < 0) return { text: `Caducado hace ${-days}d`, daysLeft: days };
-  if (days === 0) return { text: 'Caduca hoy', daysLeft: 0 };
-  return { text: `Caduca en ${days}d`, daysLeft: days };
+  if (days === null) {
+    return {text: 'Sin fecha', daysLeft: null};
+  }
+  if (days < 0) {
+    return {text: `Caducado hace ${-days}d`, daysLeft: days};
+  }
+  if (days === 0) {
+    return {text: 'Caduca hoy', daysLeft: 0};
+  }
+  return {text: `Caduca en ${days}d`, daysLeft: days};
 }

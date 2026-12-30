@@ -1,7 +1,7 @@
 // Public surface of the design system theme module.
-export { ThemeContext, ThemeProvider } from './ThemeContext';
-export type { ThemeContextValue, ThemeProviderProps } from './ThemeContext';
-export { useTheme } from './useTheme';
+export {ThemeContext, ThemeProvider} from './ThemeContext';
+export type {ThemeContextValue, ThemeProviderProps} from './ThemeContext';
+export {useTheme} from './useTheme';
 
 export {
   LIGHT_COLORS,
@@ -23,5 +23,5 @@ export type {
   ShadowTokens,
 } from './tokens';
 
-export { DEFAULT_PREFERENCES, isPreferences, mergePreferences } from './preferences';
-export type { Preferences, WeightUnit } from './preferences';
+export {DEFAULT_PREFERENCES, isPreferences, mergePreferences} from './preferences';
+export type {Preferences, WeightUnit} from './preferences';

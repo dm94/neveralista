@@ -8,7 +8,7 @@
 // render idéntico en Android y web. Sin estado, sin hooks.
 
 import React from 'react';
-import { View } from 'react-native';
+import {View} from 'react-native';
 
 export interface IconProps {
   /** Tamaño del glifo en px (lado del cuadro del icono). */
@@ -18,12 +18,12 @@ export interface IconProps {
 }
 
 /** Más (+): dos barras cruzadas. */
-export function PlusIcon({ size = 22, color }: IconProps): React.JSX.Element {
+export function PlusIcon({size = 22, color}: IconProps): React.JSX.Element {
   const stroke = Math.max(2, Math.round(size / 10));
   const offset = (size - stroke) / 2;
-  const bar = { backgroundColor: color, borderRadius: stroke / 2 };
+  const bar = {backgroundColor: color, borderRadius: stroke / 2};
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={{width: size, height: size}}>
       <View
         style={{
           position: 'absolute',
@@ -49,10 +49,10 @@ export function PlusIcon({ size = 22, color }: IconProps): React.JSX.Element {
 }
 
 /** Menos (−): una barra horizontal. */
-export function MinusIcon({ size = 22, color }: IconProps): React.JSX.Element {
+export function MinusIcon({size = 22, color}: IconProps): React.JSX.Element {
   const stroke = Math.max(2, Math.round(size / 10));
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={{width: size, height: size}}>
       <View
         style={{
           position: 'absolute',
@@ -69,7 +69,7 @@ export function MinusIcon({ size = 22, color }: IconProps): React.JSX.Element {
 }
 
 /** Aspa (✕): dos barras diagonales. */
-export function CloseIcon({ size = 14, color }: IconProps): React.JSX.Element {
+export function CloseIcon({size = 14, color}: IconProps): React.JSX.Element {
   const stroke = Math.max(2, Math.round(size / 6));
   const length = Math.sqrt(2) * (size - stroke) + stroke;
   const diagonal = {
@@ -82,22 +82,19 @@ export function CloseIcon({ size = 14, color }: IconProps): React.JSX.Element {
     borderRadius: stroke / 2,
   };
   return (
-    <View style={{ width: size, height: size }}>
-      <View style={[diagonal, { transform: [{ rotate: '45deg' }] }]} />
-      <View style={[diagonal, { transform: [{ rotate: '-45deg' }] }]} />
+    <View style={{width: size, height: size}}>
+      <View style={[diagonal, {transform: [{rotate: '45deg'}]}]} />
+      <View style={[diagonal, {transform: [{rotate: '-45deg'}]}]} />
     </View>
   );
 }
 
 /** Chevron atrás (‹): esquina redondeada girada 45°. */
-export function ChevronLeftIcon({
-  size = 26,
-  color,
-}: IconProps): React.JSX.Element {
+export function ChevronLeftIcon({size = 26, color}: IconProps): React.JSX.Element {
   const stroke = Math.max(2.5, size / 9);
   const box = size * 0.62;
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
       <View
         style={{
           width: box,
@@ -106,7 +103,7 @@ export function ChevronLeftIcon({
           borderBottomWidth: stroke,
           borderColor: color,
           borderTopLeftRadius: stroke * 1.6,
-          transform: [{ rotate: '45deg' }],
+          transform: [{rotate: '45deg'}],
           marginLeft: stroke * 0.8, // compensa el giro para centrar ópticamente
         }}
       />
@@ -115,16 +112,16 @@ export function ChevronLeftIcon({
 }
 
 /** Ajustes: tres deslizadores horizontales con perilla (sliders). */
-export function SlidersIcon({ size = 22, color }: IconProps): React.JSX.Element {
+export function SlidersIcon({size = 22, color}: IconProps): React.JSX.Element {
   const stroke = Math.max(2, Math.round(size / 10));
   const knob = Math.round(size * 0.32);
   const rows = [
-    { y: size * (1 / 6), knobX: size * 0.2 },
-    { y: size * (3 / 6), knobX: size * 0.58 },
-    { y: size * (5 / 6), knobX: size * 0.34 },
+    {y: size * (1 / 6), knobX: size * 0.2},
+    {y: size * (3 / 6), knobX: size * 0.58},
+    {y: size * (5 / 6), knobX: size * 0.34},
   ];
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={{width: size, height: size}}>
       {rows.map((row, index) => (
         <React.Fragment key={index}>
           <View

@@ -5,10 +5,10 @@
 // Usos: grupos musculares, filtros del catálogo, "con máquina"/"libre".
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/useTheme';
-import type { Theme } from '../theme/tokens';
-import { CloseIcon } from './icons';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {useTheme} from '../theme/useTheme';
+import type {Theme} from '../theme/tokens';
+import {CloseIcon} from './icons';
 
 export type ChipVariant = 'default' | 'selected' | 'filter';
 
@@ -34,7 +34,7 @@ export function Chip({
   accessibilityLabel,
   testID,
 }: ChipProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   const styles = makeStyles(theme);
 
   const isSelected = variant === 'selected';
@@ -44,8 +44,7 @@ export function Chip({
   const borderColor = isSelected ? theme.colors.primarySoft : theme.colors.outline;
   const textColor = isSelected ? theme.colors.onPrimarySoft : theme.colors.onBg;
 
-  const a11yLabel =
-    accessibilityLabel ?? (isFilter ? `Quitar filtro ${label}` : label);
+  const a11yLabel = accessibilityLabel ?? (isFilter ? `Quitar filtro ${label}` : label);
 
   return (
     <Pressable
@@ -53,19 +52,16 @@ export function Chip({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
-      accessibilityState={{ disabled, selected: isSelected }}
-      style={({ pressed }) => [
+      accessibilityState={{disabled, selected: isSelected}}
+      style={({pressed}) => [
         styles.base,
-        { backgroundColor, borderColor, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 },
+        {backgroundColor, borderColor, opacity: disabled ? 0.45 : pressed ? 0.8 : 1},
       ]}
       hitSlop={6}
-      testID={testID}
-    >
+      testID={testID}>
       <View style={styles.row}>
-        <Text style={[styles.label, { color: textColor }]}>{label}</Text>
-        {isFilter && (
-          <CloseIcon size={12} color={textColor} />
-        )}
+        <Text style={[styles.label, {color: textColor}]}>{label}</Text>
+        {isFilter && <CloseIcon size={12} color={textColor} />}
       </View>
     </Pressable>
   );

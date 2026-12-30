@@ -7,7 +7,7 @@
 //   2. Añadir un paso aquí que lea las claves v1, transforme y escriba v2.
 //   3. Mantener el lector v1 una release para no perder datos al actualizar.
 
-import { CURRENT_VERSION } from './keys';
+import {CURRENT_VERSION} from './keys';
 
 /** Un paso de migración concreto (from → to). */
 export interface MigrationStep {

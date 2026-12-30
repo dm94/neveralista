@@ -3,9 +3,9 @@
 // visión, Open Food Facts, BD local de EAN), validación por campo y barrera
 // final del dominio (`validateProduct`).
 
-import type { EanRecord, Product } from '../../src/domain/types';
-import { setCustomIdGenerator } from '../../src/domain/ids';
-import type { OffProductLookup, VisionSuggestion } from '../../src/services/types';
+import type {EanRecord, Product} from '../../src/domain/types';
+import {setCustomIdGenerator} from '../../src/domain/ids';
+import type {OffProductLookup, VisionSuggestion} from '../../src/services/types';
 import {
   emptyProductForm,
   formFromEanRecord,
@@ -103,7 +103,7 @@ describe('mapeos al formulario', () => {
     const record: EanRecord = {
       ean: EAN_VALIDO,
       name: 'Leche entera Hacendado',
-      defaultQuantity: { value: 6 },
+      defaultQuantity: {value: 6},
       unit: 'pack',
       lastSeenAt: NOW - 1000,
       timesUsed: 2,
@@ -198,7 +198,7 @@ describe('productFromForm', () => {
       const esperado: Product = {
         id: 'id-fijo',
         name: 'Leche entera',
-        quantity: { value: 2 },
+        quantity: {value: 2},
         unit: 'l',
         addedAt: NOW,
         expiresAt: utcNoonFromIso('2026-09-12') as number,
@@ -215,10 +215,7 @@ describe('productFromForm', () => {
   it('sin fecha ni EAN: omite los campos opcionales', () => {
     setCustomIdGenerator(() => 'id-2');
     try {
-      const product = productFromForm(
-        { ...emptyProductForm(), name: 'Sal' },
-        NOW,
-      );
+      const product = productFromForm({...emptyProductForm(), name: 'Sal'}, NOW);
       expect('expiresAt' in product).toBe(false);
       expect('ean' in product).toBe(false);
       expect(product.quantity.value).toBe(1);
@@ -230,26 +227,43 @@ describe('productFromForm', () => {
   });
 
   it('lanza si la cantidad es inválida (contrato: llamar tras validar)', () => {
-    expect(() =>
-      productFromForm({ ...emptyProductForm(), name: 'X', quantity: '0' }, NOW),
-    ).toThrow('La cantidad debe ser mayor que 0');
+    expect(() => productFromForm({...emptyProductForm(), name: 'X', quantity: '0'}, NOW)).toThrow(
+      'La cantidad debe ser mayor que 0',
+    );
   });
 });
 
 it('edita sin duplicar, conserva metadatos y permite borrar fecha y EAN', () => {
   const product = {
-    id: 'existing', name: 'Arroz', quantity: { value: 1 }, unit: 'unit' as const,
-    expiresAt: Date.UTC(2028, 1, 29, 12), ean: '4006381333931', addedAt: 1700000000000,
+    id: 'existing',
+    name: 'Arroz',
+    quantity: {value: 1},
+    unit: 'unit' as const,
+    expiresAt: Date.UTC(2028, 1, 29, 12),
+    ean: '4006381333931',
+    addedAt: 1700000000000,
     notes: 'Integral',
   };
   const form = formFromProduct(product);
   expect(form.expiryDate).toBe('29/02/2028');
-  expect(validateProductForm({ ...form, expiryDate: '29/02/2027' }).expiryDate).toBeDefined();
-  const updated = productFromForm({
-    ...form, quantity: '2,5', unit: 'kg', expiryDate: '', ean: '',
-  }, 1800000000000, product);
+  expect(validateProductForm({...form, expiryDate: '29/02/2027'}).expiryDate).toBeDefined();
+  const updated = productFromForm(
+    {
+      ...form,
+      quantity: '2,5',
+      unit: 'kg',
+      expiryDate: '',
+      ean: '',
+    },
+    1800000000000,
+    product,
+  );
   expect(updated).toEqual({
-    id: product.id, addedAt: product.addedAt, notes: 'Integral',
-    quantity: { value: 2.5 }, unit: 'kg', name: 'Arroz',
+    id: product.id,
+    addedAt: product.addedAt,
+    notes: 'Integral',
+    quantity: {value: 2.5},
+    unit: 'kg',
+    name: 'Arroz',
   });
 });

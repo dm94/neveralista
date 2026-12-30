@@ -2,7 +2,7 @@
 // Renderiza cada icono sobre los fondos reales del tema para inspección
 // con captura de pantalla. No forma parte del bundle de la app.
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import {View, Text, StyleSheet} from 'react-native';
 import {
   PlusIcon,
   MinusIcon,
@@ -10,9 +10,9 @@ import {
   ChevronLeftIcon,
   SlidersIcon,
 } from '../src/ui/components/icons';
-import { ThemeProvider } from '../src/ui/theme/ThemeContext';
-import { useTheme } from '../src/ui/theme/useTheme';
-import { Header } from '../src/ui/components/Header';
+import {ThemeProvider} from '../src/ui/theme/ThemeContext';
+import {useTheme} from '../src/ui/theme/useTheme';
+import {Header} from '../src/ui/components/Header';
 
 function Row({
   label,
@@ -21,20 +21,20 @@ function Row({
   readonly label: string;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12 }}>
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12}}>
       {children}
-      <Text style={{ color: theme.colors.onBg, fontSize: 14 }}>{label}</Text>
+      <Text style={{color: theme.colors.onBg, fontSize: 14}}>{label}</Text>
     </View>
   );
 }
 
 function Gallery(): React.JSX.Element {
-  const { theme } = useTheme();
+  const {theme} = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: 16 }}>
-      <Text style={{ color: theme.colors.onBg, fontSize: 18, fontWeight: '700' }}>
+    <View style={{flex: 1, backgroundColor: theme.colors.bg, padding: 16}}>
+      <Text style={{color: theme.colors.onBg, fontSize: 18, fontWeight: '700'}}>
         Iconos vectoriales — claro
       </Text>
       <Row label="Plus 22 (header)">
@@ -68,7 +68,7 @@ function Gallery(): React.JSX.Element {
           <CloseIcon size={12} color={theme.colors.onBg} />
         </View>
       </Row>
-      <Text style={{ color: theme.colors.onBg, fontSize: 18, fontWeight: '700', marginTop: 12 }}>
+      <Text style={{color: theme.colors.onBg, fontSize: 18, fontWeight: '700', marginTop: 12}}>
         Header real (componente Header del design system)
       </Text>
       <Header
@@ -80,9 +80,9 @@ function Gallery(): React.JSX.Element {
         onSecondaryActionPress={() => undefined}
         secondaryActionAccessibilityLabel="Abrir ajustes"
       />
-      <Text style={{ color: theme.colors.onBgMuted, fontSize: 12, marginTop: 8 }}>
-        Los iconos deben verse con trazo uniforme, mismo tamaño aparente y
-        centrados en sus cajas de 40 px.
+      <Text style={{color: theme.colors.onBgMuted, fontSize: 12, marginTop: 8}}>
+        Los iconos deben verse con trazo uniforme, mismo tamaño aparente y centrados en sus cajas de
+        40 px.
       </Text>
     </View>
   );

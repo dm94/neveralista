@@ -76,27 +76,51 @@ export const DARK_COLORS: ColorTokens = {
 // ─── Typography tokens ────────────────────────────────────────────────────────
 
 export interface TypographyTokens {
-  readonly display: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '700' };
-  readonly h1: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '700' };
-  readonly h2: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600' };
-  readonly h3: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600' };
-  readonly body: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '400' };
-  readonly bodyStrong: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600' };
-  readonly label: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '500' };
-  readonly caption: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '400' };
-  readonly numeric: { readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600' };
+  readonly display: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '700';
+  };
+  readonly h1: {readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '700'};
+  readonly h2: {readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600'};
+  readonly h3: {readonly fontSize: number; readonly lineHeight: number; readonly fontWeight: '600'};
+  readonly body: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '400';
+  };
+  readonly bodyStrong: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '600';
+  };
+  readonly label: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '500';
+  };
+  readonly caption: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '400';
+  };
+  readonly numeric: {
+    readonly fontSize: number;
+    readonly lineHeight: number;
+    readonly fontWeight: '600';
+  };
 }
 
 export const TYPOGRAPHY: TypographyTokens = {
-  display: { fontSize: 64, lineHeight: 68, fontWeight: '700' },
-  h1: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  h2: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
-  h3: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
-  numeric: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
+  display: {fontSize: 64, lineHeight: 68, fontWeight: '700'},
+  h1: {fontSize: 28, lineHeight: 34, fontWeight: '700'},
+  h2: {fontSize: 22, lineHeight: 28, fontWeight: '600'},
+  h3: {fontSize: 17, lineHeight: 24, fontWeight: '600'},
+  body: {fontSize: 16, lineHeight: 24, fontWeight: '400'},
+  bodyStrong: {fontSize: 16, lineHeight: 24, fontWeight: '600'},
+  label: {fontSize: 14, lineHeight: 20, fontWeight: '500'},
+  caption: {fontSize: 12, lineHeight: 16, fontWeight: '400'},
+  numeric: {fontSize: 20, lineHeight: 28, fontWeight: '600'},
 } as const;
 
 // ─── Spacing tokens ──────────────────────────────────────────────────────────
@@ -142,31 +166,55 @@ export const RADIUS: RadiusTokens = {
 // ─── Elevation tokens ────────────────────────────────────────────────────────
 
 export interface ShadowTokens {
-  readonly 0: { readonly shadowColor: string; readonly shadowOffset: { readonly width: number; readonly height: number }; readonly shadowOpacity: number; readonly shadowRadius: number; readonly elevation: number };
-  readonly 1: { readonly shadowColor: string; readonly shadowOffset: { readonly width: number; readonly height: number }; readonly shadowOpacity: number; readonly shadowRadius: number; readonly elevation: number };
-  readonly 2: { readonly shadowColor: string; readonly shadowOffset: { readonly width: number; readonly height: number }; readonly shadowOpacity: number; readonly shadowRadius: number; readonly elevation: number };
-  readonly 3: { readonly shadowColor: string; readonly shadowOffset: { readonly width: number; readonly height: number }; readonly shadowOpacity: number; readonly shadowRadius: number; readonly elevation: number };
+  readonly 0: {
+    readonly shadowColor: string;
+    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOpacity: number;
+    readonly shadowRadius: number;
+    readonly elevation: number;
+  };
+  readonly 1: {
+    readonly shadowColor: string;
+    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOpacity: number;
+    readonly shadowRadius: number;
+    readonly elevation: number;
+  };
+  readonly 2: {
+    readonly shadowColor: string;
+    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOpacity: number;
+    readonly shadowRadius: number;
+    readonly elevation: number;
+  };
+  readonly 3: {
+    readonly shadowColor: string;
+    readonly shadowOffset: {readonly width: number; readonly height: number};
+    readonly shadowOpacity: number;
+    readonly shadowRadius: number;
+    readonly elevation: number;
+  };
 }
 
 function makeShadows(opacity: number): Omit<ShadowTokens, 0> {
   return {
     1: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
+      shadowOffset: {width: 0, height: 1},
       shadowOpacity: opacity,
       shadowRadius: 3,
       elevation: 2,
     },
     2: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
+      shadowOffset: {width: 0, height: 4},
       shadowOpacity: opacity,
       shadowRadius: 12,
       elevation: 4,
     },
     3: {
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 8 },
+      shadowOffset: {width: 0, height: 8},
       shadowOpacity: opacity,
       shadowRadius: 24,
       elevation: 8,
@@ -175,12 +223,24 @@ function makeShadows(opacity: number): Omit<ShadowTokens, 0> {
 }
 
 export const LIGHT_SHADOWS: ShadowTokens = {
-  0: { shadowColor: '#000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
+  0: {
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 0},
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
   ...makeShadows(0.12),
 } as const;
 
 export const DARK_SHADOWS: ShadowTokens = {
-  0: { shadowColor: '#000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
+  0: {
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 0},
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
   ...makeShadows(0.24),
 } as const;
 
