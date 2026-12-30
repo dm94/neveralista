@@ -113,6 +113,7 @@ jobs:
           done
           unzip -p android/app/build/outputs/apk/release/app-release-unsigned.apk assets/index.android.bundle > "$RUNNER_TEMP/release.bundle"
           test -s "$RUNNER_TEMP/release.bundle"
+          python3 scripts/verify-android-release.py android/app/build/outputs/apk/release/app-release-unsigned.apk
 
       # Debug: NO JS inside — requires Metro (development).
       - name: Upload debug APK artifact

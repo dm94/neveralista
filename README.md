@@ -4,7 +4,7 @@ Fridge inventory with **photo → AI → confirmation**, expiry alerts and
 barcodes (EAN). **Offline-first MVP:** no backend, no accounts, one
 user, data stored locally on the device.
 
-> Stack: React Native CLI 0.75.4 + strict TypeScript + React Native Web + Jest.
+> Stack: React Native CLI 0.77.3 + strict TypeScript + React Native Web + Jest.
 
 ---
 
