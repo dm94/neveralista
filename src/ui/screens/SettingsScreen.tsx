@@ -1,3 +1,4 @@
+import { scheduleReminders } from '../../services/reminders';
 // ─── SettingsScreen (NeveraLista) ───────────────────────────────────────────
 // Ajustes de la app: visión IA (baseUrl, modelo, API key) y avisos
 // (warnDaysBefore, notifyHour). Carga los ajustes persistidos, edita en el
@@ -86,6 +87,12 @@ export function SettingsScreen({
     try {
       const settings: AppSettings = settingsFromForm(form);
       await repositories.settingsRepository.save(settings);
+      try {
+        await scheduleReminders(await repositories.productRepository.list(), settings);
+      } catch {
+        setToast({ message: 'Ajustes guardados. No se pudieron actualizar los avisos.', variant: 'error' });
+        return;
+      }
       setToast({ message: 'Ajustes guardados', variant: 'info' });
     } catch (error) {
       const message =

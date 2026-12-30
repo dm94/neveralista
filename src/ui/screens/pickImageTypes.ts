@@ -13,6 +13,7 @@ export interface PickedImage {
 
 /** Opciones del selector (paridad con las opciones del image-picker). */
 export interface PickImageOptions {
+  readonly camera?: boolean;
   /** Paridad con react-native-image-picker; la base64 siempre se devuelve. */
   readonly includeBase64?: boolean;
 }

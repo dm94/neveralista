@@ -11,6 +11,7 @@ import {
   formFromEanRecord,
   formFromOff,
   formFromVision,
+  formFromProduct,
   isProductFormValid,
   isoFromUtcNoon,
   parseFormQuantity,
@@ -55,7 +56,7 @@ describe('mapeos al formulario', () => {
       name: 'Yogur griego',
       quantity: '4',
       unit: 'unit',
-      expiryDate: '2026-09-12',
+      expiryDate: '12/09/2026',
       ean: EAN_VALIDO,
     });
   });
@@ -133,7 +134,7 @@ describe('validateProductForm / isProductFormValid', () => {
     const form = {
       ...emptyProductForm(),
       name: 'Leche',
-      expiryDate: '2026-09-10',
+      expiryDate: '10/09/2026',
       ean: EAN_VALIDO,
     };
     expect(validateProductForm(form)).toEqual({});
@@ -190,7 +191,7 @@ describe('productFromForm', () => {
         name: 'Leche entera',
         quantity: '2',
         unit: 'l' as const,
-        expiryDate: '2026-09-12',
+        expiryDate: '12/09/2026',
         ean: EAN_VALIDO,
       };
       const product = productFromForm(form, NOW);
@@ -232,5 +233,23 @@ describe('productFromForm', () => {
     expect(() =>
       productFromForm({ ...emptyProductForm(), name: 'X', quantity: '0' }, NOW),
     ).toThrow('La cantidad debe ser mayor que 0');
+  });
+});
+
+it('edita sin duplicar, conserva metadatos y permite borrar fecha y EAN', () => {
+  const product = {
+    id: 'existing', name: 'Arroz', quantity: { value: 1 }, unit: 'unit' as const,
+    expiresAt: Date.UTC(2028, 1, 29, 12), ean: '4006381333931', addedAt: 1700000000000,
+    notes: 'Integral',
+  };
+  const form = formFromProduct(product);
+  expect(form.expiryDate).toBe('29/02/2028');
+  expect(validateProductForm({ ...form, expiryDate: '29/02/2027' }).expiryDate).toBeDefined();
+  const updated = productFromForm({
+    ...form, quantity: '2,5', unit: 'kg', expiryDate: '', ean: '',
+  }, 1800000000000, product);
+  expect(updated).toEqual({
+    id: product.id, addedAt: product.addedAt, notes: 'Integral',
+    quantity: { value: 2.5 }, unit: 'kg', name: 'Arroz',
   });
 });

@@ -22,11 +22,11 @@ typecheck, tests, build web + APK Android).
 | Añadir manual   | Nombre, cantidad con unidad, fecha, EAN opcional                                                                                                                                                                          |
 | EAN             | **Escaneo con la cámara** (lector nativo, sin IA) o tecleado. BD local aprendida (pre-relleno instantáneo, sin red) → si es nuevo, **Open Food Facts**; al guardar se aprende el registro local (`timesUsed` acumulativo) |
 | Ajustes         | API OpenAI-compatible de visión (URL base, modelo, API key enmascarada), días de aviso (0–30), hora (0–23)                                                                                                                |
-| Avisos          | Banner al abrir con el aviso más urgente (caducados primero), **dedupe por día natural** (clave UTC), estado persistido. El plan con slots futuros queda listo para la fase de notificaciones nativas                     |
+| Avisos | Android programa un resumen diario a la hora local elegida con los productos caducados y los que entran en el plazo de aviso. Requiere permiso de notificaciones. El ahorro de batería puede retrasarlo. En web se muestra el aviso al abrir. |
+| Edición | Toca un producto para modificarlo. Introduce la cantidad con el teclado y la fecha en formato DD/MM/AAAA. |
 
 ### Fuera del MVP (fase 2)
 
-- Notificaciones nativas con la app cerrada (notifee)
 - Recetas con lo que hay en el frigo
 - iOS (aparcado; el scaffolding se regenera con `npx react-native init` si se retoma)
 

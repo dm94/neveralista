@@ -249,3 +249,13 @@ describe('recognizeProduct', () => {
     expect(r.name).toBe('Danonino fresa');
   });
 });
+
+it('envía PNG y reconoce fecha española y cantidad decimal en texto', async () => {
+  const fetchImpl = fakeFetch(() => openAiResponse(JSON.stringify({
+    name: 'Leche', quantity_number: '1,5', unit: 'l', expiry_date: '08/09/2027',
+  })));
+  const result = await recognizeProduct('AAAA', SETTINGS, { fetchImpl, mimeType: 'image/png' });
+  expect(fetchImpl.lastInit?.body).toContain('data:image/png;base64,AAAA');
+  expect(result.quantityNumber).toBe(1.5);
+  expect(result.expiryDate).toBe(Date.UTC(2027, 8, 8, 12));
+});

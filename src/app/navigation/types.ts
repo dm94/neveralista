@@ -9,7 +9,7 @@ import type { StackNavigationProp } from '@react-navigation/stack';
 /** Pantallas de la pila raíz (sin tabs en el MVP). */
 export type RootStackParamList = {
   Home: undefined;
-  Add: undefined;
+  Add: { product: import('../../domain/types').Product } | undefined;
   /** Escáner de códigos de barras: devuelve el EAN por callback y vuelve. */
   Scan: { readonly onCode: (ean: string) => void };
   Settings: undefined;

@@ -18,7 +18,7 @@ export interface ProductFormState {
   /** Cantidad como texto del input numérico ('' si vacío). */
   readonly quantity: string;
   readonly unit: Unit;
-  /** Fecha de caducidad ISO 'YYYY-MM-DD' ('' = sin fecha). */
+  /** Fecha de caducidad 'DD/MM/AAAA' ('' = sin fecha). */
   readonly expiryDate: string;
   /** EAN-13 como texto ('' = sin EAN). */
   readonly ean: string;
@@ -52,6 +52,26 @@ export function utcNoonFromIso(iso: string): number | null {
   return parseIsoDateToUtcNoon(iso);
 }
 
+export function displayDate(ms: number): string {
+  return isoFromUtcNoon(ms).split('-').reverse().join('/');
+}
+
+export function formFromProduct(product: Product): ProductFormState {
+  return {
+    name: product.name,
+    quantity: String(product.quantity.value),
+    unit: product.unit,
+    expiryDate: product.expiresAt === undefined ? '' : displayDate(product.expiresAt),
+    ean: product.ean ?? '',
+  };
+}
+
+function parseDisplayDate(date: string): number | null {
+  return /^\d{2}\/\d{2}\/\d{4}$/.test(date)
+    ? utcNoonFromIso(date.split('/').reverse().join('-'))
+    : null;
+}
+
 // ─── Mapeos: fuentes de datos → formulario ──────────────────────────────────
 
 /**
@@ -63,7 +83,7 @@ export function formFromVision(suggestion: VisionSuggestion): ProductFormState {
     name: suggestion.name,
     quantity: `${suggestion.quantityNumber}`,
     unit: suggestion.unit,
-    expiryDate: suggestion.expiryDate === null ? '' : isoFromUtcNoon(suggestion.expiryDate),
+    expiryDate: suggestion.expiryDate === null ? '' : displayDate(suggestion.expiryDate),
     ean: suggestion.ean ?? '',
   };
 }
@@ -139,7 +159,7 @@ export function validateProductForm(form: ProductFormState): AddProductFieldErro
     errors.quantity = 'La cantidad debe ser mayor que 0';
   }
 
-  if (form.expiryDate.trim().length > 0 && utcNoonFromIso(form.expiryDate.trim()) === null) {
+  if (form.expiryDate.trim().length > 0 && parseDisplayDate(form.expiryDate.trim()) === null) {
     errors.expiryDate = 'La fecha de caducidad no es válida';
   }
 
@@ -180,21 +200,26 @@ export function isProductFormValid(form: ProductFormState): boolean {
 export function productFromForm(
   form: ProductFormState,
   nowMs: number,
+  original?: Product,
 ): Product {
   const quantity = parseFormQuantity(form.quantity);
   if (quantity === null) {
     throw new Error('La cantidad debe ser mayor que 0');
   }
   const expiryIso = form.expiryDate.trim();
-  const expiresAt = expiryIso.length === 0 ? undefined : utcNoonFromIso(expiryIso);
+  const expiresAt = expiryIso.length === 0 ? undefined : parseDisplayDate(expiryIso);
+  if (expiresAt === null) throw new Error('La fecha de caducidad no es válida');
   const ean = form.ean.trim();
 
   const product: Product = {
-    id: newId(),
+    id: original?.id ?? newId(),
+    ...(original?.notes !== undefined && { notes: original.notes }),
+    ...(original?.location !== undefined && { location: original.location }),
+    ...(original?.category !== undefined && { category: original.category }),
     name: form.name.trim(),
     quantity: { value: quantity },
     unit: form.unit,
-    addedAt: nowMs,
+    addedAt: original?.addedAt ?? nowMs,
     ...(expiresAt !== null && expiresAt !== undefined && { expiresAt }),
     ...(ean.length > 0 && { ean }),
   };

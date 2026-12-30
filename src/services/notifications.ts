@@ -1,21 +1,3 @@
-// ─── Local notifications — UI phase (NeveraLista) ────────────────────────────
-// Conector de la fase de UI sobre el plan puro del dominio
-// (`buildNotificationPlan`). Hoy (MVP) la entrega es en la app: al abrir, se
-// recalcula el plan, se resuelven los avisos vencidos y se muestra un banner
-// con el más urgente. El cálculo de QUÉ avisar y CUÁNDO vive en el dominio;
-// aquí solo queda la maquinaria de la fase UI:
-//
-//   - `utcDayKey(nowMs)`: clave de día natural (UTC YYYY-MM-DD) para dedupe.
-//   - `syncNotificationState(...)`: pura — dado el estado persistido, los
-//     productos, los ajustes y el instante actual, devuelve el nuevo estado
-//     (dedupe, limpieza por cambio de día) y los avisos a entregar ahora.
-//   - `openAppSync(...)`: async — carga estado, recalcula el plan, guarda el
-//     nuevo estado y devuelve el banner a mostrar (o null).
-//
-// Regla MVP (PRD): sin backend, sin notificaciones con la app cerrada. Un
-// módulo nativo (Notifee/push) podría engancharse aquí más adelante sin
-// tocar el dominio: la entrega se resuelve en `openAppSync` y nada más.
-
 import {
   buildNotificationPlan,
   daysUntilExpiry,
@@ -53,7 +35,7 @@ export interface NotificationSyncResult {
   readonly dueNow: readonly NotificationPlanEntry[];
   /**
    * Plan de scheduling con slots futuros (`buildNotificationPlan`), para la
-   * futura fase de notificaciones nativas. Sus slots son SIEMPRE posteriores
+   * fase de notificaciones nativas. Sus slots son SIEMPRE posteriores
    * a `nowMs` (el dominio nunca agenda en pasado), por eso NO sirven como
    * filtro de «vencido ahora»: eso lo calcula `dueNow`.
    */
@@ -72,7 +54,7 @@ export interface NotificationSyncResult {
  *    hora de aviso) porque los slots del plan son SIEMPRE futuros.
  *  - Los ids de `dueNow` se marcan como notificados y se persisten.
  *  - `plan` = plan de scheduling futuro (slots posteriores a `nowMs`),
- *    excluyendo lo ya notificado hoy; se expone para la futura fase de
+ *    excluyendo lo ya notificado hoy; se expone para la fase de
  *    notificaciones nativas (no se usa en el banner de la app abierta).
  *
  * No toca storage ni relojes: recibe todo inyectado (tests deterministas).

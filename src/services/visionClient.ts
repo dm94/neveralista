@@ -130,12 +130,17 @@ export async function recognizeProduct(
   dependencies: {
     readonly fetchImpl?: FetchLike;
     readonly timeoutMs?: number;
+    readonly mimeType?: string | undefined;
   } = {},
 ): Promise<VisionSuggestion> {
   const doFetch = dependencies.fetchImpl ?? fetch;
   const timeoutMs = dependencies.timeoutMs ?? VISION_TIMEOUT_MS;
 
   const url = `${settings.visionBaseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const mime = dependencies.mimeType || 'image/jpeg';
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) {
+    throw new Error('Elige una imagen JPEG, PNG, GIF o WebP.');
+  }
   const body = {
     model: settings.visionModel,
     temperature: VISION_TEMPERATURE,
@@ -146,7 +151,7 @@ export async function recognizeProduct(
           { type: 'text', text: VISION_PROMPT },
           {
             type: 'image_url',
-            image_url: { url: `data:image/jpeg;base64,${base64Image}` },
+            image_url: { url: `data:${mime};base64,${base64Image}` },
           },
         ],
       },
@@ -216,13 +221,17 @@ export async function recognizeProduct(
   }
 
   const unit = parseUnit(parsed['unit']) ?? 'unit';
-  const quantityRaw = parsed['quantity_number'];
+  const raw = parsed['quantity_number'];
+  const quantityRaw = typeof raw === 'string' ? Number(raw.replace(',', '.')) : raw;
   const quantityNumber =
     typeof quantityRaw === 'number' && Number.isFinite(quantityRaw) && quantityRaw > 0
       ? quantityRaw
       : 1;
 
-  const expiryDate = parseIsoDateToUtcNoon(parsed['expiry_date']);
+  const date = parsed['expiry_date'];
+  const expiryDate = parseIsoDateToUtcNoon(
+    typeof date === 'string' ? date.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$2-$1') : date,
+  );
 
   // EAN: solo se acepta si es un EAN-13 con checksum válido; si no, null.
   let ean: string | null = null;

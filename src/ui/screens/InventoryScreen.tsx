@@ -6,6 +6,8 @@
 // de añadir (plus) y ajustes (sliders). Sin React en la lógica:
 // buildInventoryRows + acciones inyectando los repos del factory.
 
+import { scheduleReminders } from '../../services/reminders';
+import { displayDate } from './addProduct.logic';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -46,6 +48,9 @@ export function InventoryScreen({
       ]);
       setProducts(list);
       setSettings(currentSettings);
+      void scheduleReminders(list, currentSettings).catch(() => {
+        console.warn('No se pudieron programar los avisos');
+      });
     } catch {
       // Sin inventario legible → lista vacía (la app nunca se rompe).
       setProducts([]);
@@ -143,10 +148,10 @@ export function InventoryScreen({
               variant="interactive"
               accent={row.accent}
               onPress={() => {
-                // Sin detalle en el MVP: la card es táctil solo para feedback.
+                if (!busyIds.includes(row.product.id)) navigation.navigate(ROUTES.ADD, { product: row.product });
               }}
               testID={`inventory-card-${row.product.id}`}
-              accessibilityLabel={`${row.emoji} ${row.product.name}, ${row.expiryText}`}
+              accessibilityLabel={`Editar ${row.emoji} ${row.product.name}, ${row.expiryText}`}
             >
               <View style={styles.row}>
                 <Text style={styles.emoji} aria-hidden={true}>
@@ -163,6 +168,10 @@ export function InventoryScreen({
                     ]}
                   >
                     {row.quantityText} · {row.expiryText}
+                  </Text>
+                  <Text style={styles.expiry}>
+                    {row.product.expiresAt !== undefined && displayDate(row.product.expiresAt) + ' · '}
+                    Editar
                   </Text>
                 </View>
                 <View style={styles.actions}>

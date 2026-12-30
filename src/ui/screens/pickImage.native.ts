@@ -6,7 +6,9 @@
 // Devuelve la imagen en base64 SIN el prefijo `data:` (contrato de
 // `recognizeProduct`), con includeBase64:true obligatorio.
 
+import { PermissionsAndroid, Platform } from 'react-native';
 import {
+  launchCamera,
   launchImageLibrary,
   type Asset,
   type ImageLibraryOptions,
@@ -23,20 +25,26 @@ const DEFAULT_OPTIONS: ImageLibraryOptions = {
   mediaType: 'photo',
   selectionLimit: 1,
   includeBase64: true,
+  maxWidth: 1600,
+  maxHeight: 1600,
   quality: 0.8,
 };
 
-/** Abre la galería del sistema; `null` si el usuario cancela o hay error. */
-export function pickImage(options: PickImageOptions = {}): Promise<PickedImage | null> {
-  void options; // includeBase64 ya es obligatorio en DEFAULT_OPTIONS
-  return launchImageLibrary(DEFAULT_OPTIONS).then((response) => {
-    if (response.errorCode !== undefined || response.didCancel === true) {
-      return null;
+export async function pickImage(options: PickImageOptions = {}): Promise<PickedImage | null> {
+  if (options.camera && Platform.OS === 'android') {
+    const permission = PermissionsAndroid.PERMISSIONS.CAMERA;
+    if (!permission || await PermissionsAndroid.request(permission) !== 'granted') {
+      throw new Error('Permite el acceso a la cámara o elige una foto de la galería.');
     }
+  }
+  const pick = options.camera ? launchCamera : launchImageLibrary;
+  return pick(DEFAULT_OPTIONS).then((response) => {
+    if (response.didCancel) return null;
+    if (response.errorCode) throw new Error('No se pudo abrir la foto. Prueba con otra imagen.');
     const asset: Asset | undefined = response.assets?.[0];
     const base64 = asset?.base64;
     if (base64 === undefined || base64.length === 0) {
-      return null;
+      throw new Error('No se pudo leer la imagen. Prueba con otra foto.');
     }
     return {
       base64,

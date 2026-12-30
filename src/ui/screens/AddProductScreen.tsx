@@ -13,9 +13,9 @@
 //
 // La validación/construcción vive en addProduct.logic (pura, testeada).
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
 import { ROUTES, type RootStackScreenProps } from '../../app/navigation/types';
 import { useTheme } from '../theme/useTheme';
 import type { Theme } from '../theme/tokens';
@@ -26,13 +26,14 @@ import { Header } from '../components/Header';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { TextInput } from '../components/TextInput';
-import { Stepper } from '../components/Stepper';
+
 import { Chip } from '../components/Chip';
 import { Toast } from '../components/Toast';
 import {
   emptyProductForm,
   formFromEanRecord,
   formFromOff,
+  formFromProduct,
   formFromVision,
   isProductFormValid,
   productFromForm,
@@ -46,18 +47,19 @@ import { recognizeProduct } from '../../services/visionClient';
 import { fetchProductByEan } from '../../services/openFoodFacts';
 
 /** Modo de alta activo en la pantalla. */
-export type AddMode = 'menu' | 'photo' | 'manual';
+export type AddMode = 'menu' | 'manual';
 
 /** Pantalla de alta de producto. */
 export function AddProductScreen({
-  navigation,
+  navigation, route,
 }: RootStackScreenProps<'Add'>): React.JSX.Element {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
 
-  const [mode, setMode] = useState<AddMode>('menu');
-  const [form, setForm] = useState(emptyProductForm());
-  const [errors, setErrors] = useState(validateProductForm(emptyProductForm()));
+  const original = route.params?.product;
+  const [mode, setMode] = useState<AddMode>(original ? 'manual' : 'menu');
+  const [form, setForm] = useState(() => original ? formFromProduct(original) : emptyProductForm());
+  const errors = validateProductForm(form);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ message: string; variant: 'info' | 'error' } | null>(
     null,
@@ -66,26 +68,15 @@ export function AddProductScreen({
     'idle' | 'local' | 'remote' | 'notfound'
   >('idle');
   const [cameraAvailable] = useState<boolean>(() => isCameraAvailable());
-  /**
-   * Marca el retorno del escáner: el `useFocusEffect` de reset no debe limpiar
-   * el formulario que `onCode` está a punto de rellenar.
-   */
-  const returningFromScan = useRef(false);
-
   /** Aplica un formulario nuevo (tras IA/EAN) limpiando errores previos. */
   const applyForm = useCallback((next: ReturnType<typeof emptyProductForm>) => {
     setForm(next);
-    setErrors(validateProductForm(next));
     setEanLookupState('idle');
   }, []);
 
   /** Cambia un campo del formulario y revalida. */
   const patchField = useCallback((patch: Partial<ReturnType<typeof emptyProductForm>>) => {
-    setForm((prev) => {
-      const next = { ...prev, ...patch };
-      setErrors(validateProductForm(next));
-      return next;
-    });
+    setForm(prev => ({ ...prev, ...patch }));
   }, []);
 
   /** Toast efímero: se auto-descarta con el propio Toast (duration). */
@@ -95,13 +86,13 @@ export function AddProductScreen({
 
   // ── Modo FOTO ────────────────────────────────────────────────────────────
   /** Flujo foto → IA → formulario (en web usa el input HTML de ficheros). */
-  const onPickPhoto = useCallback(async () => {
+  const onPickPhoto = useCallback(async (camera: boolean) => {
     setBusy(true);
     try {
-      const image = await pickImage();
+      const image = await pickImage({ camera });
       if (image === null) return; // cancelado por el usuario
       const settings = await repositories.settingsRepository.get();
-      const suggestion = await recognizeProduct(image.base64, settings);
+      const suggestion = await recognizeProduct(image.base64, settings, { mimeType: image.type });
       applyForm(formFromVision(suggestion));
       setMode('manual'); // el formulario de confirmación es el modo manual
       showToast('Foto analizada. Revisa los campos y guarda.', 'info');
@@ -160,8 +151,8 @@ export function AddProductScreen({
 
   /** Al salir del campo EAN tecleado a mano. */
   const onEanEndEditing = useCallback(() => {
-    void lookupEan(form.ean);
-  }, [form.ean, lookupEan]);
+    if (!original) void lookupEan(form.ean);
+  }, [form.ean, lookupEan, original]);
 
   /**
    * Abre el escáner de cámara (lector nativo de códigos, sin IA). El EAN
@@ -171,24 +162,23 @@ export function AddProductScreen({
   const openScanner = useCallback(() => {
     navigation.navigate(ROUTES.SCAN, {
       onCode: (ean: string) => {
-        returningFromScan.current = true;
         navigation.goBack();
         setMode('manual');
-        void lookupEan(ean);
+        if (original) patchField({ ean });
+        else void lookupEan(ean);
       },
     });
-  }, [lookupEan, navigation]);
+  }, [lookupEan, navigation, original, patchField]);
 
   /** Guarda el producto y vuelve al Inventario. */
   const onSave = useCallback(async () => {
     if (!isProductFormValid(form)) {
-      setErrors(validateProductForm(form));
       showToast('Revisa los campos marcados', 'error');
       return;
     }
     setBusy(true);
     try {
-      const product: Product = productFromForm(form, Date.now());
+      const product: Product = productFromForm(form, Date.now(), original);
       await repositories.productRepository.save(product);
 
       // Aprende el EAN para futuras altas (BD local) si procede.
@@ -211,9 +201,7 @@ export function AddProductScreen({
           // Aprender el EAN es best-effort: no bloquea el alta.
         }
       }
-      setMode('menu');
-      setForm(emptyProductForm());
-      navigation.navigate(ROUTES.HOME);
+      navigation.goBack();
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'No se pudo guardar el producto';
@@ -221,7 +209,7 @@ export function AddProductScreen({
     } finally {
       setBusy(false);
     }
-  }, [form, navigation, showToast]);
+  }, [form, navigation, showToast, original]);
 
   // Bloqueo del botón guardar (misma fuente que la validación).
   const canSave = useMemo(() => !busy && isProductFormValid(form), [busy, form]);
@@ -232,21 +220,6 @@ export function AddProductScreen({
     applyForm(emptyProductForm());
   }, [applyForm]);
 
-  // Al volver a entrar en la pantalla, resetea el flujo completo — salvo que
-  // se regresa de escanear: `onCode` ya está rellenando el formulario y el
-  // reset lo machacaría.
-  useFocusEffect(
-    useCallback(() => {
-      if (returningFromScan.current) {
-        returningFromScan.current = false;
-        return;
-      }
-      setMode('menu');
-      applyForm(emptyProductForm());
-    }, [applyForm]),
-  );
-
-  // ── Render por modo ──────────────────────────────────────────────────────
   if (mode === 'menu') {
     return (
       <View style={styles.screen} testID="add-screen">
@@ -256,7 +229,7 @@ export function AddProductScreen({
           onBack={() => navigation.navigate(ROUTES.HOME)}
           testID="add-header"
         />
-        <View style={styles.menu}>
+        <ScrollView contentContainerStyle={styles.menu}>
           <Card testID="add-photo-card">
             <Text style={styles.menuTitle}>Con una foto</Text>
             <Text style={styles.menuHint}>
@@ -267,12 +240,15 @@ export function AddProductScreen({
             <Button
               label={cameraAvailable ? 'Hacer foto' : 'Elegir foto'}
               onPress={() => {
-                setMode('photo');
-                void onPickPhoto();
+                void onPickPhoto(cameraAvailable);
               }}
               disabled={busy}
               testID="add-photo-button"
             />
+            {cameraAvailable && (
+              <Button variant="secondary" label="Elegir de la galería" disabled={busy}
+                onPress={() => void onPickPhoto(false)} testID="add-gallery-button" />
+            )}
           </Card>
           <Card testID="add-manual-card">
             <Text style={styles.menuTitle}>A mano</Text>
@@ -300,13 +276,13 @@ export function AddProductScreen({
               testID="add-scan-button"
             />
           </Card>
-        </View>
+        </ScrollView>
         {toast !== null && (
           <Toast
             visible={true}
             message={toast.message}
             variant={toast.variant}
-            duration={0}
+            duration={4500}
             onDismiss={() => setToast(null)}
             testID="add-toast"
           />
@@ -330,12 +306,12 @@ export function AddProductScreen({
   return (
     <View style={styles.screen} testID="add-screen-form">
       <Header
-        title="Nuevo producto"
+        title={original ? 'Editar producto' : 'Nuevo producto'}
         showBack={true}
-        onBack={backToMenu}
+        onBack={original ? () => navigation.goBack() : backToMenu}
         testID="add-form-header"
       />
-      <View style={styles.formContainer}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formContainer}>
         <TextInput
           label="Nombre"
           value={form.name}
@@ -344,25 +320,27 @@ export function AddProductScreen({
           placeholder="P. ej. Leche entera 1 l"
           testID="add-name-input"
         />
-        <View style={styles.quantityRow}>
-          <Stepper
-            value={parseQuantity(form.quantity)}
-            onChange={(value) => patchField({ quantity: `${value}` })}
-            min={1}
-            step={1}
-            unit={form.unit}
-            label="Cantidad"
-            testID="add-quantity-stepper"
-          />
-        </View>
+        <TextInput
+          label="Cantidad"
+          type="numeric"
+          value={form.quantity}
+          onChangeText={(quantity) => patchField({ quantity })}
+          error={errors.quantity}
+          testID="add-quantity-input"
+        />
         <Text style={styles.fieldLabel}>Unidad</Text>
         <View style={styles.chips}>{unitChips}</View>
         <TextInput
-          label="Caducidad (AAAA-MM-DD)"
+          label="Caducidad (DD/MM/AAAA)"
           value={form.expiryDate}
-          onChangeText={(text) => patchField({ expiryDate: text })}
+          type="numeric"
+          onChangeText={(text) => {
+            const digits = text.replace(/\//g, '');
+            const expiryDate = digits.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+            patchField({ expiryDate });
+          }}
           error={errors.expiryDate}
-          placeholder="2026-09-20"
+          placeholder="20/09/2026"
           testID="add-expiry-input"
         />
         <TextInput
@@ -395,19 +373,19 @@ export function AddProductScreen({
         )}
         <View style={styles.saveRow}>
           <Button
-            label="Guardar producto"
+            label={original ? 'Guardar cambios' : 'Guardar producto'}
             onPress={() => void onSave()}
             disabled={!canSave}
             testID="add-save-button"
           />
         </View>
-      </View>
+      </ScrollView>
       {toast !== null && (
         <Toast
           visible={true}
           message={toast.message}
           variant={toast.variant}
-          duration={0}
+          duration={4500}
           onDismiss={() => setToast(null)}
           testID="add-toast"
         />
@@ -416,18 +394,10 @@ export function AddProductScreen({
   );
 }
 
-/** Cantidad numérica para el Stepper (≥1; '' → 1). */
-function parseQuantity(raw: string): number {
-  const value = Number(raw.replace(',', '.'));
-  if (!Number.isFinite(value) || value < 1) return 1;
-  return Math.floor(value);
-}
-
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: theme.colors.bg },
     menu: {
-      flex: 1,
       padding: theme.spacing[4],
       gap: theme.spacing[4],
     },
@@ -440,11 +410,9 @@ const makeStyles = (theme: Theme) =>
       padding: theme.spacing[2],
     },
     formContainer: {
-      flex: 1,
       padding: theme.spacing[4],
       gap: theme.spacing[3],
     },
-    quantityRow: { alignItems: 'flex-start' },
     fieldLabel: { ...theme.typography.label, color: theme.colors.onBgMuted },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2] },
     lookupInfo: { ...theme.typography.caption, color: theme.colors.primary },
