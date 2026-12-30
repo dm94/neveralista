@@ -7,7 +7,7 @@
 // The implementations in this folder (AsyncStorage, InMemory, …) satisfy
 // these interfaces and are constructed via `repositoryFactory`.
 
-import type {AppSettings, EanRecord, Product} from '../../domain/types';
+import type {AppSettings, EanRecord, Product, ShoppingItem} from '../../domain/types';
 
 // ─── ProductRepository ───────────────────────────────────────────────────────
 
@@ -21,6 +21,17 @@ export interface ProductRepository {
   save(product: Product): Promise<void>;
   /** Elimina por `id` (no-op si no existe). */
   remove(id: string): Promise<void>;
+}
+
+// ─── ShoppingRepository ──────────────────────────────────────────────────────
+
+/** Persistencia de la lista de la compra. */
+export interface ShoppingRepository {
+  list(): Promise<readonly ShoppingItem[]>;
+  getById(id: string): Promise<ShoppingItem | null>;
+  save(item: ShoppingItem): Promise<'saved' | 'duplicate'>;
+  remove(id: string): Promise<void>;
+  replaceAll(items: readonly ShoppingItem[]): Promise<void>;
 }
 
 // ─── EanRepository ───────────────────────────────────────────────────────────

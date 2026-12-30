@@ -1,3 +1,4 @@
+import {shoppingKey} from '../../domain/shopping';
 // ─── JSON serializer con validación de esquema (NeveraLista) ─────────────────
 // Wrapper fino sobre JSON.stringify/parse que:
 //  - devuelve un resultado tipado en vez de lanzar al parsear
@@ -14,6 +15,7 @@ import type {
   EanRecord,
   Product,
   Quantity,
+  ShoppingItem,
   StorageLocation,
   Unit,
 } from '../../domain/types';
@@ -145,6 +147,44 @@ export function isProductArray(v: unknown): v is readonly Product[] {
   return Array.isArray(v) && v.every(isProduct);
 }
 
+// ─── ShoppingItem ────────────────────────────────────────────────────────────
+
+/** Guard estricta de `ShoppingItem`. */
+export function isShoppingItem(v: unknown): v is ShoppingItem {
+  if (!isObject(v)) {
+    return false;
+  }
+  if (typeof v.id !== 'string' || v.id.length === 0) {
+    return false;
+  }
+  if (typeof v.name !== 'string' || v.name.trim().length === 0) {
+    return false;
+  }
+  if (!isQuantity(v.quantity)) {
+    return false;
+  }
+  if (!isUnit(v.unit)) {
+    return false;
+  }
+  if (typeof v.purchased !== 'boolean') {
+    return false;
+  }
+  if (v.addedAt !== undefined && !isFiniteNumber(v.addedAt)) {
+    return false;
+  }
+  return true;
+}
+
+/** Guard de array de artículos de la lista de la compra. */
+export function isShoppingItemArray(v: unknown): v is readonly ShoppingItem[] {
+  return (
+    Array.isArray(v) &&
+    v.every(isShoppingItem) &&
+    new Set(v.map(i => i.id)).size === v.length &&
+    new Set(v.map(shoppingKey)).size === v.length
+  );
+}
+
 // ─── EanRecord ───────────────────────────────────────────────────────────────
 
 /**
@@ -158,7 +198,7 @@ export function isEanRecord(v: unknown): v is EanRecord {
   if (typeof v.ean !== 'string' || !validateEan(v.ean).valid) {
     return false;
   }
-  if (typeof v.name !== 'string' || v.name.length === 0) {
+  if (typeof v.name !== 'string' || v.name.trim().length === 0) {
     return false;
   }
   if (v.defaultQuantity !== undefined && !isQuantity(v.defaultQuantity)) {

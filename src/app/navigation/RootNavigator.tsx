@@ -17,7 +17,7 @@ import {createStackNavigator} from '@react-navigation/stack';
 import {useTheme} from '../../ui/theme/useTheme';
 import {AddProductScreen} from '../../ui/screens/AddProductScreen';
 import {BarcodeScannerScreen} from '../../ui/screens/BarcodeScannerScreen';
-import {InventoryScreen} from '../../ui/screens/InventoryScreen';
+import {HomeScreen} from '../../ui/screens/HomeScreen';
 import {SettingsScreen} from '../../ui/screens/SettingsScreen';
 import {PrivacyScreen} from '../../ui/screens/PrivacyScreen';
 import {useI18n} from '../../ui/i18n/useI18n';
@@ -40,7 +40,7 @@ export function RootNavigator(): React.JSX.Element {
       }}>
       <Stack.Screen
         name={ROUTES.HOME}
-        component={InventoryScreen}
+        component={HomeScreen}
         options={{title: t('nav.inventory'), headerShown: false}}
       />
       <Stack.Screen

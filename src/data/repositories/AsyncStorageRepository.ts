@@ -1,3 +1,4 @@
+import {buildShoppingRepository} from './shoppingRepository';
 // ─── AsyncStorage repository implementation ──────────────────────────────────
 // Implementa las interfaces de ./types usando
 // @react-native-async-storage/async-storage. Todos los métodos son async y
@@ -17,9 +18,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {AppSettings, EanRecord, Product} from '../../domain/types';
 import {DEFAULT_APP_SETTINGS} from '../../domain/types';
 import {validateSettings} from '../../domain/validation';
-import {decode, encode, isAppSettings, isEanRecordMap, isProductArray} from '../storage/serializer';
-import {KEY_EAN, KEY_PRODUCTS, KEY_SETTINGS} from '../storage/keys';
-import type {EanRepository, ProductRepository, SettingsRepository} from './types';
+import {
+  decode,
+  encode,
+  isAppSettings,
+  isEanRecordMap,
+  isProductArray,
+  isShoppingItemArray,
+} from '../storage/serializer';
+import {KEY_EAN, KEY_PRODUCTS, KEY_SETTINGS, KEY_SHOPPING} from '../storage/keys';
+import type {
+  EanRepository,
+  ProductRepository,
+  SettingsRepository,
+  ShoppingRepository,
+} from './types';
 
 // ─── Shared storage surface ──────────────────────────────────────────────────
 
@@ -39,6 +52,7 @@ export function createAsyncStorageRepositories(injectedStorage: AsyncStorageInte
   readonly products: ProductRepository;
   readonly ean: EanRepository;
   readonly settings: SettingsRepository;
+  readonly shopping: ShoppingRepository;
 } {
   return buildRepositories(injectedStorage);
 }
@@ -55,6 +69,7 @@ function buildRepositories(store: AsyncStorageInterface): {
   readonly products: ProductRepository;
   readonly ean: EanRepository;
   readonly settings: SettingsRepository;
+  readonly shopping: ShoppingRepository;
 } {
   // ── ProductRepository ──────────────────────────────────────────────────────
   const products: ProductRepository = {
@@ -151,7 +166,22 @@ function buildRepositories(store: AsyncStorageInterface): {
     },
   };
 
-  return {products, ean, settings: settingsRepo};
+  // ── ShoppingRepository ─────────────────────────────────────────────────────
+  const shopping = buildShoppingRepository(
+    async () => {
+      const raw = await store.getItem(KEY_SHOPPING);
+      if (raw === null) {
+        return [];
+      }
+      const result = decode(raw, isShoppingItemArray);
+      if (!result.ok) {
+        throw new Error('Invalid stored shopping list');
+      }
+      return result.value;
+    },
+    items => store.setItem(KEY_SHOPPING, encode(items)),
+  );
+  return {products, ean, settings: settingsRepo, shopping};
 }
 
 /** Decodifica el mapa EAN → registro; vacío si falta o está corrupto. */
@@ -171,3 +201,4 @@ const realRepos = buildRepositories(storage());
 export const productRepository: ProductRepository = realRepos.products;
 export const eanRepository: EanRepository = realRepos.ean;
 export const settingsRepository: SettingsRepository = realRepos.settings;
+export const shoppingRepository: ShoppingRepository = realRepos.shopping;

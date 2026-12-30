@@ -1,3 +1,4 @@
+import {buildShoppingRepository} from './shoppingRepository';
 // ─── In-memory repository (para tests e integración) ─────────────────────────
 // Implementación completa de los tres contratos sobre Maps de JS. Satisface
 // las mismas interfaces que AsyncStorageRepository, así la suite de tests
@@ -6,10 +7,15 @@
 // Es la especificación de cualquier backend futuro (SQLite, REST, …): basta
 // con soltar otro adaptador con la misma interfaz.
 
-import type {AppSettings, EanRecord, Product} from '../../domain/types';
+import type {AppSettings, EanRecord, Product, ShoppingItem} from '../../domain/types';
 import {DEFAULT_APP_SETTINGS} from '../../domain/types';
 import {validateSettings} from '../../domain/validation';
-import type {EanRepository, ProductRepository, SettingsRepository} from './types';
+import type {
+  EanRepository,
+  ProductRepository,
+  SettingsRepository,
+  ShoppingRepository,
+} from './types';
 
 // ─── State ───────────────────────────────────────────────────────────────────
 
@@ -17,14 +23,17 @@ export interface InMemoryStore {
   products: Map<string, Product>;
   ean: Map<string, EanRecord>;
   settings: AppSettings | null;
+  shopping: Map<string, ShoppingItem>;
 }
 
 /** Crea un store en-memory vacío y fresco. */
 export function createInMemoryStore(): InMemoryStore {
+  const shopping = new Map<string, ShoppingItem>();
   return {
     products: new Map<string, Product>(),
     ean: new Map<string, EanRecord>(),
     settings: null,
+    shopping,
   };
 }
 
@@ -102,4 +111,15 @@ export function createSettingsRepository(store: InMemoryStore): SettingsReposito
       store.settings = settings;
     },
   };
+}
+
+// ─── ShoppingRepository ───────────────────────────────────────────────────────
+
+export function createShoppingRepository(store: InMemoryStore): ShoppingRepository {
+  return buildShoppingRepository(
+    async () => Array.from(store.shopping.values()),
+    async items => {
+      store.shopping = new Map(items.map(i => [i.id, i]));
+    },
+  );
 }

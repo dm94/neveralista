@@ -110,12 +110,12 @@ export const en = {
   'settings.exportSheetBody':
     'Copy the text and keep it somewhere safe. It does not include the API key.',
   'settings.importSheetBody':
-    'Paste the text of a backup. It replaces the current inventory and barcodes.',
+    'Paste the text of a backup. It replaces the current inventory and barcodes. If included, the shopping list is also replaced.',
   'settings.importLabel': 'Backup content',
   'settings.importConfirm': 'Replace data',
   'settings.clearTitle': 'Delete local data',
   'settings.clearSheetBody':
-    'The inventory, learned codes, settings and theme will be deleted. This cannot be undone.',
+    'The inventory, shopping list, learned codes, settings and theme will be deleted. This cannot be undone.',
   'settings.clearConfirm': 'Delete all',
   'settings.err.baseUrlRequired': 'The base URL is required',
   'settings.err.baseUrlInvalid': 'The base URL must be a valid http(s) URL',
@@ -201,6 +201,29 @@ export const en = {
   'backup.badProducts': 'The product list in the backup is not valid.',
   'backup.badEan': 'The barcode database in the backup is not valid.',
   'backup.badKeys': 'The barcode database has mismatched keys.',
+  'backup.badShopping': 'The shopping list in the backup is not valid.',
+
+  'shopping.error': 'Could not save changes.',
+  'shopping.retry': 'Could not load list. Retry',
+  'shopping.title': 'Shopping list',
+  'shopping.emptyTitle': 'Your shopping list is empty',
+  'shopping.emptyMessage': 'Add products with + or buy them from the inventory.',
+  'shopping.emptyCta': 'Add product',
+  'shopping.addProduct': 'Add product',
+  'shopping.name': 'Name',
+  'shopping.namePlaceholder': 'E.g. Bread',
+  'shopping.quantity': 'Quantity',
+  'shopping.unit': 'Unit',
+  'shopping.edit': 'Edit',
+  'shopping.remove': 'Remove',
+  'shopping.removeTitle': 'Remove item',
+  'shopping.removeConfirm': 'Remove “{name}” from the shopping list?',
+  'shopping.alreadyInList': 'Already in the list',
+  'inventory.buy': 'Buy',
+  'inventory.buyA11y': 'Add {name} to the shopping list',
+  'shopping.added': 'Added to the shopping list',
+  'shopping.quantityInvalid': 'The quantity must be greater than 0',
+  'shopping.nameRequired': 'The name is required',
 } as const;
 
 export type TranslationKey = keyof typeof en;

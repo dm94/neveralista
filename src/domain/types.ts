@@ -33,6 +33,23 @@ export interface Quantity {
   readonly value: number;
 }
 
+// ─── Shopping item (lista de la compra) ──────────────────────────────────────
+
+/**
+ * Artículo de la lista de la compra. Independiente del inventario: copia
+ * nombre, cantidad y unidad; no caducidad ni ubicación.
+ */
+export interface ShoppingItem {
+  readonly id: string;
+  readonly name: string;
+  readonly quantity: Quantity;
+  readonly unit: Unit;
+  /** Estado de compra: true = comprado. */
+  readonly purchased: boolean;
+  /** Marca de tiempo (ms) en la que se añadió a la lista. */
+  readonly addedAt?: number;
+}
+
 // ─── Product ─────────────────────────────────────────────────────────────────
 
 /** Un producto en el inventario del usuario (nevera / congelador / despensa). */
@@ -135,6 +152,8 @@ export type ValidationIssueCode =
   | 'PRODUCT_QUANTITY_INVALID'
   | 'PRODUCT_EXPIRY_INVALID'
   | 'PRODUCT_EAN_INVALID'
+  | 'SHOPPING_NAME_REQUIRED'
+  | 'SHOPPING_QUANTITY_INVALID'
   | 'SETTINGS_WARN_DAYS_INVALID'
   | 'SETTINGS_NOTIFY_HOUR_INVALID'
   | 'SETTINGS_BASE_URL_INVALID'

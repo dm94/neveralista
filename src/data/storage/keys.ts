@@ -24,6 +24,9 @@ export const KEY_EAN = 'neveralista.ean.v1' as const;
 /** Ajustes de la app (visión IA, avisos). */
 export const KEY_SETTINGS = 'neveralista.settings.v1' as const;
 
+/** Lista de la compra. */
+export const KEY_SHOPPING = 'neveralista.shopping.v1' as const;
+
 /** Preferencias de UI (tema claro/oscuro/sistema). Un único blob JSON. */
 export const KEY_UI_PREFERENCES = 'neveralista.prefs.v1' as const;
 
@@ -43,6 +46,7 @@ export const ALL_V1_KEYS: readonly string[] = [
   KEY_SETTINGS,
   KEY_UI_PREFERENCES,
   KEY_NOTIFICATIONS,
+  KEY_SHOPPING,
 ] as const;
 
 /** True cuando `key` pertenece al namespace v1 de esta app. */

@@ -19,12 +19,14 @@ import {
   createInMemoryStore,
   createProductRepository,
   createSettingsRepository,
+  createShoppingRepository,
 } from './InMemoryRepository';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createInMemoryPreferencesRepository} from './InMemoryPreferencesRepository';
 import {
   eanRepository,
   productRepository,
+  shoppingRepository,
   type AsyncStorageInterface,
 } from './AsyncStorageRepository';
 import {createProtectedSettings} from './protectedSettings';
@@ -33,7 +35,12 @@ import {ALL_V1_KEYS} from '../storage/keys';
 import {preferencesRepository} from './preferencesRepository';
 import {loadNotificationState, saveNotificationState} from './notificationStateRepository';
 import type {NotificationState} from './notificationStateRepository';
-import type {EanRepository, ProductRepository, SettingsRepository} from './types';
+import type {
+  EanRepository,
+  ProductRepository,
+  SettingsRepository,
+  ShoppingRepository,
+} from './types';
 import type {PreferencesRepository} from './preferencesRepository';
 
 /** Persistencia del estado de la fase de notificaciones (dedupe por día). */
@@ -68,6 +75,7 @@ export interface Repositories {
   readonly productRepository: ProductRepository;
   readonly eanRepository: EanRepository;
   readonly settingsRepository: SettingsRepository;
+  readonly shoppingRepository: ShoppingRepository;
   /** Preferencias de UI (tema). No es parte del dominio NeveraLista. */
   readonly preferencesRepository: PreferencesRepository;
   /** Estado de notificaciones (dedupe por día natural). */
@@ -98,7 +106,9 @@ function getTestStore() {
  * Llamar en un `beforeEach` para evitar contaminación cruzada.
  */
 export function resetTestStore(): void {
-  _testStore = null;
+  if (_testStore) {
+    Object.assign(_testStore, createInMemoryStore());
+  }
 }
 
 /**
@@ -109,16 +119,19 @@ export function resetTestStore(): void {
 export function createRepositories(): Repositories {
   if (isTestEnvironment()) {
     const store = getTestStore();
+    const shoppingRepoInstance = createShoppingRepository(store);
     return Object.freeze({
       productRepository: createProductRepository(store),
       eanRepository: createEanRepository(store),
       settingsRepository: createSettingsRepository(store),
+      shoppingRepository: shoppingRepoInstance,
       preferencesRepository: createInMemoryPreferencesRepository(),
       notificationStateRepository: createInMemoryNotificationStateRepository(),
     });
   }
 
   // Production / development → AsyncStorage (API key cifrada con Keystore en Android)
+
   return Object.freeze({
     productRepository,
     eanRepository,
@@ -126,6 +139,7 @@ export function createRepositories(): Repositories {
       AsyncStorage as unknown as AsyncStorageInterface,
       apiKeyCipher,
     ),
+    shoppingRepository,
     preferencesRepository,
     notificationStateRepository: createAsyncStorageNotificationStateRepository(),
   });

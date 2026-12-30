@@ -134,7 +134,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       for (const record of eanRecords) {
         eanMap[record.ean] = record;
       }
-      setExportJson(createBackup(products, eanMap));
+      setExportJson(createBackup(products, eanMap, await repositories.shoppingRepository.list()));
       setPanel('export');
     } catch {
       showToast(t('settings.exportError'), 'error');
@@ -158,6 +158,9 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         await repositories.productRepository.save(product);
       }
       await repositories.eanRepository.replaceAll(Object.values(parsed.value.ean));
+      if (parsed.value.shopping !== undefined) {
+        await repositories.shoppingRepository.replaceAll(parsed.value.shopping);
+      }
       setImportText('');
       setPanel('none');
       showToast(

@@ -17,10 +17,12 @@ import type {Theme} from '../theme/tokens';
 import {repositories} from '../../data/repositories/repositoryFactory';
 import {DEFAULT_APP_SETTINGS, type AppSettings, type Product} from '../../domain/types';
 import {buildInventoryRows, consumeProduct, removeProduct} from './inventory.logic';
+import {createShoppingItem} from '../../domain/shopping';
 import {Header} from '../components/Header';
 import {Card} from '../components/Card';
 import {Button} from '../components/Button';
 import {EmptyState} from '../components/EmptyState';
+import {Toast} from '../components/Toast';
 import {BottomSheet} from '../components/BottomSheet';
 import {useI18n} from '../i18n/useI18n';
 
@@ -34,7 +36,9 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [busyIds, setBusyIds] = useState<readonly string[]>([]);
+  const [buyingIds, setBuyingIds] = useState<readonly string[]>([]);
   const [pendingRemove, setPendingRemove] = useState<Product | null>(null);
+  const [buyToast, setBuyToast] = useState<string | null>(null);
 
   /** Recarga el listado, los ajustes y refresca el «ahora». */
   const refresh = useCallback(async () => {
@@ -109,6 +113,34 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     [refresh, setBusy],
   );
 
+  const setBuying = useCallback((id: string, busy: boolean) => {
+    setBuyingIds(prev => (busy ? [...prev, id] : prev.filter(buyingId => buyingId !== id)));
+  }, []);
+
+  /** Añade el producto a la lista de la compra (copia nombre/cantidad/unidad). */
+  const onBuy = useCallback(
+    async (product: Product) => {
+      if (buyingIds.includes(product.id)) {
+        return;
+      }
+      setBuying(product.id, true);
+      try {
+        const item = createShoppingItem({
+          name: product.name,
+          quantity: product.quantity.value,
+          unit: product.unit,
+        });
+        const result = await repositories.shoppingRepository.save(item);
+        setBuyToast(t(result === 'duplicate' ? 'shopping.alreadyInList' : 'shopping.added'));
+      } catch {
+        setBuyToast(t('shopping.error'));
+      } finally {
+        setBuying(product.id, false);
+      }
+    },
+    [buyingIds, setBuying, t],
+  );
+
   const isEmpty = rows.length === 0;
 
   return (
@@ -178,6 +210,16 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                 <View style={styles.actions}>
                   <Button
                     variant="secondary"
+                    label={t('inventory.buy')}
+                    accessibilityLabel={t('inventory.buyA11y', {name: row.product.name})}
+                    onPress={() => {
+                      void onBuy(row.product);
+                    }}
+                    disabled={buyingIds.includes(row.product.id)}
+                    testID={`inventory-buy-${row.product.id}`}
+                  />
+                  <Button
+                    variant="secondary"
                     label={t('inventory.consume')}
                     onPress={() => {
                       void onConsume(row.product);
@@ -227,6 +269,16 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
           />
         </View>
       </BottomSheet>
+      {buyToast !== null && (
+        <Toast
+          visible={true}
+          message={buyToast}
+          variant="info"
+          duration={2000}
+          onDismiss={() => setBuyToast(null)}
+          testID="inventory-buy-toast"
+        />
+      )}
     </View>
   );
 }

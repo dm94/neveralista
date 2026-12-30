@@ -2,8 +2,8 @@
 // Exporta inventario y BD de EAN sin la API key ni los ajustes de visión.
 // La importación valida todo antes de aceptar nada.
 
-import type {EanRecord, Product} from '../../domain/types';
-import {isEanRecordMap, isProductArray} from './serializer';
+import type {EanRecord, Product, ShoppingItem} from '../../domain/types';
+import {isEanRecordMap, isProductArray, isShoppingItemArray} from './serializer';
 import {t} from '../../i18n';
 
 /** Versión actual del formato de copia. */
@@ -13,6 +13,7 @@ export const BACKUP_VERSION = 1 as const;
 export interface BackupData {
   readonly products: readonly Product[];
   readonly ean: Readonly<Record<string, EanRecord>>;
+  readonly shopping?: readonly ShoppingItem[];
 }
 
 /** Resultado de parsear una copia. */
@@ -24,15 +25,24 @@ export type BackupParseResult =
 export function createBackup(
   products: readonly Product[],
   ean: Readonly<Record<string, EanRecord>>,
+  shoppingOrExportedAt?: readonly ShoppingItem[] | number,
   exportedAt: number = Date.now(),
 ): string {
+  let shopping: readonly ShoppingItem[] | undefined;
+  let when = exportedAt;
+  if (Array.isArray(shoppingOrExportedAt)) {
+    shopping = shoppingOrExportedAt;
+  } else if (typeof shoppingOrExportedAt === 'number') {
+    when = shoppingOrExportedAt;
+  }
   return JSON.stringify(
     {
       app: 'neveralista',
       version: BACKUP_VERSION,
-      exportedAt,
+      exportedAt: when,
       products,
       ean,
+      ...(shopping !== undefined && {shopping}),
     },
     null,
     2,
@@ -71,5 +81,19 @@ export function parseBackup(raw: string): BackupParseResult {
       return {ok: false, error: t('backup.badKeys')};
     }
   }
-  return {ok: true, value: {products: obj.products, ean: obj.ean}};
+  let shopping: readonly ShoppingItem[] | undefined;
+  if (obj.shopping !== undefined) {
+    if (!isShoppingItemArray(obj.shopping)) {
+      return {ok: false, error: t('backup.badShopping')};
+    }
+    shopping = obj.shopping;
+  }
+  return {
+    ok: true,
+    value: {
+      products: obj.products,
+      ean: obj.ean,
+      ...(shopping !== undefined && {shopping}),
+    },
+  };
 }
