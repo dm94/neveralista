@@ -1,3 +1,5 @@
+import {formatQuantity as formatLocalizedQuantity} from '../i18n/units';
+import {t, type TFunction} from '../../i18n';
 import type {AppSettings, ExpiryStatus, Product} from '../../domain/types';
 import {getExpiryStatus, sortProductsByExpiry} from '../../domain/freshness';
 import {expiryLabel} from '../../services/notifications';
@@ -35,14 +37,19 @@ export function statusAccent(status: ExpiryStatus): RowAccent | 'none' {
       return 'none';
   }
 }
-export function formatQuantity(value: number, unit: string): string {
+export function formatQuantity(
+  value: number,
+  unit: Product['unit'],
+  translate: TFunction = t,
+): string {
   const rounded = Math.round(value * 100) / 100;
-  return `${rounded} ${unit}`;
+  return formatLocalizedQuantity(rounded || value, unit, translate);
 }
 export function buildInventoryRows(
   products: readonly Product[],
   settings: AppSettings,
   nowMs: number,
+  translate: TFunction = t,
 ): readonly InventoryRow[] {
   const sorted = sortProductsByExpiry(products, nowMs);
   return sorted.map(product => {
@@ -54,9 +61,70 @@ export function buildInventoryRows(
       emoji: statusEmoji(expiryStatus),
       expiryText: label.text,
       accent: statusAccent(expiryStatus),
-      quantityText: formatQuantity(product.quantity.value, product.unit),
+      quantityText: formatQuantity(product.quantity.value, product.unit, translate),
     };
   });
+}
+export type InventoryFilter = 'all' | ExpiryStatus;
+export interface InventoryCounts {
+  readonly all: number;
+  readonly expired: number;
+  readonly soon: number;
+  readonly ok: number;
+  readonly none: number;
+  readonly attention: number;
+}
+export interface InventoryStatusGroup {
+  readonly status: ExpiryStatus;
+  readonly rows: readonly InventoryRow[];
+}
+const STATUS_ORDER: readonly ExpiryStatus[] = ['expired', 'soon', 'ok', 'none'];
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+export function countInventoryStatuses(rows: readonly InventoryRow[]): InventoryCounts {
+  const counts = {
+    all: rows.length,
+    expired: 0,
+    soon: 0,
+    ok: 0,
+    none: 0,
+  };
+  for (const row of rows) {
+    counts[row.expiryStatus] += 1;
+  }
+  return {
+    ...counts,
+    attention: counts.expired + counts.soon,
+  };
+}
+export function filterInventoryRows(
+  rows: readonly InventoryRow[],
+  filter: InventoryFilter,
+  query: string,
+): readonly InventoryRow[] {
+  const normalizedQuery = normalizeSearchText(query);
+  return rows.filter(row => {
+    if (filter !== 'all' && row.expiryStatus !== filter) {
+      return false;
+    }
+    if (normalizedQuery.length === 0) {
+      return true;
+    }
+    return normalizeSearchText(row.product.name).includes(normalizedQuery);
+  });
+}
+export function groupInventoryRowsByStatus(
+  rows: readonly InventoryRow[],
+): readonly InventoryStatusGroup[] {
+  return STATUS_ORDER.map(status => ({
+    status,
+    rows: rows.filter(row => row.expiryStatus === status),
+  })).filter(group => group.rows.length > 0);
 }
 export interface InventoryActionsDeps {
   readonly productRepository: ProductRepository;

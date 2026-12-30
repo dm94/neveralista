@@ -1,20 +1,92 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {FlatList, StyleSheet, Text, View} from 'react-native';
+import {Pressable, SectionList, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
+import {focusRing, useInteraction} from '../theme/interaction';
 import {repositories} from '../../data/repositories/repositoryFactory';
 import type {ShoppingItem, Unit} from '../../domain/types';
 import {UNITS} from '../../domain/types';
-import {buildShoppingRows} from './shoppingList.logic';
+import {buildShoppingRows, type ShoppingRow} from './shoppingList.logic';
 import {createShoppingItem, normalizeShoppingName} from '../../domain/shopping';
 import {Header} from '../components/Header';
 import {Card} from '../components/Card';
 import {Button} from '../components/Button';
+import {IconButton} from '../components/IconButton';
 import {EmptyState} from '../components/EmptyState';
 import {BottomSheet} from '../components/BottomSheet';
 import {TextInput} from '../components/TextInput';
 import {Chip} from '../components/Chip';
+import {Toast} from '../components/Toast';
+import {AlertIcon, BagIcon, CheckIcon, EditIcon, TrashIcon} from '../components/icons';
+import {formatQuantity, unitLabel} from '../i18n/units';
 import {useI18n} from '../i18n/useI18n';
+interface ShoppingSection {
+  readonly key: 'pending' | 'purchased';
+  readonly title: string;
+  readonly data: ShoppingRow[];
+}
+function Checkbox({
+  checked,
+  disabled,
+  label,
+  onPress,
+  testID,
+}: {
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly testID: string;
+}): React.JSX.Element {
+  const {theme} = useTheme();
+  const {hovered, focused, hoverHandlers, focusHandlers} = useInteraction();
+  const styles = makeStyles(theme);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      onHoverIn={hoverHandlers.onHoverIn}
+      onHoverOut={hoverHandlers.onHoverOut}
+      onFocus={focusHandlers.onFocus}
+      onBlur={focusHandlers.onBlur}
+      accessibilityRole="checkbox"
+      accessibilityState={{
+        checked,
+        disabled,
+      }}
+      accessibilityLabel={label}
+      hitSlop={4}
+      testID={testID}
+      style={[
+        styles.checkboxHit,
+        focusRing(focused, theme.colors.primary),
+        {
+          opacity: disabled ? 0.5 : 1,
+        },
+      ]}>
+      <View
+        style={[
+          styles.checkboxBox,
+          {
+            backgroundColor: checked
+              ? hovered
+                ? theme.colors.primaryPressed
+                : theme.colors.primary
+              : hovered
+              ? theme.colors.surfaceMuted
+              : theme.colors.surface,
+            borderColor: checked
+              ? theme.colors.primary
+              : hovered
+              ? theme.colors.primary
+              : theme.colors.outlineStrong,
+          },
+        ]}>
+        {checked && <CheckIcon size={16} color={theme.colors.onPrimary} />}
+      </View>
+    </Pressable>
+  );
+}
 export function ShoppingListScreen(): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
@@ -42,6 +114,28 @@ export function ShoppingListScreen(): React.JSX.Element {
     void refresh();
   }, [refresh]);
   const rows = useMemo(() => buildShoppingRows(items), [items]);
+  const pendingCount = useMemo(() => rows.filter(row => !row.purchased).length, [rows]);
+  const purchasedCount = rows.length - pendingCount;
+  const sections = useMemo<readonly ShoppingSection[]>(() => {
+    const result: ShoppingSection[] = [];
+    const pending = rows.filter(row => !row.purchased);
+    const purchased = rows.filter(row => row.purchased);
+    if (pending.length > 0) {
+      result.push({
+        key: 'pending',
+        title: t('shopping.pendingSection'),
+        data: pending,
+      });
+    }
+    if (purchased.length > 0) {
+      result.push({
+        key: 'purchased',
+        title: t('shopping.purchasedSection'),
+        data: purchased,
+      });
+    }
+    return result;
+  }, [rows, t]);
   const openAdd = useCallback(() => {
     setEditing(null);
     setFormName('');
@@ -136,26 +230,50 @@ export function ShoppingListScreen(): React.JSX.Element {
     [refresh, t],
   );
   const isEmpty = items.length === 0;
+  const subtitleParts: string[] = [];
+  if (pendingCount > 0) {
+    subtitleParts.push(
+      t('shopping.pendingCount', {
+        count: pendingCount,
+      }),
+    );
+  }
+  if (purchasedCount > 0) {
+    subtitleParts.push(
+      t('shopping.purchasedCount', {
+        count: purchasedCount,
+      }),
+    );
+  }
+  const subtitle = subtitleParts.length > 0 ? subtitleParts.join(' · ') : undefined;
   return (
     <View style={styles.screen} testID="shopping-list-screen">
       <Header
         title={t('shopping.title')}
+        {...(subtitle !== undefined && {
+          subtitle,
+        })}
         actionIcon="plus"
+        actionPrimary={true}
         onActionPress={openAdd}
         actionAccessibilityLabel={t('shopping.addProduct')}
         actionTestID="shopping-add-button"
         testID="shopping-header"
       />
       {loadFailed ? (
-        <Button
-          label={t('shopping.retry')}
-          onPress={() => {
+        <EmptyState
+          icon={<AlertIcon size={30} color={theme.colors.danger} />}
+          title={t('shopping.loadErrorTitle')}
+          message={t('shopping.loadErrorBody')}
+          ctaLabel={t('shopping.retryCta')}
+          onCtaPress={() => {
             void refresh();
           }}
+          testID="shopping-load-error"
         />
       ) : isEmpty ? (
         <EmptyState
-          icon="🛒"
+          icon={<BagIcon size={30} color={theme.colors.primary} />}
           title={t('shopping.emptyTitle')}
           message={t('shopping.emptyMessage')}
           ctaLabel={t('shopping.emptyCta')}
@@ -163,28 +281,34 @@ export function ShoppingListScreen(): React.JSX.Element {
           testID="shopping-empty-state"
         />
       ) : (
-        <FlatList
+        <SectionList<ShoppingRow, ShoppingSection>
           contentContainerStyle={styles.list}
-          data={rows}
+          sections={sections}
           keyExtractor={row => row.item.id}
+          renderSectionHeader={({section}) => (
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{section.title}</Text>
+              <View style={styles.sectionCount}>
+                <Text style={styles.sectionCountText}>{section.data.length}</Text>
+              </View>
+            </View>
+          )}
           renderItem={({item: row}) => (
-            <Card variant="interactive" testID={`shopping-card-${row.item.id}`}>
+            <Card style={styles.card} testID={`shopping-card-${row.item.id}`}>
               <View style={styles.row}>
-                <Text
-                  accessibilityRole="checkbox"
-                  accessibilityState={{
-                    checked: row.item.purchased,
-                    disabled: busy,
-                  }}
-                  accessibilityLabel={row.item.name}
+                <Checkbox
+                  checked={row.item.purchased}
                   disabled={busy}
-                  style={styles.checkbox}
+                  label={`${row.item.name}, ${formatQuantity(
+                    row.item.quantity.value,
+                    row.item.unit,
+                    t,
+                  )}`}
                   onPress={() => {
                     void onToggle(row.item);
                   }}
-                  testID={`shopping-toggle-${row.item.id}`}>
-                  {row.item.purchased ? '☑' : '☐'}
-                </Text>
+                  testID={`shopping-toggle-${row.item.id}`}
+                />
                 <View style={styles.info}>
                   <Text
                     style={[styles.name, row.item.purchased && styles.namePurchased]}
@@ -192,20 +316,24 @@ export function ShoppingListScreen(): React.JSX.Element {
                     {row.item.name}
                   </Text>
                   <Text style={styles.qty}>
-                    {row.item.quantity.value} {row.item.unit}
+                    {formatQuantity(row.item.quantity.value, row.item.unit, t)}
                   </Text>
                 </View>
                 <View style={styles.actions}>
-                  <Button
+                  <IconButton
+                    label={`${t('shopping.edit')}: ${row.item.name}`}
+                    icon={<EditIcon size={18} color={theme.colors.onBgMuted} />}
                     variant="secondary"
-                    label={t('shopping.edit')}
+                    size="sm"
                     onPress={() => openEdit(row.item)}
                     disabled={busy}
                     testID={`shopping-edit-${row.item.id}`}
                   />
-                  <Button
+                  <IconButton
+                    label={`${t('shopping.remove')}: ${row.item.name}`}
+                    icon={<TrashIcon size={18} color={theme.colors.onBgMuted} />}
                     variant="ghost"
-                    label={t('shopping.remove')}
+                    size="sm"
                     onPress={() => setPendingRemove(row.item)}
                     disabled={busy}
                     testID={`shopping-remove-${row.item.id}`}
@@ -214,6 +342,7 @@ export function ShoppingListScreen(): React.JSX.Element {
               </View>
             </Card>
           )}
+          stickySectionHeadersEnabled={false}
         />
       )}
 
@@ -242,32 +371,35 @@ export function ShoppingListScreen(): React.JSX.Element {
             {UNITS.map(unit => (
               <Chip
                 key={unit}
-                label={unit}
+                label={unitLabel(unit, t)}
                 variant={formUnit === unit ? 'selected' : 'default'}
                 onPress={() => setFormUnit(unit)}
                 testID={`shopping-unit-${unit}`}
               />
             ))}
           </View>
+          {toast !== null && (
+            <View style={styles.formError} accessibilityRole="alert">
+              <AlertIcon size={16} color={theme.colors.danger} />
+              <Text style={styles.formErrorText}>{toast}</Text>
+            </View>
+          )}
           <View style={styles.saveRow}>
-            {toast !== null && (
-              <Text accessibilityRole="alert" style={styles.toastText}>
-                {toast}
-              </Text>
-            )}
+            <Button
+              variant="secondary"
+              label={t('common.cancel')}
+              onPress={closeForm}
+              style={styles.saveButton}
+              testID="shopping-cancel-button"
+            />
             <Button
               label={t('common.save')}
               onPress={() => {
                 void saveForm();
               }}
               disabled={busy}
+              style={styles.saveButton}
               testID="shopping-save-button"
-            />
-            <Button
-              variant="ghost"
-              label={t('common.cancel')}
-              onPress={closeForm}
-              testID="shopping-cancel-button"
             />
           </View>
         </View>
@@ -284,31 +416,38 @@ export function ShoppingListScreen(): React.JSX.Element {
               name: pendingRemove?.name ?? '',
             })}
           </Text>
-          <Button
-            variant="destructive"
-            label={t('shopping.remove')}
-            onPress={() => {
-              const item = pendingRemove;
-              setPendingRemove(null);
-              if (item !== null) {
-                void onRemove(item);
-              }
-            }}
-            testID="shopping-remove-confirm"
-          />
-          <Button
-            variant="ghost"
-            label={t('common.cancel')}
-            onPress={() => setPendingRemove(null)}
-            testID="shopping-remove-cancel"
-          />
+          <View style={styles.confirmActions}>
+            <Button
+              variant="destructive"
+              label={t('shopping.remove')}
+              onPress={() => {
+                const item = pendingRemove;
+                setPendingRemove(null);
+                if (item !== null) {
+                  void onRemove(item);
+                }
+              }}
+              testID="shopping-remove-confirm"
+            />
+            <Button
+              variant="secondary"
+              label={t('common.cancel')}
+              onPress={() => setPendingRemove(null)}
+              testID="shopping-remove-cancel"
+            />
+          </View>
         </View>
       </BottomSheet>
 
       {!adding && toast !== null && (
-        <View style={styles.toast}>
-          <Text style={styles.toastText}>{toast}</Text>
-        </View>
+        <Toast
+          visible={true}
+          message={toast}
+          variant="error"
+          duration={0}
+          onDismiss={() => setToast(null)}
+          testID="shopping-toast"
+        />
       )}
     </View>
   );
@@ -317,24 +456,78 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     screen: {
       flex: 1,
+      minHeight: 0,
+      width: '100%',
       backgroundColor: theme.colors.bg,
     },
     list: {
-      padding: theme.spacing[4],
-      gap: theme.spacing[3],
+      width: '100%',
+      maxWidth: theme.layout.contentMaxWidth,
+      alignSelf: 'center',
+      paddingHorizontal: theme.spacing[4],
+      paddingTop: theme.spacing[2],
+      paddingBottom: theme.spacing[8],
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing[2],
+      paddingTop: theme.spacing[4],
+      paddingBottom: theme.spacing[2],
+    },
+    sectionTitle: {
+      ...theme.typography.label,
+      fontWeight: '700',
+      color: theme.colors.onBgMuted,
+      textTransform: 'uppercase',
+      letterSpacing: 0.4,
+      fontSize: 12,
+    },
+    sectionCount: {
+      minWidth: 22,
+      height: 20,
+      paddingHorizontal: 6,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sectionCountText: {
+      ...theme.typography.caption,
+      fontWeight: '700',
+      color: theme.colors.onBgMuted,
+      fontVariant: ['tabular-nums'],
+    },
+    card: {
+      marginBottom: theme.spacing[2],
+      paddingVertical: theme.spacing[2],
+      paddingHorizontal: theme.spacing[3],
     },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.spacing[3],
+      gap: theme.spacing[2],
     },
-    checkbox: {
-      fontSize: 22,
-      color: theme.colors.primary,
+    checkboxHit: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radius.sm,
+      cursor: 'pointer',
+    },
+    checkboxBox: {
+      width: 24,
+      height: 24,
+      borderRadius: 8,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     info: {
       flex: 1,
-      gap: theme.spacing[1],
+      gap: 2,
+      minWidth: 0,
     },
     name: {
       ...theme.typography.bodyStrong,
@@ -349,40 +542,54 @@ const makeStyles = (theme: Theme) =>
       color: theme.colors.onBgMuted,
     },
     actions: {
-      flexDirection: 'column',
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: theme.spacing[1],
-      alignItems: 'stretch',
     },
     form: {
-      paddingHorizontal: theme.spacing[4],
+      paddingHorizontal: theme.spacing[5],
       gap: theme.spacing[3],
     },
     fieldLabel: {
       ...theme.typography.label,
-      color: theme.colors.onBgMuted,
+      fontWeight: '600',
+      color: theme.colors.onBg,
     },
     chips: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: theme.spacing[2],
     },
-    saveRow: {
-      paddingTop: theme.spacing[2],
+    formError: {
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: theme.spacing[2],
+      padding: theme.spacing[3],
+      borderRadius: theme.radius.sm,
+      backgroundColor: theme.colors.dangerSoft,
+    },
+    formErrorText: {
+      ...theme.typography.label,
+      color: theme.colors.onDangerSoft,
+      flex: 1,
+    },
+    saveRow: {
+      flexDirection: 'row',
+      gap: theme.spacing[2],
+      paddingTop: theme.spacing[2],
+    },
+    saveButton: {
+      flex: 1,
     },
     confirm: {
-      paddingHorizontal: theme.spacing[4],
-      gap: theme.spacing[3],
+      paddingHorizontal: theme.spacing[5],
+      gap: theme.spacing[4],
     },
     confirmText: {
       ...theme.typography.body,
       color: theme.colors.onBg,
     },
-    toast: {
-      padding: theme.spacing[3],
-    },
-    toastText: {
-      ...theme.typography.caption,
-      color: theme.colors.onBg,
+    confirmActions: {
+      gap: theme.spacing[2],
     },
   });

@@ -76,6 +76,7 @@ const makeStyles = (theme: ReturnType<typeof useTheme>['theme']) =>
   StyleSheet.create({
     screen: {
       flex: 1,
+      width: '100%',
       backgroundColor: theme.colors.bg,
     },
     center: {

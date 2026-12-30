@@ -3,8 +3,9 @@ import {StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {Button} from './Button';
+import {FridgeIcon} from './icons';
 export interface EmptyStateProps {
-  readonly icon?: string;
+  readonly icon?: React.ReactNode;
   readonly title: string;
   readonly message?: string;
   readonly ctaLabel?: string;
@@ -12,7 +13,7 @@ export interface EmptyStateProps {
   readonly testID?: string;
 }
 export function EmptyState({
-  icon = '🥬',
+  icon,
   title,
   message,
   ctaLabel,
@@ -23,9 +24,9 @@ export function EmptyState({
   const styles = makeStyles(theme);
   return (
     <View style={styles.container} testID={testID} accessibilityRole="text">
-      <Text style={styles.icon} aria-hidden={true}>
-        {icon}
-      </Text>
+      <View style={styles.iconTile}>
+        {icon ?? <FridgeIcon size={30} color={theme.colors.primary} />}
+      </View>
       <Text style={styles.title}>{title}</Text>
       {message !== undefined && <Text style={styles.message}>{message}</Text>}
       {ctaLabel !== undefined && onCtaPress !== undefined && (
@@ -41,15 +42,20 @@ const makeStyles = (theme: Theme) =>
     container: {
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: theme.spacing[8],
-      paddingHorizontal: theme.spacing[6],
+      paddingVertical: theme.spacing[7],
+      paddingHorizontal: theme.spacing[5],
     },
-    icon: {
-      fontSize: 48,
-      marginBottom: theme.spacing[3],
+    iconTile: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.primarySoft,
+      marginBottom: theme.spacing[4],
     },
     title: {
-      ...theme.typography.h3,
+      ...theme.typography.h2,
       color: theme.colors.onBg,
       textAlign: 'center',
       marginBottom: theme.spacing[2],
@@ -58,10 +64,11 @@ const makeStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.colors.onBgMuted,
       textAlign: 'center',
-      maxWidth: 280,
+      maxWidth: 360,
     },
     cta: {
       marginTop: theme.spacing[5],
-      alignSelf: 'stretch',
+      width: '100%',
+      maxWidth: 320,
     },
   });

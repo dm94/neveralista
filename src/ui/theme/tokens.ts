@@ -2,10 +2,12 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export interface ColorTokens {
   readonly bg: string;
   readonly surface: string;
+  readonly surfaceMuted: string;
   readonly onBg: string;
   readonly onBgMuted: string;
   readonly onBgFaint: string;
   readonly primary: string;
+  readonly primaryPressed: string;
   readonly onPrimary: string;
   readonly primarySoft: string;
   readonly onPrimarySoft: string;
@@ -18,49 +20,59 @@ export interface ColorTokens {
   readonly accentSoft: string;
   readonly onAccentSoft: string;
   readonly outline: string;
+  readonly outlineStrong: string;
   readonly skeleton: string;
+  readonly overlay: string;
 }
 export const LIGHT_COLORS: ColorTokens = {
-  bg: '#FAFAF7',
+  bg: '#F5F5EF',
   surface: '#FFFFFF',
-  onBg: '#1A1C1A',
-  onBgMuted: '#52565B',
-  onBgFaint: '#6B7280',
-  primary: '#1B7A4A',
+  surfaceMuted: '#ECEEE7',
+  onBg: '#17201A',
+  onBgMuted: '#4E5A52',
+  onBgFaint: '#66726A',
+  primary: '#1D6B46',
+  primaryPressed: '#155237',
   onPrimary: '#FFFFFF',
-  primarySoft: '#D9F0E3',
-  onPrimarySoft: '#0F5433',
-  danger: '#B3261E',
+  primarySoft: '#E1F0E6',
+  onPrimarySoft: '#0E4A2D',
+  danger: '#B42318',
   onDanger: '#FFFFFF',
-  dangerSoft: '#FBE9E7',
-  onDangerSoft: '#8C1D18',
-  accent: '#B45309',
+  dangerSoft: '#FCE9E7',
+  onDangerSoft: '#8A1C13',
+  accent: '#A8530A',
   onAccent: '#FFFFFF',
-  accentSoft: '#FFF3E0',
-  onAccentSoft: '#7C3E00',
-  outline: '#D5D9D5',
-  skeleton: '#E5E7E3',
+  accentSoft: '#FDF0DC',
+  onAccentSoft: '#7A3B05',
+  outline: '#DCE1D9',
+  outlineStrong: '#C3CCC1',
+  skeleton: '#E5E9E1',
+  overlay: 'rgba(16, 24, 18, 0.48)',
 } as const;
 export const DARK_COLORS: ColorTokens = {
-  bg: '#121412',
-  surface: '#1E211E',
-  onBg: '#F1F3F1',
-  onBgMuted: '#B9BFC0',
-  onBgFaint: '#9AA1A2',
-  primary: '#4CC38A',
-  onPrimary: '#0B2416',
-  primarySoft: '#1C3527',
-  onPrimarySoft: '#9BE0BC',
-  danger: '#F2B8B5',
+  bg: '#0F1411',
+  surface: '#181F1A',
+  surfaceMuted: '#202822',
+  onBg: '#F0F4EF',
+  onBgMuted: '#B5C0B7',
+  onBgFaint: '#8E9C91',
+  primary: '#63D49B',
+  primaryPressed: '#7BE0AC',
+  onPrimary: '#062415',
+  primarySoft: '#1B3527',
+  onPrimarySoft: '#A7E9C6',
+  danger: '#FF9E96',
   onDanger: '#3B0907',
   dangerSoft: '#3A1D1B',
-  onDangerSoft: '#F2B8B5',
-  accent: '#FFB74D',
-  onAccent: '#2E1A00',
-  accentSoft: '#33270F',
-  onAccentSoft: '#FFD9A0',
-  outline: '#3A3E3A',
-  skeleton: '#262926',
+  onDangerSoft: '#FFB4AC',
+  accent: '#F5B45A',
+  onAccent: '#2B1900',
+  accentSoft: '#33260F',
+  onAccentSoft: '#FFD49A',
+  outline: '#2B352E',
+  outlineStrong: '#3C4A40',
+  skeleton: '#242D27',
+  overlay: 'rgba(0, 0, 0, 0.62)',
 } as const;
 export interface TypographyTokens {
   readonly display: {
@@ -76,7 +88,7 @@ export interface TypographyTokens {
   readonly h2: {
     readonly fontSize: number;
     readonly lineHeight: number;
-    readonly fontWeight: '600';
+    readonly fontWeight: '700';
   };
   readonly h3: {
     readonly fontSize: number;
@@ -111,19 +123,19 @@ export interface TypographyTokens {
 }
 export const TYPOGRAPHY: TypographyTokens = {
   display: {
-    fontSize: 64,
-    lineHeight: 68,
+    fontSize: 56,
+    lineHeight: 60,
     fontWeight: '700',
   },
   h1: {
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: '700',
   },
   h2: {
-    fontSize: 22,
+    fontSize: 21,
     lineHeight: 28,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   h3: {
     fontSize: 17,
@@ -137,7 +149,7 @@ export const TYPOGRAPHY: TypographyTokens = {
   },
   bodyStrong: {
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 23,
     fontWeight: '600',
   },
   label: {
@@ -147,7 +159,7 @@ export const TYPOGRAPHY: TypographyTokens = {
   },
   caption: {
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: 17,
     fontWeight: '400',
   },
   numeric: {
@@ -183,9 +195,9 @@ export interface RadiusTokens {
   readonly pill: number;
 }
 export const RADIUS: RadiusTokens = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  sm: 10,
+  md: 14,
+  lg: 20,
   pill: 999,
 } as const;
 export interface ShadowTokens {
@@ -233,7 +245,7 @@ export interface ShadowTokens {
 function makeShadows(opacity: number): Omit<ShadowTokens, 0> {
   return {
     1: {
-      shadowColor: '#000',
+      shadowColor: '#0B1A12',
       shadowOffset: {
         width: 0,
         height: 1,
@@ -243,22 +255,22 @@ function makeShadows(opacity: number): Omit<ShadowTokens, 0> {
       elevation: 2,
     },
     2: {
-      shadowColor: '#000',
+      shadowColor: '#0B1A12',
       shadowOffset: {
         width: 0,
         height: 4,
       },
-      shadowOpacity: opacity,
+      shadowOpacity: opacity * 1.3,
       shadowRadius: 12,
       elevation: 4,
     },
     3: {
-      shadowColor: '#000',
+      shadowColor: '#0B1A12',
       shadowOffset: {
         width: 0,
         height: 8,
       },
-      shadowOpacity: opacity,
+      shadowOpacity: opacity * 1.7,
       shadowRadius: 24,
       elevation: 8,
     },
@@ -266,7 +278,7 @@ function makeShadows(opacity: number): Omit<ShadowTokens, 0> {
 }
 export const LIGHT_SHADOWS: ShadowTokens = {
   0: {
-    shadowColor: '#000',
+    shadowColor: '#0B1A12',
     shadowOffset: {
       width: 0,
       height: 0,
@@ -275,11 +287,11 @@ export const LIGHT_SHADOWS: ShadowTokens = {
     shadowRadius: 0,
     elevation: 0,
   },
-  ...makeShadows(0.12),
+  ...makeShadows(0.07),
 } as const;
 export const DARK_SHADOWS: ShadowTokens = {
   0: {
-    shadowColor: '#000',
+    shadowColor: '#000000',
     shadowOffset: {
       width: 0,
       height: 0,
@@ -290,6 +302,20 @@ export const DARK_SHADOWS: ShadowTokens = {
   },
   ...makeShadows(0.24),
 } as const;
+export interface LayoutTokens {
+  readonly contentMaxWidth: number;
+  readonly formMaxWidth: number;
+  readonly readMaxWidth: number;
+  readonly wideBreakpoint: number;
+  readonly sidebarWidth: number;
+}
+export const LAYOUT: LayoutTokens = {
+  contentMaxWidth: 960,
+  formMaxWidth: 680,
+  readMaxWidth: 760,
+  wideBreakpoint: 920,
+  sidebarWidth: 248,
+} as const;
 export interface Theme {
   readonly mode: ThemeMode;
   readonly colors: ColorTokens;
@@ -297,6 +323,7 @@ export interface Theme {
   readonly spacing: SpacingTokens;
   readonly radius: RadiusTokens;
   readonly shadows: ShadowTokens;
+  readonly layout: LayoutTokens;
 }
 export function makeTheme(mode: 'light' | 'dark'): Theme {
   return {
@@ -306,5 +333,6 @@ export function makeTheme(mode: 'light' | 'dark'): Theme {
     spacing: SPACING,
     radius: RADIUS,
     shadows: mode === 'light' ? LIGHT_SHADOWS : DARK_SHADOWS,
+    layout: LAYOUT,
   };
 }

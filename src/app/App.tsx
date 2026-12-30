@@ -49,24 +49,26 @@ function ThemedApp(): React.JSX.Element {
     },
   };
   return (
-    <View style={styles.safe}>
-      <StatusBar
-        barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.colors.bg}
-      />
-      <NavigationContainer theme={navTheme}>
-        <RootNavigator />
-      </NavigationContainer>
-      {banner !== null && (
-        <Toast
-          visible={true}
-          message={banner}
-          variant="info"
-          duration={4000}
-          onDismiss={() => setBanner(null)}
-          testID="app-banner"
+    <View style={{flex: 1, backgroundColor: theme.colors.bg}}>
+      <View style={styles.safe}>
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={theme.colors.bg}
         />
-      )}
+        <NavigationContainer theme={navTheme}>
+          <RootNavigator />
+        </NavigationContainer>
+        {banner !== null && (
+          <Toast
+            visible={true}
+            message={banner}
+            variant="info"
+            duration={4000}
+            onDismiss={() => setBanner(null)}
+            testID="app-banner"
+          />
+        )}
+      </View>
     </View>
   );
 }
@@ -81,6 +83,6 @@ export default App;
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: 'transparent',
+    width: '100%',
   },
 });

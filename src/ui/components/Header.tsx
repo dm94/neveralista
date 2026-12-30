@@ -3,13 +3,16 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {t} from '../../i18n';
+import {focusRing, useInteraction} from '../theme/interaction';
 import {ChevronLeftIcon, PlusIcon, SlidersIcon} from './icons';
 export interface HeaderProps {
   readonly title: string;
+  readonly subtitle?: string;
   readonly showBack?: boolean;
   readonly onBack?: () => void;
   readonly actionLabel?: string;
   readonly actionIcon?: 'plus' | 'sliders';
+  readonly actionPrimary?: boolean;
   readonly onActionPress?: () => void;
   readonly actionAccessibilityLabel?: string;
   readonly actionTestID?: string;
@@ -18,7 +21,8 @@ export interface HeaderProps {
   readonly onSecondaryActionPress?: () => void;
   readonly secondaryActionAccessibilityLabel?: string;
   readonly secondaryActionTestID?: string;
-  readonly testID?: string;
+  readonly maxWidth?: number;
+  readonly testID?: string | undefined;
 }
 function HeaderIcon({
   icon,
@@ -28,17 +32,83 @@ function HeaderIcon({
   readonly color: string;
 }): React.JSX.Element {
   return icon === 'plus' ? (
-    <PlusIcon size={22} color={color} />
+    <PlusIcon size={20} color={color} />
   ) : (
-    <SlidersIcon size={22} color={color} />
+    <SlidersIcon size={20} color={color} />
+  );
+}
+function HeaderButton({
+  icon,
+  label,
+  onPress,
+  accessibilityLabel,
+  variant,
+  testID,
+}: {
+  readonly icon?: 'plus' | 'sliders' | undefined;
+  readonly label?: string | undefined;
+  readonly onPress: () => void;
+  readonly accessibilityLabel: string;
+  readonly variant: 'primary' | 'secondary' | 'plain';
+  readonly testID?: string | undefined;
+}): React.JSX.Element {
+  const {theme} = useTheme();
+  const {hovered, focused, hoverHandlers, focusHandlers} = useInteraction();
+  const isPrimary = variant === 'primary';
+  const isSecondary = variant === 'secondary';
+  const iconColor = isPrimary ? theme.colors.onPrimary : theme.colors.onBg;
+  const backgroundColor = isPrimary
+    ? hovered
+      ? theme.colors.primaryPressed
+      : theme.colors.primary
+    : isSecondary
+    ? hovered
+      ? theme.colors.surfaceMuted
+      : theme.colors.surface
+    : hovered
+    ? theme.colors.surfaceMuted
+    : 'transparent';
+  const styles = makeStyles(theme);
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={hoverHandlers.onHoverIn}
+      onHoverOut={hoverHandlers.onHoverOut}
+      onFocus={focusHandlers.onFocus}
+      onBlur={focusHandlers.onBlur}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={4}
+      testID={testID}
+      style={[
+        styles.actionButton,
+        {
+          backgroundColor,
+          borderWidth: isSecondary ? 1 : 0,
+          borderColor: focused
+            ? theme.colors.primary
+            : hovered
+            ? theme.colors.outlineStrong
+            : theme.colors.outline,
+        },
+        focusRing(focused, theme.colors.primary),
+      ]}>
+      {icon !== undefined ? (
+        <HeaderIcon icon={icon} color={iconColor} />
+      ) : (
+        <Text style={[styles.actionLabel, {color: theme.colors.primary}]}>{label}</Text>
+      )}
+    </Pressable>
   );
 }
 export function Header({
   title,
+  subtitle,
   showBack = false,
   onBack,
   actionLabel,
   actionIcon,
+  actionPrimary = false,
   onActionPress,
   actionAccessibilityLabel,
   actionTestID,
@@ -47,78 +117,81 @@ export function Header({
   onSecondaryActionPress,
   secondaryActionAccessibilityLabel,
   secondaryActionTestID,
+  maxWidth,
   testID,
 }: HeaderProps): React.JSX.Element {
   const {theme} = useTheme();
+  const {hovered, focused, hoverHandlers, focusHandlers} = useInteraction();
   const styles = makeStyles(theme);
   const hasPrimaryAction =
     (actionIcon !== undefined || actionLabel !== undefined) && onActionPress !== undefined;
   const hasSecondaryAction =
     (secondaryActionIcon !== undefined || secondaryActionLabel !== undefined) &&
     onSecondaryActionPress !== undefined;
-  const iconColor = theme.colors.primary;
   return (
     <View style={styles.container} testID={testID}>
-      <View style={styles.side}>
-        {showBack && onBack !== undefined && (
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.back')}
-            hitSlop={8}
-            style={({pressed}) => ({
-              opacity: pressed ? 0.6 : 1,
-            })}>
-            <View style={styles.backBox}>
-              <ChevronLeftIcon size={26} color={iconColor} />
-            </View>
-          </Pressable>
-        )}
-      </View>
-      <View pointerEvents="none" style={styles.titleWrap}>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-          {title}
-        </Text>
-      </View>
-      <View style={[styles.side, styles.right]}>
-        {hasSecondaryAction && (
-          <Pressable
-            onPress={onSecondaryActionPress}
-            accessibilityRole="button"
-            accessibilityLabel={secondaryActionAccessibilityLabel ?? secondaryActionLabel ?? ''}
-            hitSlop={8}
-            testID={secondaryActionTestID}
-            style={({pressed}) => ({
-              opacity: pressed ? 0.6 : 1,
-            })}>
-            <View style={styles.actionBox}>
-              {secondaryActionIcon !== undefined ? (
-                <HeaderIcon icon={secondaryActionIcon} color={iconColor} />
-              ) : (
-                <Text style={styles.action}>{secondaryActionLabel}</Text>
-              )}
-            </View>
-          </Pressable>
-        )}
-        {hasPrimaryAction && (
-          <Pressable
-            onPress={onActionPress}
-            accessibilityRole="button"
-            accessibilityLabel={actionAccessibilityLabel ?? actionLabel ?? ''}
-            hitSlop={8}
-            testID={actionTestID}
-            style={({pressed}) => ({
-              opacity: pressed ? 0.6 : 1,
-            })}>
-            <View style={styles.actionBox}>
-              {actionIcon !== undefined ? (
-                <HeaderIcon icon={actionIcon} color={iconColor} />
-              ) : (
-                <Text style={styles.action}>{actionLabel}</Text>
-              )}
-            </View>
-          </Pressable>
-        )}
+      <View
+        style={[
+          styles.inner,
+          {
+            paddingHorizontal: theme.spacing[4],
+            maxWidth: maxWidth ?? theme.layout.contentMaxWidth,
+          },
+        ]}>
+        <View style={styles.left}>
+          {showBack && onBack !== undefined && (
+            <Pressable
+              onPress={onBack}
+              onHoverIn={hoverHandlers.onHoverIn}
+              onHoverOut={hoverHandlers.onHoverOut}
+              onFocus={focusHandlers.onFocus}
+              onBlur={focusHandlers.onBlur}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              hitSlop={4}
+              style={[
+                styles.backButton,
+                {
+                  backgroundColor: hovered ? theme.colors.surfaceMuted : 'transparent',
+                },
+                focusRing(focused, theme.colors.primary),
+              ]}>
+              <ChevronLeftIcon size={24} color={theme.colors.onBg} />
+            </Pressable>
+          )}
+          <View style={styles.titleWrap}>
+            <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle !== undefined && (
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            )}
+          </View>
+        </View>
+        <View style={styles.right}>
+          {hasSecondaryAction && (
+            <HeaderButton
+              icon={secondaryActionIcon}
+              label={secondaryActionLabel}
+              onPress={onSecondaryActionPress}
+              accessibilityLabel={secondaryActionAccessibilityLabel ?? secondaryActionLabel ?? ''}
+              variant="secondary"
+              testID={secondaryActionTestID}
+            />
+          )}
+          {hasPrimaryAction && (
+            <HeaderButton
+              icon={actionIcon}
+              label={actionLabel}
+              onPress={onActionPress}
+              accessibilityLabel={actionAccessibilityLabel ?? actionLabel ?? ''}
+              variant={actionPrimary ? 'primary' : 'plain'}
+              testID={actionTestID}
+            />
+          )}
+        </View>
       </View>
     </View>
   );
@@ -126,62 +199,66 @@ export function Header({
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 56,
-      paddingHorizontal: theme.spacing[3],
       backgroundColor: theme.colors.bg,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.outline,
     },
-    side: {
-      flex: 1,
-      minWidth: 44,
-      alignItems: 'flex-start',
-      justifyContent: 'center',
+    inner: {
+      width: '100%',
+      maxWidth: theme.layout.contentMaxWidth,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 64,
+      paddingVertical: theme.spacing[2],
+      gap: theme.spacing[3],
     },
-    right: {
+    left: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: theme.spacing[1],
+      gap: theme.spacing[2],
+      minWidth: 0,
     },
-    back: {
-      color: theme.colors.primary,
-      fontSize: 32,
-      lineHeight: 40,
-      paddingHorizontal: theme.spacing[2],
-    },
-    backBox: {
-      minWidth: 40,
-      minHeight: 40,
+    backButton: {
+      width: 40,
+      height: 40,
+      borderRadius: theme.radius.sm,
       alignItems: 'center',
       justifyContent: 'center',
+      cursor: 'pointer',
     },
     titleWrap: {
-      position: 'absolute',
-      left: 96,
-      right: 96,
-      top: 0,
-      bottom: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
+      flex: 1,
+      minWidth: 0,
     },
     title: {
-      ...theme.typography.h3,
+      ...theme.typography.h2,
       color: theme.colors.onBg,
-      textAlign: 'center',
     },
-    action: {
-      color: theme.colors.primary,
-      fontSize: 24,
-      lineHeight: 32,
+    subtitle: {
+      ...theme.typography.caption,
+      color: theme.colors.onBgMuted,
+      marginTop: 1,
     },
-    actionBox: {
+    right: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing[2],
+    },
+    actionButton: {
       minWidth: 40,
       minHeight: 40,
+      paddingHorizontal: theme.spacing[2],
+      borderRadius: theme.radius.sm,
       alignItems: 'center',
       justifyContent: 'center',
+      cursor: 'pointer',
+    },
+    actionLabel: {
+      ...theme.typography.label,
+      fontWeight: '600',
+      paddingHorizontal: theme.spacing[1],
     },
   });

@@ -3,8 +3,8 @@ import {DEFAULT_APP_SETTINGS} from '../../src/domain/types';
 import type {ProductRepository} from '../../src/data/repositories/types';
 import {
   buildInventoryRows,
-  consumeProduct,
   formatQuantity,
+  consumeProduct,
   removeProduct,
   statusAccent,
   statusEmoji,
@@ -66,7 +66,7 @@ describe('statusEmoji / statusAccent / formatQuantity', () => {
     expect(statusAccent('none')).toBe('none');
   });
   it('formatQuantity: número compacto + unidad', () => {
-    expect(formatQuantity(1, 'unit')).toBe('1 unit');
+    expect(formatQuantity(1, 'unit')).toBe('1 unidad');
     expect(formatQuantity(2.5, 'kg')).toBe('2.5 kg');
     expect(formatQuantity(500, 'g')).toBe('500 g');
     expect(formatQuantity(0.999999, 'l')).toBe('1 l');
