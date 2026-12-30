@@ -55,7 +55,7 @@ export const es: Record<TranslationKey, string> = {
   'add.quantity': 'Cantidad',
   'add.unit': 'Unidad',
   'add.expiry': 'Caducidad (DD/MM/AAAA)',
-  'add.expiryPlaceholder': '20/09/2026',
+  'add.expiryPlaceholder': 'DD/MM/AAAA',
   'add.ean': 'Código de barras (opcional)',
   'add.eanPlaceholder': '13 dígitos',
   'add.eanSearchKey': 'Buscar',
@@ -68,6 +68,8 @@ export const es: Record<TranslationKey, string> = {
   'add.visionEndpoint': 'Servicio de visión (Ajustes)',
   'add.photoAnalyzed': 'Foto analizada. Revisa los campos y guarda.',
   'add.reviewFields': 'Revisa los campos marcados',
+  'add.loading': 'Cargando producto…',
+  'add.loadError': 'No se ha podido cargar el producto. Vuelve al inventario e inténtalo de nuevo.',
   'add.saveError': 'No se pudo guardar el producto',
   'add.analyzeError': 'No se pudo analizar la foto',
   'add.pickError': 'No se pudo elegir la foto',
@@ -156,7 +158,6 @@ export const es: Record<TranslationKey, string> = {
   'scan.webTitle': '📷 Escáner no disponible en web',
   'scan.webHint':
     'Abre la app en Android y usa «Escanear código» para leer el código de barras del producto con la cámara. En web puedes escribir el EAN a mano en el formulario.',
-  'scan.noParams': 'No hay nada que escanear: entra desde «Añadir».',
   'scan.noModule':
     'El módulo de cámara no está en esta instalación de la app. Instala el APK completo (release) de la última CI — el que tienes no incluye el escáner.',
   'scan.hint': 'Apunta al código de barras del envase',

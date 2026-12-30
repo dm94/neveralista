@@ -53,7 +53,7 @@ export const en = {
   'add.quantity': 'Quantity',
   'add.unit': 'Unit',
   'add.expiry': 'Expiry (DD/MM/YYYY)',
-  'add.expiryPlaceholder': '20/09/2026',
+  'add.expiryPlaceholder': 'DD/MM/YYYY',
   'add.ean': 'Barcode (optional)',
   'add.eanPlaceholder': '13 digits',
   'add.eanSearchKey': 'Search',
@@ -66,6 +66,8 @@ export const en = {
   'add.visionEndpoint': 'Vision service (Settings)',
   'add.photoAnalyzed': 'Photo analysed. Check the fields and save.',
   'add.reviewFields': 'Check the marked fields',
+  'add.loading': 'Loading product…',
+  'add.loadError': 'Could not load the product. Return to your inventory and try again.',
   'add.saveError': 'Could not save the product',
   'add.analyzeError': 'Could not analyse the photo',
   'add.pickError': 'Could not pick the photo',
@@ -154,7 +156,6 @@ export const en = {
   'scan.webTitle': '📷 Scanner not available on the web',
   'scan.webHint':
     'Open the app on Android and use “Scan code” to read the product barcode with the camera. On the web you can type the EAN manually in the form.',
-  'scan.noParams': 'Nothing to scan: open it from “Add”.',
   'scan.noModule':
     'The camera module is not in this app installation. Install the full (release) APK from the latest CI — the one you have does not include the scanner.',
   'scan.hint': 'Point at the barcode on the package',

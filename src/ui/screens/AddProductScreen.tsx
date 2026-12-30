@@ -57,19 +57,46 @@ type PendingConsent =
 export type AddMode = 'menu' | 'manual';
 
 /** Pantalla de alta de producto. */
-export function AddProductScreen({
-  navigation,
-  route,
-}: RootStackScreenProps<'Add'>): React.JSX.Element {
+export function AddProductScreen(props: RootStackScreenProps<'Add'>): React.JSX.Element {
+  return <ProductEditor key={props.route.params?.productId} {...props} />;
+}
+
+function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
 
-  const original = route.params?.product;
-  const [mode, setMode] = useState<AddMode>(original ? 'manual' : 'menu');
-  const [form, setForm] = useState(() =>
-    original ? formFromProduct(original) : emptyProductForm(),
-  );
+  const productId = route.params?.productId;
+  const [original, setOriginal] = useState<Product | null>();
+  const [mode, setMode] = useState<AddMode>('menu');
+  const [form, setForm] = useState(() => emptyProductForm());
+
+  // Carga el producto por id (edición) de forma asíncrona.
+  React.useEffect(() => {
+    if (productId === undefined) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const found = await repositories.productRepository.getById(productId);
+        if (!cancelled) {
+          if (found) {
+            setForm(formFromProduct(found));
+            setMode('manual');
+          }
+          setOriginal(found);
+        }
+      } catch {
+        if (!cancelled) {
+          setOriginal(null);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [productId]);
   const errors = validateProductForm(form);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{message: string; variant: 'info' | 'error'} | null>(null);
@@ -194,24 +221,19 @@ export function AddProductScreen({
     }
   }, [form.ean, lookupEan, original]);
 
-  /**
-   * Abre el escáner de cámara (lector nativo de códigos, sin IA). El EAN
-   * llega por callback de ruta: se vuelve atrás y se dispara el mismo
-   * pipeline que si se hubiera tecleado.
-   */
-  const openScanner = useCallback(() => {
-    navigation.navigate(ROUTES.SCAN, {
-      onCode: (ean: string) => {
-        navigation.goBack();
-        setMode('manual');
-        if (original) {
-          patchField({ean});
-        } else {
-          void lookupEan(ean);
-        }
-      },
-    });
-  }, [lookupEan, navigation, original, patchField]);
+  const openScanner = useCallback(() => navigation.navigate(ROUTES.SCAN), [navigation]);
+  const scannedEan = route.params?.scannedEan;
+  React.useEffect(() => {
+    if (!scannedEan || (productId !== undefined && !original)) {
+      return;
+    }
+    navigation.setParams({scannedEan: undefined});
+    setMode('manual');
+    patchField({ean: scannedEan});
+    if (!original) {
+      void lookupEan(scannedEan);
+    }
+  }, [lookupEan, navigation, original, patchField, productId, scannedEan]);
 
   /** Guarda el producto y vuelve al Inventario. */
   const onSave = useCallback(async () => {
@@ -221,7 +243,7 @@ export function AddProductScreen({
     }
     setBusy(true);
     try {
-      const product: Product = productFromForm(form, Date.now(), original);
+      const product: Product = productFromForm(form, Date.now(), original ?? undefined);
       await repositories.productRepository.save(product);
 
       // Aprende el EAN para futuras altas (BD local) si procede.
@@ -261,6 +283,19 @@ export function AddProductScreen({
     setMode('menu');
     applyForm(emptyProductForm());
   }, [applyForm]);
+
+  if (productId !== undefined && !original) {
+    return (
+      <View style={styles.screen} testID="edit-status">
+        <Header title={t('add.editTitle')} showBack={true} onBack={() => navigation.goBack()} />
+        <View style={styles.menu}>
+          <Text style={styles.menuHint}>
+            {original === null ? t('add.loadError') : t('add.loading')}
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   if (mode === 'menu') {
     return (

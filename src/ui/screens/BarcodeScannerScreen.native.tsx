@@ -22,7 +22,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import {Header} from '../components/Header';
 import {normalizeScannedCode} from './scanBarcode.logic';
-import type {RootStackScreenProps} from '../../app/navigation/types';
+import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useI18n} from '../i18n/useI18n';
 
 /** Componente Camera del paquete, o null si el módulo nativo no está. */
@@ -39,17 +39,15 @@ const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() =>
 /** Pantalla de escaneo — cámara nativa con lector de códigos. */
 export function BarcodeScannerScreen({
   navigation,
-  route,
 }: RootStackScreenProps<'Scan'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
   // `done` evita entregas múltiples del mismo/otro código tras el primero.
   const done = useRef(false);
-  const params = route.params;
 
   const handleReadCode = (event: {nativeEvent: {codeStringValue: string}}) => {
-    if (done.current || params === undefined) {
+    if (done.current || !navigation.isFocused()) {
       return;
     }
     const ean = normalizeScannedCode(event.nativeEvent.codeStringValue);
@@ -57,7 +55,7 @@ export function BarcodeScannerScreen({
       return; // código ajeno (QR, URL, basura): se sigue escaneando
     }
     done.current = true;
-    params.onCode(ean);
+    navigation.navigate({name: ROUTES.ADD, params: {scannedEan: ean}, merge: true});
   };
 
   return (
@@ -68,11 +66,7 @@ export function BarcodeScannerScreen({
         onBack={() => navigation.goBack()}
         testID="scan-header"
       />
-      {params === undefined ? (
-        <View style={styles.center}>
-          <Text style={styles.centerHint}>{t('scan.noParams')}</Text>
-        </View>
-      ) : CameraOrNull === null ? (
+      {CameraOrNull === null ? (
         <View style={styles.center}>
           <Text style={styles.centerHint}>{t('scan.noModule')}</Text>
         </View>

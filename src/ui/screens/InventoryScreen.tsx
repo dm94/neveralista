@@ -145,7 +145,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
               accent={row.accent}
               onPress={() => {
                 if (!busyIds.includes(row.product.id)) {
-                  navigation.navigate(ROUTES.ADD, {product: row.product});
+                  navigation.navigate(ROUTES.ADD, {productId: row.product.id});
                 }
               }}
               testID={`inventory-card-${row.product.id}`}
