@@ -49,7 +49,7 @@ jobs:
   web-build:
     name: Build Web
     runs-on: ubuntu-latest
-    # Web build no necesita matriz; usa la LTS más reciente disponible.
+    # Web build needs no matrix; uses the latest available LTS.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,7 +114,7 @@ jobs:
           unzip -p android/app/build/outputs/apk/release/app-release-unsigned.apk assets/index.android.bundle > "$RUNNER_TEMP/release.bundle"
           test -s "$RUNNER_TEMP/release.bundle"
 
-      # Debug: SIN JS dentro — requiere Metro (desarrollo).
+      # Debug: NO JS inside — requires Metro (development).
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -122,7 +122,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      # Release: JS+Hermes embebidos, standalone (instalar en dispositivo).
+      # Release: JS+Hermes embedded, standalone (install on device).
       - name: Upload release APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

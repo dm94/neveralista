@@ -1,8 +1,8 @@
-# Guía de desarrollo
+# Development guide
 
-Sigue las instrucciones de [puesta en marcha](README.md). Muestra los cambios y la documentación en español (o unifica el idioma en una sola tarea). Usa fotos y credenciales de ejemplo en los informes de errores. Incluye plataforma, versión, pasos, resultado esperado y resultado observado.
+Follow the [setup instructions](README.md). Show changes and documentation in English (or unify the language in a single task). Use example photos and credentials in bug reports. Include platform, version, steps, expected result and observed result.
 
-Ejecuta estas comprobaciones antes de enviar un cambio:
+Run these checks before submitting a change:
 
 ```sh
 npm run typecheck
@@ -13,4 +13,4 @@ npm test -- --runInBand
 npm run build:web
 ```
 
-Para cambios que afectan al almacenamiento, prueba una copia antigua y una instalación limpia. Para cambios de plataforma, prueba la ruta de Android y la de web en la [checklist de aceptación](docs/product/02-acceptance-criteria.md). Explica las comprobaciones que no hayas podido ejecutar.
+For changes that affect storage, test an old copy and a clean install. For platform changes, test both the Android and web paths against the [acceptance checklist](docs/product/02-acceptance-criteria.md). Explain which checks you could not run.

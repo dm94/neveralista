@@ -1,28 +1,28 @@
-# Seguridad y privacidad
+# Security and privacy
 
-Para soporte o solicitudes de privacidad: [support@deeme.dev](mailto:support@deeme.dev).
+For support or privacy requests: [support@deeme.dev](mailto:support@deeme.dev).
 
-No publiques fotos, copias de seguridad, API keys ni credenciales de firma en issues o pull requests. Informa de vulnerabilidades de forma privada con la opción **Report a vulnerability** de GitHub si está disponible. Si no, pide al mantenedor un canal privado sin revelar el fallo.
+Do not publish photos, backups, API keys or signing credentials in issues or pull requests. Report vulnerabilities privately using GitHub's **Report a vulnerability** option if available. Otherwise, ask the maintainer for a private channel without revealing the flaw.
 
-## Manejo de datos
+## Data handling
 
-El inventario, la base de códigos de barras y los ajustes son locales. Limpiar el almacenamiento o desinstalar la app puede borrarlos. Las copias JSON no están cifradas. Guárdalas en un lugar privado.
+The inventory, barcode database and settings are local. Clearing storage or uninstalling the app may delete them. JSON backups are not encrypted. Keep them in a private place.
 
-El reconocimiento de fotos envía la foto al endpoint de visión configurado. Usa un endpoint HTTPS de confianza. La consulta de códigos de barras envía el EAN a Open Food Facts solo tras confirmar. La versión 1.0.0 cifra la API key guardada con Android Keystore y en web la mantiene en memoria. Una migración fallida puede dejar la clave antigua en el almacenamiento hasta que se reintente o se borre. Usa una key restringida y bórrala en dispositivos compartidos.
+Photo recognition sends the photo to the configured vision endpoint. Use a trusted HTTPS endpoint. Barcode lookup sends the EAN to Open Food Facts only after confirmation. Version 1.0.0 encrypts the saved API key with Android Keystore; on web it stays in memory. A failed migration may leave the old key in storage until retried or deleted. Use a restricted key and delete it on shared devices.
 
-Las copias exportadas no incluyen la API key.
+Exported backups do not include the API key.
 
-## Distribución Android
+## Android distribution
 
-Los builds hasta la versión 0.0.1 usaban la keystore de depuración. Trátala como pública y no la uses para distribuir. Exporta tus datos antes de desinstalar un build anterior: Android exige una instalación limpia si cambia el certificado de firma.
+Builds up to version 0.0.1 used the debug keystore. Treat it as public and do not use it for distribution. Export your data before uninstalling an older build: Android requires a clean install if the signing certificate changes.
 
-El CI produce un APK y un AAB sin firmar, y `scripts/verify-android-release.py` comprueba su contenido. Para distribuir, guarda una keystore propia en un lugar seguro y define estos secretos en GitHub Actions:
+CI produces an unsigned APK and AAB, and `scripts/verify-android-release.py` checks their contents. To distribute, keep your own keystore in a safe place and define these secrets in GitHub Actions:
 
-| Secreto                   | Valor                        |
-| ------------------------- | ---------------------------- |
-| ANDROID_KEYSTORE_BASE64   | Keystore en base64           |
-| ANDROID_KEY_ALIAS         | Alias de la entrada de firma |
-| ANDROID_KEYSTORE_PASSWORD | Contraseña de la keystore    |
-| ANDROID_KEY_PASSWORD      | Contraseña de la entrada     |
+| Secret                    | Value              |
+| ------------------------- | ------------------ |
+| ANDROID_KEYSTORE_BASE64   | Keystore in base64 |
+| ANDROID_KEY_ALIAS         | Signing key alias  |
+| ANDROID_KEYSTORE_PASSWORD | Keystore password  |
+| ANDROID_KEY_PASSWORD      | Key password       |
 
-El workflow `release.yml` verifica el APK y el AAB, firma ambos con la clave de distribución, publica el APK en la release y guarda el AAB como artifact durante 7 días. Publica solo tags revisados y no incluyas secretos en los binarios.
+The `release.yml` workflow verifies the APK and AAB, signs both with the distribution key, publishes the APK to the release and stores the AAB as an artifact for 7 days. Publish only reviewed tags and do not include secrets in binaries.

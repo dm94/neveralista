@@ -98,7 +98,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Sin firma de depuración: el APK de release queda sin firmar
+            // No debug signing: the release APK stays unsigned
             // (app-release-unsigned.apk). La firma real va en la Fase 4.
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
