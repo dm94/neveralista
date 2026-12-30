@@ -1,5 +1,7 @@
 # NeveraLista
 
+[Download APK](https://github.com/dm94/neveralista/releases/latest/download/app-release.apk) · [Website](https://dm94.github.io/neveralista/) · [Obtainium](https://dm94.github.io/neveralista/obtainium/)
+
 Fridge inventory with **photo → AI → confirmation**, expiry alerts and
 barcodes (EAN). **Offline-first MVP:** no backend, no accounts, one
 user, data stored locally on the device.
@@ -10,7 +12,7 @@ user, data stored locally on the device.
 
 ## Android 1.0.0
 
-[Distribution checklist](ANDROID_DISTRIBUTION.md) · [Privacy](docs/privacy/index.html) · [Security](SECURITY.md)
+[Distribution checklist](ANDROID_DISTRIBUTION.md) · [Privacy](https://dm94.github.io/neveralista/privacy/) · [Security](SECURITY.md)
 
 Keep an inventory and shopping list in English or Spanish. Export and restore local JSON backups.
 

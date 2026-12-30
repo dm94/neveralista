@@ -4,16 +4,17 @@ Package `com.neveralista` · version 1.0.0 · code 1
 
 ## First release
 
-- [ ] Confirm whether a signing key already exists for this package. Preserve it for updates. For a first key, keep an offline backup outside Git.
-- [ ] Configure Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`.
-- [ ] Check CI on the release commit. Test manual entry offline, barcode consent, photo recognition, reminders and backup restoration with sample data.
-- [ ] Publish tag v1.0.0 as a GitHub release. The release workflow attaches the signed APK and retains the signed AAB and SHA256SUMS in the play-bundle artifact for seven days. Archive these and the certificate fingerprint.
-- [ ] Verify the downloaded APK against SHA256SUMS and install it on a clean device.
+- [x] Configure the dedicated Android signing key and four Actions secrets.
+- [x] Publish [v1.0.0](https://github.com/dm94/neveralista/releases/tag/v1.0.0) after CI passed. [GitHub Actions](https://github.com/dm94/neveralista/actions/runs/52860994380) signs both packages and retains the AAB and SHA256SUMS in play-bundle for seven days.
+- [x] Archive the signed artifacts and verify both checksums and the certificate SHA-256 `112fa84f664f840e422bbb3e6de0a0921d077e3f299cbabb6d7109ec2006d410`. The public APK installed over the locally signed build on a 16 KB Android emulator.
+- [ ] Keep an independent offline backup of the signing key and recoverable credentials.
+- [ ] Test manual entry offline, barcode consent, photo recognition, reminders and backup restoration with sample data.
 
 ## Distribution channels
 
-- [ ] Decide repository visibility before offering public downloads. For Pages use main /docs, replace the preparation notices with the verified download link and check the home, privacy and Obtainium pages over HTTPS before setting the homepage.
-- [ ] Test Obtainium import and subsequent updates from https://github.com/dm94/neveralista.
+- [GitHub Pages](https://dm94.github.io/neveralista/) uses main /docs. Check the [privacy page](https://dm94.github.io/neveralista/privacy/) and [Obtainium guide](https://dm94.github.io/neveralista/obtainium/) after changes.
+- [x] Verify the QR code and import the GitHub source in Obtainium 1.7.6. It identified v1.0.0 as installed and latest, with the expected certificate and app-release.apk.
+- [ ] Test an upgrade through Obtainium when the next version ships.
 - [ ] Capture English and Spanish screenshots using sample products. Prepare a 512 × 512 icon and 1024 × 500 graphic.
 - [ ] Use the signed AAB for Play and the same GitHub APK for Uptodown. Review signing compatibility, privacy disclosures, audience and ratings before submission.
 

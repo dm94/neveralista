@@ -41,3 +41,26 @@ footer {
   margin-top: 3rem;
   padding: 1.5rem 0;
 }
+aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+.button {
+  display: inline-block;
+  background: #08634b;
+  color: white;
+  padding: 0.8rem 1rem;
+  border-radius: 0.7rem;
+  font-weight: bold;
+  text-decoration: none;
+}
+.button:hover {
+  background: #143f36;
+}
+.qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
