@@ -1,4 +1,4 @@
-import type {EanRecord, Product, Unit} from '../../domain/types';
+import type {EanRecord, Product, StorageLocation, Unit} from '../../domain/types';
 import {validateEan, validateProduct} from '../../domain/validation';
 import {newId} from '../../domain/ids';
 import {t} from '../../i18n';
@@ -9,6 +9,13 @@ export interface ProductFormState {
   readonly quantity: string;
   readonly unit: Unit;
   readonly expiryDate: string;
+  readonly location?: StorageLocation | '';
+  readonly category?: string;
+  readonly notes?: string;
+  readonly bestBefore?: boolean;
+  readonly opened?: string;
+  readonly frozen?: string;
+  readonly favorite?: boolean;
   readonly ean: string;
 }
 export function emptyProductForm(): ProductFormState {
@@ -36,13 +43,26 @@ export function displayDate(ms: number): string {
 export function formFromProduct(product: Product): ProductFormState {
   return {
     name: product.name,
+    location: product.location ?? '',
+    category: product.category ?? '',
+    notes: product.notes ?? '',
+    bestBefore: !!product.bestBefore,
+    opened: product.openedAt === undefined ? '' : displayDate(product.openedAt),
+    frozen: product.frozenAt === undefined ? '' : displayDate(product.frozenAt),
     quantity: String(product.quantity.value),
     unit: product.unit,
     expiryDate: product.expiresAt === undefined ? '' : displayDate(product.expiresAt),
     ean: product.ean ?? '',
   };
 }
-function parseDisplayDate(date: string): number | null {
+export function maskDate(text: string) {
+  return text
+    .replace(/[^0-9]/g, '')
+    .slice(0, 8)
+    .replace(/^(\d{2})(\d)/, '$1/$2')
+    .replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+}
+export function parseDisplayDate(date: string): number | null {
   return /^\d{2}\/\d{2}\/\d{4}$/.test(date)
     ? utcNoonFromIso(date.split('/').reverse().join('-'))
     : null;
@@ -136,6 +156,7 @@ export function isProductFormValid(form: ProductFormState): boolean {
     errors.name === undefined &&
     errors.quantity === undefined &&
     errors.expiryDate === undefined &&
+    [form.opened, form.frozen].every(date => !date || parseDisplayDate(date) !== null) &&
     errors.ean === undefined
   );
 }
@@ -154,17 +175,22 @@ export function productFromForm(
     throw new Error(t('validation.expiryInvalid'));
   }
   const ean = form.ean.trim();
+  const notes = (form.notes ?? original?.notes)?.trim();
+  const category = (form.category ?? original?.category)?.trim();
+  const location = form.location ?? original?.location;
+  const openedAt = form.opened ? parseDisplayDate(form.opened) : undefined;
+  const frozenAt = form.frozen ? parseDisplayDate(form.frozen) : undefined;
+  if (openedAt === null || frozenAt === null) {
+    throw new Error(t('validation.expiryInvalid'));
+  }
   const product: Product = {
     id: original?.id ?? newId(),
-    ...(original?.notes !== undefined && {
-      notes: original.notes,
-    }),
-    ...(original?.location !== undefined && {
-      location: original.location,
-    }),
-    ...(original?.category !== undefined && {
-      category: original.category,
-    }),
+    ...(notes && {notes}),
+    ...(category && {category}),
+    ...(location && {location}),
+    ...(form.bestBefore && expiresAt !== undefined && {bestBefore: true}),
+    ...(openedAt != null && {openedAt}),
+    ...(frozenAt != null && {frozenAt}),
     name: form.name.trim(),
     quantity: {
       value: quantity,

@@ -1,8 +1,9 @@
-import type {EanRecord, Product, ShoppingItem} from '../../domain/types';
-import {isEanRecordMap, isProductArray, isShoppingItemArray} from './serializer';
+import type {Template, EanRecord, Product, ShoppingItem} from '../../domain/types';
+import {isTemplates, isEanRecordMap, isProductArray, isShoppingItemArray} from './serializer';
 import {t} from '../../i18n';
 export const BACKUP_VERSION = 1 as const;
 export interface BackupData {
+  readonly templates?: readonly Template[];
   readonly products: readonly Product[];
   readonly ean: Readonly<Record<string, EanRecord>>;
   readonly shopping?: readonly ShoppingItem[];
@@ -21,6 +22,7 @@ export function createBackup(
   ean: Readonly<Record<string, EanRecord>>,
   shoppingOrExportedAt?: readonly ShoppingItem[] | number,
   exportedAt: number = Date.now(),
+  templates?: readonly Template[],
 ): string {
   let shopping: readonly ShoppingItem[] | undefined;
   let when = exportedAt;
@@ -32,6 +34,7 @@ export function createBackup(
   return JSON.stringify(
     {
       app: 'neveralista',
+      templates,
       version: BACKUP_VERSION,
       exportedAt: when,
       products,
@@ -81,7 +84,10 @@ export function parseBackup(raw: string): BackupParseResult {
       }),
     };
   }
-  if (!isProductArray(obj.products)) {
+  if (
+    (obj.templates !== undefined && !isTemplates(obj.templates)) ||
+    !isProductArray(obj.products)
+  ) {
     return {
       ok: false,
       error: t('backup.badProducts'),
@@ -115,6 +121,7 @@ export function parseBackup(raw: string): BackupParseResult {
     ok: true,
     value: {
       products: obj.products,
+      ...(obj.templates !== undefined && {templates: obj.templates}),
       ean: obj.ean,
       ...(shopping !== undefined && {
         shopping,

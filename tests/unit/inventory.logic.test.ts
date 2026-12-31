@@ -5,10 +5,17 @@ import {
   buildInventoryRows,
   formatQuantity,
   consumeProduct,
+  parseConsumption,
+  remainingQuantity,
+  restoreProduct,
   removeProduct,
   statusAccent,
   statusEmoji,
 } from '../../src/ui/screens/inventory.logic';
+import {
+  createInMemoryStore,
+  createProductRepository,
+} from '../../src/data/repositories/InMemoryRepository';
 const NOW = new Date(2026, 8, 7, 10, 0, 0, 0).getTime();
 const START_HOY = new Date(2026, 8, 7, 0, 0, 0, 0).getTime();
 const MS_DIA = 86_400_000;
@@ -162,6 +169,44 @@ describe('buildInventoryRows', () => {
   });
 });
 describe('consumeProduct', () => {
+  it('restores a full dated product after partial consumption, depletion or deletion', async () => {
+    const productRepository = createProductRepository(createInMemoryStore());
+    const deps = {productRepository};
+    const p = producto(2, {
+      unit: 'g',
+      quantity: {value: 500},
+      notes: 'original',
+      location: 'pantry',
+    });
+    await productRepository.save(p);
+    await consumeProduct(p, deps, 150);
+    expect(await productRepository.getById(p.id)).toEqual({...p, quantity: {value: 350}});
+    await restoreProduct(p, deps);
+    expect(await productRepository.getById(p.id)).toEqual(p);
+    await consumeProduct(p, deps, 500);
+    expect(await productRepository.getById(p.id)).toBeNull();
+    await restoreProduct(p, deps);
+    expect(await productRepository.getById(p.id)).toEqual(p);
+    await removeProduct(p, deps);
+    await restoreProduct(p, deps);
+    expect(await productRepository.getById(p.id)).toEqual(p);
+  });
+  it('accepts both decimal separators without floating point residue', () => {
+    expect(remainingQuantity(0.3, parseConsumption('0,1'))).toBe(0.2);
+    expect(remainingQuantity(1, parseConsumption('.25'))).toBe(0.75);
+  });
+  it.each(['', '-1', '1,2.3', '0', '1e2', 'NaN', '501'])('rejects %s', async text => {
+    const repo = mockProductRepo();
+    await expect(
+      consumeProduct(
+        producto(null, {quantity: {value: 500}}),
+        {productRepository: repo},
+        parseConsumption(text),
+      ),
+    ).rejects.toThrow(RangeError);
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(repo.remove).not.toHaveBeenCalled();
+  });
   it('con value > 1: guarda con value − 1 y NO elimina', async () => {
     const repo = mockProductRepo();
     const p = producto(null, {

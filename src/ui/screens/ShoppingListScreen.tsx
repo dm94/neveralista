@@ -1,5 +1,20 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Pressable, SectionList, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useMemo, useState} from 'react';
+import {useFocusEffect} from '@react-navigation/native';
+import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
+import {newId} from '../../domain/ids';
+import {readCatalog} from '../../data/storage/catalog';
+import type {Template} from '../../domain/types';
+import {Suggestions} from './Suggestions';
+import {
+  Alert,
+  Share,
+  ScrollView,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {focusRing, useInteraction} from '../theme/interaction';
@@ -87,10 +102,13 @@ function Checkbox({
     </Pressable>
   );
 }
-export function ShoppingListScreen(): React.JSX.Element {
+export function ShoppingListScreen({
+  navigation,
+}: Pick<RootStackScreenProps<'Home'>, 'navigation'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
+  const [entries, setEntries] = useState<readonly Template[]>([]);
   const [items, setItems] = useState<readonly ShoppingItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -110,9 +128,16 @@ export function ShoppingListScreen(): React.JSX.Element {
       setLoadFailed(true);
     }
   }, []);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+      void repositories.productRepository
+        .list()
+        .then(readCatalog)
+        .then(setEntries)
+        .catch(() => setEntries([]));
+    }, [refresh]),
+  );
   const rows = useMemo(() => buildShoppingRows(items), [items]);
   const pendingCount = useMemo(() => rows.filter(row => !row.purchased).length, [rows]);
   const purchasedCount = rows.length - pendingCount;
@@ -204,6 +229,7 @@ export function ShoppingListScreen(): React.JSX.Element {
         await repositories.shoppingRepository.save({
           ...item,
           purchased: !item.purchased,
+          transferId: newId(),
         });
         await refresh();
       } catch {
@@ -229,6 +255,36 @@ export function ShoppingListScreen(): React.JSX.Element {
     },
     [refresh, t],
   );
+  async function clearPurchased() {
+    setBusy(true);
+    try {
+      await repositories.shoppingRepository.removePurchased(items);
+    } catch {
+      setToast(t('shopping.error'));
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  }
+  const purchased = items.filter(x => x.purchased);
+  const share = async () => {
+    try {
+      await Share.share({
+        message: [
+          t('shopping.title'),
+          ...items.map(
+            item =>
+              (item.purchased ? '☑ ' : '☐ ') +
+              item.name +
+              ' · ' +
+              formatQuantity(item.quantity.value, item.unit, t),
+          ),
+        ].join('\n'),
+      });
+    } catch {
+      setToast(t('shopping.error'));
+    }
+  };
   const isEmpty = items.length === 0;
   const subtitleParts: string[] = [];
   if (pendingCount > 0) {
@@ -284,6 +340,44 @@ export function ShoppingListScreen(): React.JSX.Element {
         <SectionList<ShoppingRow, ShoppingSection>
           contentContainerStyle={styles.list}
           sections={sections}
+          ListHeaderComponent={
+            <View style={styles.tools}>
+              {purchased.length > 0 && (
+                <Button
+                  size="sm"
+                  label={t('stock.moveAll', {count: purchased.length})}
+                  disabled={busy}
+                  onPress={() => navigation.navigate(ROUTES.ADD, {purchases: purchased})}
+                />
+              )}
+              <ScrollView horizontal contentContainerStyle={styles.tools}>
+                <Chip
+                  label={t('stock.share')}
+                  onPress={() => {
+                    void share();
+                  }}
+                />
+                {purchased.length > 0 && (
+                  <Chip
+                    label={t('stock.clear')}
+                    disabled={busy}
+                    onPress={() =>
+                      Alert.alert(t('stock.clear'), t('stock.confirm'), [
+                        {text: t('common.cancel'), style: 'cancel'},
+                        {
+                          text: t('stock.clear'),
+                          style: 'destructive',
+                          onPress: () => {
+                            void clearPurchased();
+                          },
+                        },
+                      ])
+                    }
+                  />
+                )}
+              </ScrollView>
+            </View>
+          }
           keyExtractor={row => row.item.id}
           renderSectionHeader={({section}) => (
             <View style={styles.sectionHeader}>
@@ -340,6 +434,15 @@ export function ShoppingListScreen(): React.JSX.Element {
                   />
                 </View>
               </View>
+              {row.item.purchased && (
+                <Button
+                  size="sm"
+                  variant="tonal"
+                  label={t('stock.move')}
+                  disabled={busy}
+                  onPress={() => navigation.navigate(ROUTES.ADD, {purchases: [row.item]})}
+                />
+              )}
             </Card>
           )}
           stickySectionHeadersEnabled={false}
@@ -359,6 +462,17 @@ export function ShoppingListScreen(): React.JSX.Element {
             placeholder={t('shopping.namePlaceholder')}
             testID="shopping-name-input"
           />
+          {!editing && (
+            <Suggestions
+              entries={entries}
+              query={formName}
+              onSelect={p => {
+                setFormName(p.name);
+                setFormQuantity(String(p.quantity.value));
+                setFormUnit(p.unit);
+              }}
+            />
+          )}
           <TextInput
             label={t('shopping.quantity')}
             type="numeric"
@@ -454,6 +568,7 @@ export function ShoppingListScreen(): React.JSX.Element {
 }
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
+    tools: {gap: theme.spacing[2]},
     screen: {
       flex: 1,
       minHeight: 0,

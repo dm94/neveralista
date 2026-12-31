@@ -44,6 +44,24 @@ export function buildShoppingRepository(
         return 'saved';
       }),
     remove: id => enqueue(async () => persist((await read()).filter(i => i.id !== id))),
+    removePurchased: snapshot =>
+      enqueue(async () => {
+        const items = await read();
+        const selected = new Map(snapshot.map(item => [item.id, item]));
+        await persist(
+          items.filter(item => {
+            const before = selected.get(item.id);
+            return (
+              !before?.purchased ||
+              !item.purchased ||
+              item.transferId !== before.transferId ||
+              item.name !== before.name ||
+              item.unit !== before.unit ||
+              item.quantity.value !== before.quantity.value
+            );
+          }),
+        );
+      }),
     replaceAll: items => enqueue(() => persist(items)),
   };
 }

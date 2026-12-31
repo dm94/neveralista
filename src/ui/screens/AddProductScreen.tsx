@@ -5,7 +5,11 @@ import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {useResponsive} from '../theme/interaction';
 import {repositories} from '../../data/repositories/repositoryFactory';
-import {UNITS, type Product, type Unit} from '../../domain/types';
+import {readCatalog, saveCatalog} from '../../data/storage/catalog';
+import {catalogKey, remember, purchasedProduct, transfer} from '../../domain/catalog';
+import {scheduleReminders} from '../../services/reminders';
+import {Suggestions} from './Suggestions';
+import {STORAGE_LOCATIONS, type Template, UNITS, type Product, type Unit} from '../../domain/types';
 import {validateEan} from '../../domain/validation';
 import {Header} from '../components/Header';
 import {Button} from '../components/Button';
@@ -15,6 +19,8 @@ import {Chip} from '../components/Chip';
 import {Toast} from '../components/Toast';
 import {
   emptyProductForm,
+  maskDate,
+  parseDisplayDate,
   formFromEanRecord,
   formFromOff,
   formFromProduct,
@@ -49,7 +55,12 @@ const EMPTY_TOUCHED: Readonly<Record<FieldKey, boolean>> = {
   ean: false,
 };
 export function AddProductScreen(props: RootStackScreenProps<'Add'>): React.JSX.Element {
-  return <ProductEditor key={props.route.params?.productId} {...props} />;
+  return (
+    <ProductEditor
+      key={props.route.params?.productId ?? props.route.params?.position ?? -1}
+      {...props}
+    />
+  );
 }
 function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.JSX.Element {
   const {theme} = useTheme();
@@ -58,8 +69,48 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
   const styles = makeStyles(theme);
   const productId = route.params?.productId;
   const [original, setOriginal] = useState<Product | null>();
-  const [mode, setMode] = useState<AddMode>('menu');
-  const [form, setForm] = useState(() => emptyProductForm());
+  const {duplicate, purchases, codes, position = 0} = route.params ?? {};
+  const purchase = purchases?.[position];
+  const code = codes?.[position];
+  const total = purchases?.length ?? codes?.length ?? 0;
+  const [entries, setEntries] = useState<readonly Template[]>([]);
+  const [ready, setReady] = useState(false);
+  const [mode, setMode] = useState<AddMode>(purchase || code || duplicate ? 'manual' : 'menu');
+  const [form, setForm] = useState(() =>
+    duplicate
+      ? {...formFromProduct(duplicate), expiryDate: '', opened: '', frozen: ''}
+      : emptyProductForm(),
+  );
+  const [details, setDetails] = useState(!!purchase || !!duplicate || !!productId);
+  const [dates, setDates] = useState(false);
+  const saving = React.useRef(false);
+  React.useEffect(() => {
+    let live = true;
+    void repositories.productRepository
+      .list()
+      .then(readCatalog)
+      .catch(() => [])
+      .then(list => {
+        if (!live) {
+          return;
+        }
+        setEntries(list);
+        if (purchase) {
+          setForm(formFromProduct(purchasedProduct(purchase, list)));
+        }
+        setReady(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [purchase]);
+  const advance = useCallback(() => {
+    if (position + 1 < total) {
+      navigation.setParams({position: position + 1});
+    } else {
+      navigation.goBack();
+    }
+  }, [navigation, position, total]);
   const [touched, setTouched] = useState<Readonly<Record<FieldKey, boolean>>>(EMPTY_TOUCHED);
   const [submitted, setSubmitted] = useState(false);
   React.useEffect(() => {
@@ -177,7 +228,12 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
       try {
         const record = await repositories.eanRepository.getByEan(ean);
         if (record !== null) {
-          applyForm(formFromEanRecord(record));
+          const previous = entries.find(x => x.product.ean === ean)?.product;
+          applyForm({
+            ...formFromEanRecord(record),
+            location: previous?.location ?? '',
+            category: previous?.category ?? record.category ?? '',
+          });
           setEanLookupState('local');
           return;
         }
@@ -187,7 +243,7 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
         ean,
       });
     },
-    [applyForm],
+    [applyForm, entries],
   );
   const lookupRemote = useCallback(
     async (ean: string) => {
@@ -215,14 +271,20 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
     [applyForm],
   );
   const onEanEndEditing = useCallback(() => {
-    if (!original) {
+    if (!original && !purchase) {
       void lookupEan(form.ean);
     }
-  }, [form.ean, lookupEan, original]);
+  }, [form.ean, lookupEan, original, purchase]);
   const openScanner = useCallback(() => navigation.navigate(ROUTES.SCAN), [navigation]);
   const scannedEan = route.params?.scannedEan;
   React.useEffect(() => {
-    if (!scannedEan || (productId !== undefined && !original)) {
+    if (code && ready) {
+      patchField({ean: code});
+      void lookupEan(code);
+    }
+  }, [code, ready, patchField, lookupEan]);
+  React.useEffect(() => {
+    if (!ready || !scannedEan || (productId !== undefined && !original)) {
       return;
     }
     navigation.setParams({
@@ -232,11 +294,14 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
     patchField({
       ean: scannedEan,
     });
-    if (!original) {
+    if (!original && !purchase) {
       void lookupEan(scannedEan);
     }
-  }, [lookupEan, navigation, original, patchField, productId, scannedEan]);
+  }, [lookupEan, navigation, original, patchField, productId, scannedEan, purchase, ready]);
   const onSave = useCallback(async () => {
+    if (saving.current || !ready) {
+      return;
+    }
     if (!isProductFormValid(form)) {
       setSubmitted(true);
       showToast(t('add.reviewFields'), 'error');
@@ -244,8 +309,27 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
     }
     setBusy(true);
     try {
-      const product: Product = productFromForm(form, Date.now(), original ?? undefined);
-      await repositories.productRepository.save(product);
+      saving.current = true;
+      const draft = productFromForm(form, Date.now(), original ?? undefined);
+      const product = purchase ? await transfer(purchase, draft, repositories) : draft;
+      if (!purchase) {
+        await repositories.productRepository.save(product);
+      }
+      try {
+        await saveCatalog(remember(entries, product, form.favorite, !original));
+      } catch {
+        console.warn(t('stock.catalogError'));
+      }
+      if (purchase || code) {
+        try {
+          await scheduleReminders(
+            await repositories.productRepository.list(),
+            await repositories.settingsRepository.get(),
+          );
+        } catch {
+          console.warn(t('inventory.scheduleError'));
+        }
+      }
       const ean = form.ean.trim();
       if (ean.length > 0 && validateProductForm(form).ean === undefined) {
         try {
@@ -265,14 +349,19 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
           });
         } catch {}
       }
-      navigation.goBack();
+      advance();
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('add.saveError');
+      const message = purchase
+        ? t('shopping.error')
+        : error instanceof Error
+        ? error.message
+        : t('add.saveError');
       showToast(message, 'error');
     } finally {
       setBusy(false);
     }
-  }, [form, navigation, showToast, original, t]);
+    saving.current = false;
+  }, [form, advance, showToast, original, t, entries, purchase, ready, code]);
   const backToMenu = useCallback(() => {
     setMode('menu');
     applyForm(emptyProductForm());
@@ -396,6 +485,12 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
                     disabled={busy}
                     testID="add-scan-button"
                   />
+                  <Button
+                    variant="tonal"
+                    label={t('stock.batch')}
+                    onPress={() => navigation.navigate(ROUTES.SCAN, {multiple: true})}
+                    disabled={busy}
+                  />
                 </View>
               </Card>
               <Card style={styles.methodCard} testID="add-manual-card">
@@ -433,6 +528,10 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
       </View>
     );
   }
+  const favorite =
+    form.favorite ??
+    entries.find(x => catalogKey(x.product.name) === catalogKey(form.name))?.favorite ??
+    false;
   const unitChips = UNITS.map((unit: Unit) => (
     <Chip
       key={unit}
@@ -449,134 +548,261 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
   return (
     <View style={styles.screen} testID="add-screen-form">
       <Header
-        title={original ? t('add.editTitle') : t('add.newTitle')}
+        title={
+          total
+            ? t('stock.progress', {index: position + 1, total})
+            : original
+            ? t('add.editTitle')
+            : t('add.newTitle')
+        }
         showBack={true}
-        onBack={original ? () => navigation.goBack() : backToMenu}
+        onBack={original || total || duplicate ? () => navigation.goBack() : backToMenu}
         maxWidth={theme.layout.formMaxWidth}
         testID="add-form-header"
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formScroll}>
-        <View style={styles.formContainer}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            {t('add.sectionDetails')}
-          </Text>
-          <Card style={styles.formCard}>
-            <View style={styles.formFields}>
-              <TextInput
-                label={t('add.name')}
-                value={form.name}
-                onChangeText={text =>
-                  patchField({
-                    name: text,
-                  })
-                }
-                onBlur={() => markTouched('name')}
-                error={errorFor('name')}
-                placeholder={t('add.namePlaceholder')}
-                testID="add-name-input"
-              />
-              <TextInput
-                label={t('add.quantity')}
-                type="numeric"
-                value={form.quantity}
-                onChangeText={quantity =>
-                  patchField({
-                    quantity,
-                  })
-                }
-                onBlur={() => markTouched('quantity')}
-                error={errorFor('quantity')}
-                testID="add-quantity-input"
-              />
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>{t('add.unit')}</Text>
-                <View style={styles.chips}>{unitChips}</View>
+      {!ready ? (
+        <ActivityIndicator />
+      ) : (
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.formScroll}>
+          <View style={styles.formContainer}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {t('add.sectionDetails')}
+            </Text>
+            <Card style={styles.formCard}>
+              <View style={styles.formFields}>
+                <TextInput
+                  label={t('add.name')}
+                  value={form.name}
+                  onChangeText={text =>
+                    patchField({
+                      name: text,
+                    })
+                  }
+                  onBlur={() => markTouched('name')}
+                  error={errorFor('name')}
+                  placeholder={t('add.namePlaceholder')}
+                  testID="add-name-input"
+                />
+                {!original && !total && !duplicate && (
+                  <Suggestions
+                    entries={entries}
+                    query={form.name}
+                    onSelect={p =>
+                      patchField({
+                        name: p.name,
+                        quantity: String(p.quantity.value),
+                        unit: p.unit,
+                        location: p.location ?? '',
+                        category: p.category ?? '',
+                        ean: p.ean ?? '',
+                      })
+                    }
+                  />
+                )}
+                <TextInput
+                  label={t('add.quantity')}
+                  type="numeric"
+                  value={form.quantity}
+                  onChangeText={quantity =>
+                    patchField({
+                      quantity,
+                    })
+                  }
+                  onBlur={() => markTouched('quantity')}
+                  error={errorFor('quantity')}
+                  testID="add-quantity-input"
+                />
+                <View style={styles.fieldBlock}>
+                  <Text style={styles.fieldLabel}>{t('add.unit')}</Text>
+                  <View style={styles.chips}>{unitChips}</View>
+                </View>
+                <View style={styles.chips}>
+                  <Chip
+                    variant={favorite ? 'selected' : 'default'}
+                    label={t(favorite ? 'stock.favorite' : 'stock.mark')}
+                    onPress={() => patchField({favorite: !favorite})}
+                  />
+                  <Chip
+                    label={t('stock.more')}
+                    variant={details ? 'selected' : 'default'}
+                    onPress={() => setDetails(!details)}
+                  />
+                </View>
+                {details && (
+                  <>
+                    <Text style={styles.fieldLabel}>{t('stock.location')}</Text>
+                    <View style={styles.chips}>
+                      {STORAGE_LOCATIONS.map(place => (
+                        <Chip
+                          key={place}
+                          variant={form.location === place ? 'selected' : 'default'}
+                          label={t(`stock.${place}`)}
+                          onPress={() =>
+                            patchField({location: form.location === place ? '' : place})
+                          }
+                        />
+                      ))}
+                    </View>
+                    <TextInput
+                      label={t('stock.category')}
+                      value={form.category ?? ''}
+                      onChangeText={category => patchField({category})}
+                    />
+                    <View style={styles.chips}>
+                      {(['dairy', 'meat', 'vegetables', 'drinks', 'canned'] as const).map(key => (
+                        <Chip
+                          key={key}
+                          label={t(`stock.${key}`)}
+                          onPress={() => patchField({category: t(`stock.${key}`)})}
+                        />
+                      ))}
+                    </View>
+                    <TextInput
+                      label={t('stock.notes')}
+                      value={form.notes ?? ''}
+                      onChangeText={notes => patchField({notes})}
+                    />
+                  </>
+                )}
+                <View style={styles.chips}>
+                  {original && (
+                    <Button
+                      size="sm"
+                      label={t('stock.duplicate')}
+                      variant="secondary"
+                      disabled={busy}
+                      onPress={() => navigation.replace(ROUTES.ADD, {duplicate: original})}
+                    />
+                  )}
+                </View>
               </View>
-            </View>
-          </Card>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            {t('add.sectionTracking')}
-          </Text>
-          <Card style={styles.formCard}>
-            <View style={styles.formFields}>
-              <TextInput
-                label={t('add.expiry')}
-                value={form.expiryDate}
-                type="numeric"
-                onChangeText={text => {
-                  const digits = text.replace(/\//g, '');
-                  const expiryDate = digits
-                    .replace(/^(\d{2})(\d)/, '$1/$2')
-                    .replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
-                  patchField({
-                    expiryDate,
-                  });
-                }}
-                onBlur={() => markTouched('expiryDate')}
-                error={errorFor('expiryDate')}
-                placeholder={t('add.expiryPlaceholder')}
-                testID="add-expiry-input"
-              />
-              <TextInput
-                label={t('add.ean')}
-                value={form.ean}
-                onChangeText={text =>
-                  patchField({
-                    ean: text,
-                  })
-                }
-                onBlur={() => markTouched('ean')}
-                error={errorFor('ean')}
-                placeholder={t('add.eanPlaceholder')}
-                testID="add-ean-input"
-                onSubmitEditing={() => {
-                  void onEanEndEditing();
-                }}
-                returnKeyLabel={t('add.eanSearchKey')}
-              />
+            </Card>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {t('add.sectionTracking')}
+            </Text>
+            <Card style={styles.formCard}>
+              <View style={styles.formFields}>
+                <View style={styles.chips}>
+                  {[false, true].map(bestBefore => (
+                    <Chip
+                      key={String(bestBefore)}
+                      label={t(bestBefore ? 'stock.best' : 'stock.expiry')}
+                      variant={!!form.bestBefore === bestBefore ? 'selected' : 'default'}
+                      onPress={() => patchField({bestBefore})}
+                    />
+                  ))}
+                  <Chip
+                    label={t(form.expiryDate ? 'stock.removeDate' : 'notif.noDate')}
+                    disabled={!form.expiryDate}
+                    onPress={() => patchField({expiryDate: '', bestBefore: false})}
+                  />
+                </View>
+                <TextInput
+                  label={t('stock.date')}
+                  value={form.expiryDate}
+                  type="numeric"
+                  onChangeText={text => patchField({expiryDate: maskDate(text)})}
+                  onBlur={() => markTouched('expiryDate')}
+                  error={errorFor('expiryDate') ? t('stock.invalidDate') : undefined}
+                  placeholder={t('add.expiryPlaceholder')}
+                  testID="add-expiry-input"
+                />
+                <Chip
+                  label={t('stock.dates')}
+                  variant={dates ? 'selected' : 'default'}
+                  onPress={() => setDates(!dates)}
+                />
+                {(dates || !!form.opened || !!form.frozen) &&
+                  (['opened', 'frozen'] as const).map(key => (
+                    <TextInput
+                      key={key}
+                      label={t(`stock.${key}`)}
+                      type="numeric"
+                      placeholder={t('add.expiryPlaceholder')}
+                      value={form[key] ?? ''}
+                      error={
+                        submitted && form[key] && !parseDisplayDate(form[key] ?? '')
+                          ? t('stock.invalidDate')
+                          : undefined
+                      }
+                      onChangeText={text => patchField({[key]: maskDate(text)})}
+                    />
+                  ))}
+                <TextInput
+                  label={t('add.ean')}
+                  value={form.ean}
+                  onChangeText={text =>
+                    patchField({
+                      ean: text,
+                    })
+                  }
+                  onBlur={() => markTouched('ean')}
+                  error={errorFor('ean')}
+                  placeholder={t('add.eanPlaceholder')}
+                  testID="add-ean-input"
+                  onSubmitEditing={() => {
+                    void onEanEndEditing();
+                  }}
+                  returnKeyLabel={t('add.eanSearchKey')}
+                />
+                <Button
+                  variant="secondary"
+                  label={t('add.scanCamera')}
+                  icon={<CameraIcon size={18} color={theme.colors.onBg} />}
+                  accessibilityLabel={t('add.scanCameraA11y')}
+                  onPress={openScanner}
+                  disabled={busy}
+                  testID="add-ean-scan-button"
+                />
+                {eanLookupState === 'local' && (
+                  <View style={styles.lookupInfo}>
+                    <CheckIcon size={16} color={theme.colors.primary} />
+                    <Text style={styles.lookupInfoText}>{t('add.lookupLocal')}</Text>
+                  </View>
+                )}
+                {eanLookupState === 'remote' && (
+                  <View style={styles.lookupInfo}>
+                    <CheckIcon size={16} color={theme.colors.primary} />
+                    <Text style={styles.lookupInfoText}>{t('add.lookupRemote')}</Text>
+                  </View>
+                )}
+                {eanLookupState === 'notfound' && (
+                  <View style={styles.lookupWarn}>
+                    <AlertIcon size={16} color={theme.colors.accent} />
+                    <Text style={styles.lookupWarnText}>{t('add.lookupNotFound')}</Text>
+                  </View>
+                )}
+              </View>
+            </Card>
+            <View style={styles.saveRow}>
               <Button
-                variant="secondary"
-                label={t('add.scanCamera')}
-                icon={<CameraIcon size={18} color={theme.colors.onBg} />}
-                accessibilityLabel={t('add.scanCameraA11y')}
-                onPress={openScanner}
+                label={
+                  position + 1 < total
+                    ? t('stock.next')
+                    : original
+                    ? t('common.saveChanges')
+                    : t('add.saveProduct')
+                }
+                icon={<CheckIcon size={18} color={theme.colors.onPrimary} />}
+                onPress={() => {
+                  void onSave();
+                }}
                 disabled={busy}
-                testID="add-ean-scan-button"
+                loading={busy}
+                testID="add-save-button"
               />
-              {eanLookupState === 'local' && (
-                <View style={styles.lookupInfo}>
-                  <CheckIcon size={16} color={theme.colors.primary} />
-                  <Text style={styles.lookupInfoText}>{t('add.lookupLocal')}</Text>
-                </View>
-              )}
-              {eanLookupState === 'remote' && (
-                <View style={styles.lookupInfo}>
-                  <CheckIcon size={16} color={theme.colors.primary} />
-                  <Text style={styles.lookupInfoText}>{t('add.lookupRemote')}</Text>
-                </View>
-              )}
-              {eanLookupState === 'notfound' && (
-                <View style={styles.lookupWarn}>
-                  <AlertIcon size={16} color={theme.colors.accent} />
-                  <Text style={styles.lookupWarnText}>{t('add.lookupNotFound')}</Text>
-                </View>
+              {total > 1 && (
+                <Button
+                  label={t('stock.skip')}
+                  variant="secondary"
+                  onPress={advance}
+                  disabled={busy}
+                />
               )}
             </View>
-          </Card>
-          <View style={styles.saveRow}>
-            <Button
-              label={original ? t('common.saveChanges') : t('add.saveProduct')}
-              icon={<CheckIcon size={18} color={theme.colors.onPrimary} />}
-              onPress={() => {
-                void onSave();
-              }}
-              disabled={busy}
-              loading={busy}
-              testID="add-save-button"
-            />
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      )}
       {consentSheet}
       {toast !== null && (
         <Toast

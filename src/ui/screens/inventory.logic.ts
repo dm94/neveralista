@@ -54,7 +54,7 @@ export function buildInventoryRows(
   const sorted = sortProductsByExpiry(products, nowMs);
   return sorted.map(product => {
     const expiryStatus = getExpiryStatus(product, settings, nowMs);
-    const label = expiryLabel(product, nowMs);
+    const label = expiryLabel(product, nowMs, translate);
     return {
       product,
       expiryStatus,
@@ -129,17 +129,39 @@ export function groupInventoryRowsByStatus(
 export interface InventoryActionsDeps {
   readonly productRepository: ProductRepository;
 }
-export async function consumeProduct(product: Product, deps: InventoryActionsDeps): Promise<void> {
-  if (product.quantity.value <= 1) {
-    await deps.productRepository.remove(product.id);
-    return;
+export function remainingQuantity(total: number, amount: number): number | null {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > total) {
+    return null;
   }
-  await deps.productRepository.save({
-    ...product,
-    quantity: {
-      value: product.quantity.value - 1,
-    },
-  });
+  if (amount === total) {
+    return 0;
+  }
+  const rest = total - amount;
+  if (rest === total) {
+    return null;
+  }
+  const rounded = Number(rest.toPrecision(14));
+  return rounded < total ? rounded : rest;
+}
+export function parseConsumption(text: string): number {
+  return /^(?:\d+|\d*[.,]\d+)$/.test(text.trim()) ? Number(text.replace(',', '.')) : NaN;
+}
+export async function consumeProduct(
+  product: Product,
+  deps: InventoryActionsDeps,
+  amount = Math.min(1, product.quantity.value),
+): Promise<void> {
+  const value = remainingQuantity(product.quantity.value, amount);
+  if (value === null) {
+    throw new RangeError('Invalid quantity');
+  }
+  if (value === 0) {
+    return removeProduct(product, deps);
+  }
+  await deps.productRepository.save({...product, quantity: {value}});
+}
+export async function restoreProduct(product: Product, deps: InventoryActionsDeps) {
+  await deps.productRepository.save(product);
 }
 export async function removeProduct(product: Product, deps: InventoryActionsDeps): Promise<void> {
   await deps.productRepository.remove(product.id);

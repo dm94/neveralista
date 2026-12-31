@@ -7,8 +7,10 @@ export const KEY_SETTINGS = 'neveralista.settings.v1' as const;
 export const KEY_SHOPPING = 'neveralista.shopping.v1' as const;
 export const KEY_UI_PREFERENCES = 'neveralista.prefs.v1' as const;
 export const KEY_NOTIFICATIONS = 'neveralista.notifications.v1' as const;
+export const KEY_TEMPLATES = 'neveralista.templates.v1';
 export const ALL_V1_KEYS: readonly string[] = [
   KEY_PRODUCTS,
+  KEY_TEMPLATES,
   KEY_EAN,
   KEY_SETTINGS,
   KEY_UI_PREFERENCES,

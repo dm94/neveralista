@@ -16,6 +16,7 @@ export interface ShoppingItem {
   readonly quantity: Quantity;
   readonly unit: Unit;
   readonly purchased: boolean;
+  readonly transferId?: string;
   readonly addedAt?: number;
 }
 export interface Product {
@@ -26,9 +27,17 @@ export interface Product {
   readonly unit: Unit;
   readonly addedAt: number;
   readonly expiresAt?: number;
+  readonly bestBefore?: boolean;
+  readonly openedAt?: number;
+  readonly frozenAt?: number;
   readonly category?: string;
   readonly notes?: string;
   readonly location?: StorageLocation;
+}
+export interface Template {
+  readonly product: Product;
+  readonly uses: number;
+  readonly favorite: boolean;
 }
 export interface EanRecord {
   readonly ean: string;

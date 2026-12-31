@@ -127,3 +127,5 @@ android/build/
 android/app/release/
 .externalNativeBuild
 *.jks
+
+/MEJORAS_PENDIENTES.md

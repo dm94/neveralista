@@ -13,3 +13,6 @@ export function normalizeScannedCode(raw: string): string | null {
   const candidate = `${pad}${digits}`;
   return validateEan(candidate).valid ? candidate : null;
 }
+export function queueCode(previous: string[], ean: string) {
+  return previous.includes(ean) ? previous : [...previous, ean];
+}

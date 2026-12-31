@@ -3,6 +3,7 @@ import type {
   AppSettings,
   EanRecord,
   Product,
+  Template,
   Quantity,
   ShoppingItem,
   StorageLocation,
@@ -102,6 +103,17 @@ export function isProduct(v: unknown): v is Product {
   if (v.expiresAt !== undefined && !isFiniteNumber(v.expiresAt)) {
     return false;
   }
+  if (v.bestBefore !== undefined && typeof v.bestBefore !== 'boolean') {
+    return false;
+  }
+  for (const date of [v.openedAt, v.frozenAt]) {
+    if (
+      date !== undefined &&
+      (!isFiniteNumber(date) || !Number.isFinite(new Date(date).getTime()))
+    ) {
+      return false;
+    }
+  }
   if (!isOptionalString(v.category)) {
     return false;
   }
@@ -112,6 +124,20 @@ export function isProduct(v: unknown): v is Product {
     return false;
   }
   return true;
+}
+export function isTemplates(value: unknown): value is readonly Template[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      x =>
+        isObject(x) &&
+        isProduct(x.product) &&
+        typeof x.favorite === 'boolean' &&
+        isFiniteNumber(x.uses) &&
+        Number.isSafeInteger(x.uses) &&
+        x.uses > 0,
+    )
+  );
 }
 export function isProductArray(v: unknown): v is readonly Product[] {
   return Array.isArray(v) && v.every(isProduct);
@@ -130,6 +156,9 @@ export function isShoppingItem(v: unknown): v is ShoppingItem {
     return false;
   }
   if (!isUnit(v.unit)) {
+    return false;
+  }
+  if (!isOptionalString(v.transferId)) {
     return false;
   }
   if (typeof v.purchased !== 'boolean') {

@@ -1,4 +1,5 @@
-import {scheduleReminders} from '../../services/reminders';
+import {formatQuantity} from '../i18n/units';
+import {reminders, scheduleReminders} from '../../services/reminders';
 import {displayDate} from './addProduct.logic';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Pressable, ScrollView, SectionList, StyleSheet, Text, View} from 'react-native';
@@ -10,6 +11,8 @@ import {useResponsive} from '../theme/interaction';
 import {repositories} from '../../data/repositories/repositoryFactory';
 import {
   DEFAULT_APP_SETTINGS,
+  STORAGE_LOCATIONS,
+  type StorageLocation,
   type AppSettings,
   type ExpiryStatus,
   type Product,
@@ -17,6 +20,9 @@ import {
 import {
   buildInventoryRows,
   consumeProduct,
+  parseConsumption,
+  remainingQuantity,
+  restoreProduct,
   countInventoryStatuses,
   filterInventoryRows,
   groupInventoryRowsByStatus,
@@ -24,6 +30,8 @@ import {
   type InventoryFilter,
   type InventoryRow,
 } from './inventory.logic';
+import {readCatalog, saveCatalog} from '../../data/storage/catalog';
+import {catalogKey} from '../../domain/catalog';
 import {createShoppingItem} from '../../domain/shopping';
 import {Header} from '../components/Header';
 import {Card} from '../components/Card';
@@ -86,7 +94,7 @@ function statusMeta(status: ExpiryStatus, theme: Theme): StatusMeta {
 function sectionTitle(status: ExpiryStatus, t: TFunction): string {
   switch (status) {
     case 'expired':
-      return t('inventory.section.expired');
+      return t('stock.datePassed');
     case 'soon':
       return t('inventory.section.soon');
     case 'ok':
@@ -108,7 +116,10 @@ function filterLabel(filter: InventoryFilter, t: TFunction): string {
 const FILTERS: readonly InventoryFilter[] = ['all', 'expired', 'soon', 'ok', 'none'];
 export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): React.JSX.Element {
   const {theme} = useTheme();
-  const {t} = useI18n();
+  const {t, language} = useI18n();
+  useEffect(() => {
+    reminders?.setLanguage(language);
+  }, [language]);
   const {isRowCard} = useResponsive();
   const styles = makeStyles(theme);
   const [products, setProducts] = useState<readonly Product[]>([]);
@@ -116,8 +127,23 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [busyIds, setBusyIds] = useState<readonly string[]>([]);
   const [buyingIds, setBuyingIds] = useState<readonly string[]>([]);
+  const [pending, setPending] = useState<Product | null>(null);
+  const [amount, setAmount] = useState('');
+  const [undo, setUndo] = useState<Product | null>(null);
+  const [failed, setFailed] = useState(false);
+  const changing = React.useRef(false);
+  const dismissUndo = useCallback(() => setUndo(null), []);
+  useEffect(() => {
+    if (!undo) {
+      return;
+    }
+    const timer = setTimeout(dismissUndo, 8000);
+    return () => clearTimeout(timer);
+  }, [undo, dismissUndo]);
   const [pendingRemove, setPendingRemove] = useState<Product | null>(null);
   const [buyToast, setBuyToast] = useState<string | null>(null);
+  const [location, setLocation] = useState<StorageLocation | null>(null);
+  const [restock, setRestock] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<InventoryFilter>('all');
   const refresh = useCallback(async () => {
@@ -139,7 +165,8 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   useFocusEffect(
     useCallback(() => {
       void refresh();
-    }, [refresh]),
+      return dismissUndo;
+    }, [refresh, dismissUndo]),
   );
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 60_000);
@@ -151,8 +178,11 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   );
   const counts = useMemo(() => countInventoryStatuses(rows), [rows]);
   const visibleRows = useMemo(
-    () => filterInventoryRows(rows, filter, query),
-    [rows, filter, query],
+    () =>
+      filterInventoryRows(rows, filter, query).filter(
+        row => !location || row.product.location === location,
+      ),
+    [rows, filter, query, location],
   );
   const sections = useMemo<readonly InventorySection[]>(
     () =>
@@ -163,55 +193,84 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
       })),
     [visibleRows, t],
   );
-  const hasActiveFilter = filter !== 'all' || query.trim().length > 0;
+  const hasActiveFilter = !!location || filter !== 'all' || query.trim().length > 0;
   const clearFilters = useCallback(() => {
+    setLocation(null);
     setFilter('all');
     setQuery('');
   }, []);
   const setBusy = useCallback((id: string, busy: boolean) => {
     setBusyIds(prev => (busy ? [...prev, id] : prev.filter(busyId => busyId !== id)));
   }, []);
-  const onConsume = useCallback(
-    async (product: Product) => {
+  const change = useCallback(
+    async (product: Product, action: 'consume' | 'remove' | 'restore', value?: number) => {
+      if (changing.current) {
+        return;
+      }
+      changing.current = true;
       setBusy(product.id, true);
+      setFailed(false);
+      setUndo(null);
       try {
-        await consumeProduct(product, {
-          productRepository: repositories.productRepository,
-        });
-      } finally {
+        if (action === 'consume') {
+          if ((value ?? 1) >= product.quantity.value) {
+            try {
+              await saveCatalog(await readCatalog(products));
+            } catch {
+              console.warn(t('stock.catalogError'));
+            }
+          }
+          await consumeProduct(product, repositories, value);
+        } else if (action === 'remove') {
+          await removeProduct(product, repositories);
+        } else {
+          await restoreProduct(product, repositories);
+        }
         await refresh();
+        if (action !== 'restore' && navigation.isFocused()) {
+          setRestock(action === 'consume' && (value ?? 1) >= product.quantity.value);
+          setUndo(product);
+        }
+      } catch {
+        setFailed(true);
+      } finally {
+        changing.current = false;
         setBusy(product.id, false);
       }
     },
-    [refresh, setBusy],
+    [navigation, refresh, setBusy, products, t],
   );
-  const onRemove = useCallback(
-    async (product: Product) => {
-      setBusy(product.id, true);
-      try {
-        await removeProduct(product, {
-          productRepository: repositories.productRepository,
-        });
-      } finally {
-        await refresh();
-        setBusy(product.id, false);
+  const onConsume = useCallback(
+    (product: Product) => {
+      if (product.unit === 'unit' || product.unit === 'pack') {
+        void change(product, 'consume');
+      } else {
+        setAmount('');
+        setPending(product);
       }
     },
-    [refresh, setBusy],
+    [change],
   );
   const setBuying = useCallback((id: string, busy: boolean) => {
     setBuyingIds(prev => (busy ? [...prev, id] : prev.filter(buyingId => buyingId !== id)));
   }, []);
   const onBuy = useCallback(
-    async (product: Product) => {
+    async (product: Product, restocking = false) => {
       if (buyingIds.includes(product.id)) {
         return;
       }
       setBuying(product.id, true);
       try {
+        const usual = restocking
+          ? (await readCatalog().catch(() => [])).find(
+              x =>
+                catalogKey(x.product.name) === catalogKey(product.name) &&
+                x.product.unit === product.unit,
+            )?.product
+          : undefined;
         const item = createShoppingItem({
           name: product.name,
-          quantity: product.quantity.value,
+          quantity: usual?.quantity.value ?? product.quantity.value,
           unit: product.unit,
         });
         const result = await repositories.shoppingRepository.save(item);
@@ -242,8 +301,17 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
       const busy = busyIds.includes(row.product.id);
       const buying = buyingIds.includes(row.product.id);
       const metaParts = [row.quantityText];
+      if (row.product.location) {
+        metaParts.push(t(`stock.${row.product.location}`));
+      }
+      if (row.product.category) {
+        metaParts.push(row.product.category);
+      }
       if (row.product.expiresAt !== undefined) {
-        metaParts.push(displayDate(row.product.expiresAt));
+        metaParts.push(
+          (row.product.bestBefore ? t('stock.best') + ' ' : '') +
+            displayDate(row.product.expiresAt),
+        );
       }
       return (
         <Card>
@@ -303,9 +371,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                       {row.expiryText}
                     </Text>
                   </View>
-                  <Text style={styles.meta} numberOfLines={2}>
-                    {metaParts.join(' · ')}
-                  </Text>
+                  <Text style={styles.meta}>{metaParts.join(' · ')}</Text>
                 </View>
               </View>
             </Pressable>
@@ -360,6 +426,10 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     },
     [busyIds, buyingIds, isRowCard, navigation, onBuy, onConsume, styles, t, theme],
   );
+  const total = pending?.quantity.value ?? 0;
+  const left = remainingQuantity(total, parseConsumption(amount));
+  const presets =
+    pending?.unit === 'kg' || pending?.unit === 'l' ? [0.1, 0.25, 0.5] : [50, 100, 250];
   const listHeader = (
     <View style={styles.listHeader}>
       <TextInput
@@ -403,6 +473,22 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
           );
         })}
       </ScrollView>
+      {products.some(p => p.location) && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+          accessibilityLabel={t('stock.filter')}>
+          {STORAGE_LOCATIONS.map(place => (
+            <Chip
+              key={place}
+              variant={location === place ? 'selected' : 'default'}
+              label={t(`stock.${place}`)}
+              onPress={() => setLocation(location === place ? null : place)}
+            />
+          ))}
+        </ScrollView>
+      )}
       {hasActiveFilter && (
         <Text style={styles.showing}>
           {t('inventory.showing', {
@@ -431,6 +517,29 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
         secondaryActionTestID="inventory-settings-button"
         testID="inventory-header"
       />
+      {undo && (
+        <View style={styles.confirm}>
+          <Button
+            size="sm"
+            variant="tonal"
+            testID="inventory-undo"
+            label={t('inventory.undo', {name: undo.name})}
+            onPress={() => {
+              void change(undo, 'restore');
+            }}
+          />
+          {restock && (
+            <Button
+              size="sm"
+              label={t('stock.restock')}
+              onPress={() => {
+                setRestock(false);
+                void onBuy(undo, true);
+              }}
+            />
+          )}
+        </View>
+      )}
       {isEmpty ? (
         <EmptyState
           icon={<FridgeIcon size={30} color={theme.colors.primary} />}
@@ -468,6 +577,60 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
           stickySectionHeadersEnabled={false}
         />
       )}
+      {failed && (
+        <Toast
+          visible
+          message={t('inventory.changeFailed')}
+          variant="error"
+          onDismiss={() => setFailed(false)}
+        />
+      )}
+      {pending && (
+        <BottomSheet title={pending.name} visible onClose={() => setPending(null)}>
+          <View style={styles.confirm}>
+            <Text style={styles.confirmText}>
+              {t('inventory.available', {value: formatQuantity(total, pending.unit, t)})}
+            </Text>
+            <View style={styles.choices}>
+              {[...presets.filter(n => n < total), total].map(n => (
+                <Chip
+                  key={n}
+                  label={
+                    n === total ? t('inventory.allAmount') : formatQuantity(n, pending.unit, t)
+                  }
+                  variant={parseConsumption(amount) === n ? 'selected' : 'default'}
+                  onPress={() => setAmount(String(n))}
+                />
+              ))}
+            </View>
+            <TextInput
+              type="numeric"
+              label={t('inventory.amount', {unit: pending.unit})}
+              value={amount}
+              onChangeText={setAmount}
+              testID="inventory-amount"
+            />
+            <Text accessibilityLiveRegion="polite" style={styles.confirmText}>
+              {left === null
+                ? amount
+                  ? t('inventory.invalidAmount')
+                  : ''
+                : t('inventory.left', {value: formatQuantity(left, pending.unit, t)})}
+            </Text>
+            <Button
+              label={t('inventory.consume')}
+              disabled={left === null}
+              testID="inventory-confirm-consume"
+              onPress={() => {
+                if (left !== null) {
+                  setPending(null);
+                  void change(pending, 'consume', parseConsumption(amount));
+                }
+              }}
+            />
+          </View>
+        </BottomSheet>
+      )}
       <BottomSheet
         title={t('inventory.removeTitle')}
         visible={pendingRemove !== null}
@@ -487,7 +650,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
                 const product = pendingRemove;
                 setPendingRemove(null);
                 if (product !== null) {
-                  void onRemove(product);
+                  void change(product, 'remove');
                 }
               }}
               testID="inventory-remove-confirm"
@@ -644,6 +807,7 @@ const makeStyles = (theme: Theme) =>
     actionFlex: {
       flex: 1,
     },
+    choices: {flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2]},
     confirm: {
       paddingHorizontal: theme.spacing[5],
       gap: theme.spacing[4],

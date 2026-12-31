@@ -94,7 +94,7 @@ export function HomeScreen(props: Props): React.JSX.Element {
       {tab === 'inventory' ? (
         <InventoryScreen navigation={navigation} route={props.route} />
       ) : (
-        <ShoppingListScreen />
+        <ShoppingListScreen navigation={navigation} />
       )}
     </View>
   );

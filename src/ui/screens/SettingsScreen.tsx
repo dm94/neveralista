@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {AppState, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useTheme} from '../theme/useTheme';
 import type {Theme, ThemeMode} from '../theme/tokens';
@@ -9,6 +9,7 @@ import type {Language, MessageKey} from '../../i18n';
 import {translate} from '../../i18n';
 import {repositories, clearLocalData} from '../../data/repositories/repositoryFactory';
 import {DEFAULT_APP_SETTINGS, type AppSettings} from '../../domain/types';
+import {readCatalog, saveCatalog} from '../../data/storage/catalog';
 import {createBackup, parseBackup} from '../../data/storage/backup';
 import {Header} from '../components/Header';
 import {Button} from '../components/Button';
@@ -35,7 +36,7 @@ import {
   validateSettingsForm,
   type SettingsFormState,
 } from './settings.logic';
-import {scheduleReminders} from '../../services/reminders';
+import {reminders, scheduleReminders, type ReminderStatus} from '../../services/reminders';
 type SettingsPanel = 'none' | 'export' | 'import' | 'clear';
 const THEME_OPTIONS: readonly {
   readonly mode: ThemeMode;
@@ -155,7 +156,31 @@ function ActionRow({
 }
 export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): React.JSX.Element {
   const {theme, preferences, setThemeMode, resetPreferencesAfterClear} = useTheme();
-  const {t, setLanguage} = useI18n();
+  const {t, setLanguage, language: appLanguage, locale} = useI18n();
+  const [status, setStatus] = useState<ReminderStatus | null>(null);
+  const reloadStatus = useCallback(() => {
+    reminders
+      ?.status()
+      .then(setStatus)
+      .catch(() => setStatus(null));
+  }, []);
+  useEffect(() => {
+    if (!reminders) {
+      return;
+    }
+    reminders.setLanguage(appLanguage);
+    reloadStatus();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        reloadStatus();
+      }
+    });
+    const timer = setInterval(reloadStatus, 60000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, [appLanguage, reloadStatus]);
   const {isCompact} = useResponsive();
   const styles = makeStyles(theme);
   const [form, setForm] = useState<SettingsFormState>(
@@ -221,6 +246,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       await repositories.settingsRepository.save(settings);
       try {
         await scheduleReminders(await repositories.productRepository.list(), settings);
+        reloadStatus();
       } catch {
         setToast({
           message: t('settings.savedRemindersError'),
@@ -241,7 +267,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
     } finally {
       setBusy(false);
     }
-  }, [form, showToast, t]);
+  }, [form, showToast, t, reloadStatus]);
   const openExport = useCallback(async () => {
     try {
       const [products, eanRecords] = await Promise.all([
@@ -252,7 +278,15 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       for (const record of eanRecords) {
         eanMap[record.ean] = record;
       }
-      setExportJson(createBackup(products, eanMap, await repositories.shoppingRepository.list()));
+      setExportJson(
+        createBackup(
+          products,
+          eanMap,
+          await repositories.shoppingRepository.list(),
+          Date.now(),
+          await readCatalog(products),
+        ),
+      );
       setPanel('export');
     } catch {
       showToast(t('settings.exportError'), 'error');
@@ -274,12 +308,20 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       for (const product of parsed.value.products) {
         await repositories.productRepository.save(product);
       }
+      await saveCatalog(parsed.value.templates ?? []);
       await repositories.eanRepository.replaceAll(Object.values(parsed.value.ean));
       if (parsed.value.shopping !== undefined) {
         await repositories.shoppingRepository.replaceAll(parsed.value.shopping);
       }
       setImportText('');
       setPanel('none');
+      try {
+        await scheduleReminders(parsed.value.products, await repositories.settingsRepository.get());
+        reloadStatus();
+      } catch {
+        showToast(t('inventory.scheduleError'), 'error');
+        return;
+      }
       showToast(
         t('settings.imported', {
           products: parsed.value.products.length,
@@ -292,7 +334,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
     } finally {
       setBusy(false);
     }
-  }, [importText, showToast, t]);
+  }, [importText, showToast, t, reloadStatus]);
   const onClear = useCallback(async () => {
     setClearError(null);
     setBusy(true);
@@ -304,13 +346,19 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       setExportJson('');
       const language = resetPreferencesAfterClear();
       setPanel('none');
-      showToast(translate(language, 'settings.cleared'), 'info');
+      try {
+        await scheduleReminders([], DEFAULT_APP_SETTINGS);
+        reloadStatus();
+        showToast(translate(language, 'settings.cleared'), 'info');
+      } catch {
+        showToast(translate(language, 'inventory.scheduleError'), 'error');
+      }
     } catch {
       setClearError(t('settings.clearError'));
     } finally {
       setBusy(false);
     }
-  }, [resetPreferencesAfterClear, showToast, t]);
+  }, [resetPreferencesAfterClear, showToast, t, reloadStatus]);
   return (
     <View style={styles.screen} testID="settings-screen">
       <Header
@@ -449,6 +497,66 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
                   />
                 </View>
               </View>
+              {reminders && (
+                <>
+                  {status ? (
+                    <>
+                      <Text style={styles.sheetText}>
+                        {t(
+                          status.permission && status.channel
+                            ? 'settings.active'
+                            : 'settings.blocked',
+                        )}
+                      </Text>
+                      <Text style={styles.sheetText}>
+                        {t('settings.diagnostics', {
+                          permission: t(status.permission ? 'settings.on' : 'settings.off'),
+                          channel: t(status.channel ? 'settings.on' : 'settings.off'),
+                          battery: t(status.battery ? 'settings.on' : 'settings.off'),
+                          restricted: t(status.restricted ? 'settings.on' : 'settings.off'),
+                        })}
+                      </Text>
+                      {status.permission && status.channel && (
+                        <Text style={styles.sheetText}>
+                          {status.next
+                            ? t('settings.next', {
+                                date: new Date(status.next).toLocaleString(locale, {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                }),
+                              })
+                            : t('settings.noNext')}
+                        </Text>
+                      )}
+                    </>
+                  ) : (
+                    <Text style={styles.sheetText}>{t('settings.noStatus')}</Text>
+                  )}
+                  <Button
+                    variant="tonal"
+                    label={t('settings.testReminder')}
+                    onPress={() => {
+                      void reminders
+                        ?.testNotification()
+                        .then(ok =>
+                          showToast(
+                            t(ok ? 'settings.testSent' : 'settings.blocked'),
+                            ok ? 'info' : 'error',
+                          ),
+                        )
+                        .catch(() => showToast(t('settings.testFailed'), 'error'));
+                    }}
+                  />
+                  <Button
+                    variant="secondary"
+                    label={t('settings.openNotifications')}
+                    onPress={() => reminders?.openSettings()}
+                  />
+                </>
+              )}
               <Button
                 label={t('settings.save')}
                 size="lg"

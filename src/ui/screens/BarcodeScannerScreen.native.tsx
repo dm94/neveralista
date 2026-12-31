@@ -1,8 +1,17 @@
-import React, {useRef} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {Button} from '../components/Button';
+import React, {useRef, useState} from 'react';
+import {
+  AppState,
+  PermissionsAndroid,
+  Platform,
+  Linking,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import {Header} from '../components/Header';
-import {normalizeScannedCode} from './scanBarcode.logic';
+import {normalizeScannedCode, queueCode} from './scanBarcode.logic';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useI18n} from '../i18n/useI18n';
 const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() => {
@@ -16,10 +25,30 @@ const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() =>
 })();
 export function BarcodeScannerScreen({
   navigation,
+  route,
 }: RootStackScreenProps<'Scan'>): React.JSX.Element {
   const {theme} = useTheme();
   const {t} = useI18n();
   const styles = makeStyles(theme);
+  const [allowed, setAllowed] = useState<boolean | null>(Platform.OS === 'android' ? null : true);
+  React.useEffect(() => {
+    if (Platform.OS !== 'android' || !CameraOrNull) {
+      return;
+    }
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        void PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA)
+          .then(setAllowed)
+          .catch(() => setAllowed(false));
+      }
+    });
+    void PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA)
+      .then(result => setAllowed(result === 'granted'))
+      .catch(() => setAllowed(false));
+    return () => subscription.remove();
+  }, []);
+  const [codes, setCodes] = useState<string[]>([]);
+  const multiple = route.params?.multiple;
   const done = useRef(false);
   const handleReadCode = (event: {
     nativeEvent: {
@@ -31,6 +60,10 @@ export function BarcodeScannerScreen({
     }
     const ean = normalizeScannedCode(event.nativeEvent.codeStringValue);
     if (ean === null) {
+      return;
+    }
+    if (multiple) {
+      setCodes(prev => queueCode(prev, ean));
       return;
     }
     done.current = true;
@@ -50,11 +83,21 @@ export function BarcodeScannerScreen({
         onBack={() => navigation.goBack()}
         testID="scan-header"
       />
-      {CameraOrNull === null ? (
+      {allowed === false ? (
+        <View style={styles.center}>
+          <Text style={styles.centerHint}>{t('stock.needCamera')}</Text>
+          <Button
+            label={t('settings.title')}
+            onPress={() => {
+              void Linking.openSettings();
+            }}
+          />
+        </View>
+      ) : CameraOrNull === null ? (
         <View style={styles.center}>
           <Text style={styles.centerHint}>{t('scan.noModule')}</Text>
         </View>
-      ) : (
+      ) : allowed === null ? null : (
         <View style={styles.cameraWrap}>
           <CameraOrNull
             style={StyleSheet.absoluteFill}
@@ -69,6 +112,19 @@ export function BarcodeScannerScreen({
           </Text>
         </View>
       )}
+      {multiple && allowed && (
+        <View style={styles.centerControls}>
+          <Text style={styles.centerHint}>{codes[codes.length - 1]}</Text>
+          <Button
+            label={t('stock.review', {count: codes.length})}
+            disabled={!codes.length}
+            onPress={() => {
+              done.current = true;
+              navigation.navigate({name: ROUTES.ADD, params: {codes, position: 0}, merge: true});
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -79,6 +135,7 @@ const makeStyles = (theme: ReturnType<typeof useTheme>['theme']) =>
       width: '100%',
       backgroundColor: theme.colors.bg,
     },
+    centerControls: {padding: theme.spacing[4]},
     center: {
       flex: 1,
       alignItems: 'center',

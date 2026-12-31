@@ -10,6 +10,7 @@ export interface ShoppingRepository {
   getById(id: string): Promise<ShoppingItem | null>;
   save(item: ShoppingItem): Promise<'saved' | 'duplicate'>;
   remove(id: string): Promise<void>;
+  removePurchased(snapshot: readonly ShoppingItem[]): Promise<void>;
   replaceAll(items: readonly ShoppingItem[]): Promise<void>;
 }
 export interface EanRepository {

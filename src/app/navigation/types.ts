@@ -5,10 +5,14 @@ export type RootStackParamList = {
   Add:
     | {
         productId?: string;
+        duplicate?: import('../../domain/types').Product;
+        purchases?: readonly import('../../domain/types').ShoppingItem[];
+        codes?: readonly string[];
+        position?: number;
         scannedEan?: string | undefined;
       }
     | undefined;
-  Scan: undefined;
+  Scan: {multiple?: boolean} | undefined;
   Settings: undefined;
   Privacy: undefined;
 };

@@ -2,7 +2,7 @@ import {buildNotificationPlan, daysUntilExpiry} from '../domain/freshness';
 import type {AppSettings, NotificationPlanEntry, Product} from '../domain/types';
 import type {NotificationState} from '../data/repositories/notificationStateRepository';
 import type {NotificationStateRepository} from '../data/repositories/repositoryFactory';
-import {t} from '../i18n';
+import {t, type TFunction} from '../i18n';
 export function utcDayKey(ms: number): string {
   const d = new Date(ms);
   const y = d.getUTCFullYear();
@@ -115,6 +115,7 @@ export async function openAppSync(
 export function expiryLabel(
   product: Product,
   nowMs: number,
+  translate: TFunction = t,
 ): {
   readonly text: string;
   readonly daysLeft: number | null;
@@ -122,26 +123,34 @@ export function expiryLabel(
   const days = daysUntilExpiry(product, nowMs);
   if (days === null) {
     return {
-      text: t('notif.noDate'),
+      text: translate('notif.noDate'),
       daysLeft: null,
+    };
+  }
+  if (product.bestBefore && days >= 0) {
+    return {
+      text: translate(days === 0 ? 'stock.bestToday' : 'stock.bestIn', {days}),
+      daysLeft: days,
     };
   }
   if (days < 0) {
     return {
-      text: t('notif.expiredAgo', {
-        days: -days,
-      }),
+      text: product.bestBefore
+        ? translate('stock.pastBest')
+        : translate('notif.expiredAgo', {
+            days: -days,
+          }),
       daysLeft: days,
     };
   }
   if (days === 0) {
     return {
-      text: t('notif.expiresToday'),
+      text: translate('notif.expiresToday'),
       daysLeft: 0,
     };
   }
   return {
-    text: t('notif.expiresInShort', {
+    text: translate('notif.expiresInShort', {
       days,
     }),
     daysLeft: days,
