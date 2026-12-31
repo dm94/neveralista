@@ -129,3 +129,4 @@ android/app/release/
 *.jks
 
 /MEJORAS_PENDIENTES.md
+__pycache__/

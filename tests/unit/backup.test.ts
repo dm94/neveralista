@@ -1,4 +1,4 @@
-import {createBackup, parseBackup} from '../../src/data/storage/backup';
+import {createBackup, parseBackup, restoreBackup} from '../../src/data/storage/backup';
 import {
   createProtectedSettings,
   visionEndpoint,
@@ -9,7 +9,13 @@ import {DEFAULT_APP_SETTINGS} from '../../src/domain/types';
 import {createMockAsyncStorage} from './mockAsyncStorage';
 import type {MockAsyncStorage} from './mockAsyncStorage';
 import type {AsyncStorageInterface} from '../../src/data/repositories/AsyncStorageRepository';
-import {KEY_SETTINGS} from '../../src/data/storage/keys';
+import {
+  KEY_SETTINGS,
+  KEY_PRODUCTS,
+  KEY_TEMPLATES,
+  KEY_EAN,
+  KEY_SHOPPING,
+} from '../../src/data/storage/keys';
 const product: Product = {
   id: 'p-1',
   name: 'Leche',
@@ -145,5 +151,67 @@ describe('protectedSettings', () => {
   });
   it('normaliza el endpoint', () => {
     expect(visionEndpoint(' https://api.openai.com/v1/// ')).toBe('https://api.openai.com/v1');
+  });
+});
+
+describe('file restore', () => {
+  function setup() {
+    const values = new Map<string, string>([
+      [KEY_PRODUCTS, 'old products'],
+      [KEY_SETTINGS, 'private'],
+      [KEY_SHOPPING, 'old shopping'],
+      [KEY_EAN, 'old codes'],
+    ]);
+    const storage = {
+      multiSet: jest.fn(async (entries: [string, string][]) => {
+        for (const [key, value] of entries) {
+          values.set(key, value);
+        }
+      }),
+      multiGet: jest.fn(async (keys: string[]) =>
+        keys.map(key => [key, values.get(key) ?? null] as const),
+      ),
+      removeItem: jest.fn(async (key: string) => {
+        values.delete(key);
+      }),
+    };
+    return {values, storage};
+  }
+  const data = {products: [product], ean: {[ean.ean]: ean}};
+  it('submits one transaction on Android and keeps shopping when absent', async () => {
+    const {values, storage} = setup();
+    await restoreBackup(data, storage, true);
+    expect(storage.multiSet).toHaveBeenCalledTimes(1);
+    expect(values.get(KEY_PRODUCTS)).toBe(JSON.stringify(data.products));
+    expect(values.get(KEY_EAN)).toBe(JSON.stringify(data.ean));
+    expect(values.get(KEY_TEMPLATES)).toBe('[]');
+    expect(values.get(KEY_SHOPPING)).toBe('old shopping');
+    expect(values.get(KEY_SETTINGS)).toBe('private');
+  });
+  it('rejects oversized UTF-8 rows before writing on Android', async () => {
+    const {storage} = setup();
+    await expect(
+      restoreBackup({...data, products: [{...product, notes: 'ñ'.repeat(1000001)}]}, storage, true),
+    ).rejects.toThrow();
+    expect(storage.multiSet).not.toHaveBeenCalled();
+  });
+  it('restores previous values on a non-transactional write failure', async () => {
+    const {values, storage} = setup();
+    const previous = new Map(values);
+    storage.multiSet.mockImplementationOnce(async entries => {
+      for (const [key, value] of entries) {
+        values.set(key, value);
+      }
+      throw new Error('full');
+    });
+    await expect(restoreBackup({...data, shopping: []}, storage, false)).rejects.toThrow('full');
+    expect(values).toEqual(previous);
+  });
+  it('rejects duplicate ids, accepts a BOM and strips API secrets even from extended records', () => {
+    const extra = {...product, visionApiKey: 'secret', apiKey: 'secret'};
+    const json = createBackup([extra], {});
+    expect(json).not.toContain('secret');
+    expect(parseBackup('\uFEFF' + json).ok).toBe(true);
+    expect(parseBackup(createBackup([product, product], {})).ok).toBe(false);
   });
 });

@@ -82,7 +82,7 @@ export function isProduct(v: unknown): v is Product {
   if (typeof v.id !== 'string' || v.id.length === 0) {
     return false;
   }
-  if (typeof v.name !== 'string' || v.name.length === 0) {
+  if (typeof v.name !== 'string' || v.name.trim().length === 0) {
     return false;
   }
   if (!isQuantity(v.quantity)) {
@@ -100,7 +100,10 @@ export function isProduct(v: unknown): v is Product {
   if (v.ean !== undefined && !validateEan(v.ean).valid) {
     return false;
   }
-  if (v.expiresAt !== undefined && !isFiniteNumber(v.expiresAt)) {
+  if (
+    v.expiresAt !== undefined &&
+    (!isFiniteNumber(v.expiresAt) || !Number.isFinite(new Date(v.expiresAt).getTime()))
+  ) {
     return false;
   }
   if (v.bestBefore !== undefined && typeof v.bestBefore !== 'boolean') {

@@ -11,7 +11,7 @@ import java.util.Calendar
 
 
 class ReminderPackage : ReactPackage {
-    override fun createNativeModules(context: ReactApplicationContext) = listOf(ReminderModule(context))
+    override fun createNativeModules(context: ReactApplicationContext) = listOf(ReminderModule(context), BackupFiles(context))
     override fun createViewManagers(context: ReactApplicationContext) = emptyList<ViewManager<*, *>>()
 }
 

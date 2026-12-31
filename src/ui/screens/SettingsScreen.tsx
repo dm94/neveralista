@@ -1,5 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {AppState, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {backupFiles} from '../../services/backupFiles';
+import {AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useTheme} from '../theme/useTheme';
 import type {Theme, ThemeMode} from '../theme/tokens';
@@ -9,8 +11,8 @@ import type {Language, MessageKey} from '../../i18n';
 import {translate} from '../../i18n';
 import {repositories, clearLocalData} from '../../data/repositories/repositoryFactory';
 import {DEFAULT_APP_SETTINGS, type AppSettings} from '../../domain/types';
-import {readCatalog, saveCatalog} from '../../data/storage/catalog';
-import {createBackup, parseBackup} from '../../data/storage/backup';
+import {readCatalog} from '../../data/storage/catalog';
+import {createBackup, parseBackup, restoreBackup, type BackupData} from '../../data/storage/backup';
 import {Header} from '../components/Header';
 import {Button} from '../components/Button';
 import {Card} from '../components/Card';
@@ -196,7 +198,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
   } | null>(null);
   const [panel, setPanel] = useState<SettingsPanel>('none');
   const [exportJson, setExportJson] = useState('');
-  const [importText, setImportText] = useState('');
+  const [preview, setPreview] = useState<BackupData | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [clearError, setClearError] = useState<string | null>(null);
   useEffect(() => {
@@ -292,31 +294,67 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       showToast(t('settings.exportError'), 'error');
     }
   }, [showToast, t]);
-  const onImport = useCallback(async () => {
-    const parsed = parseBackup(importText);
-    if (!parsed.ok) {
-      setImportError(parsed.error);
+  const exportFile = async (share: boolean) => {
+    if (busy) {
       return;
     }
-    setImportError(null);
     setBusy(true);
     try {
-      const current = await repositories.productRepository.list();
-      for (const product of current) {
-        await repositories.productRepository.remove(product.id);
+      const saved = share
+        ? await backupFiles.share?.(exportJson)
+        : await backupFiles.save(exportJson);
+      if (saved) {
+        setPanel('none');
+        setExportJson('');
+        if (!share) {
+          showToast(t('backup.saved'), 'info');
+        }
       }
-      for (const product of parsed.value.products) {
-        await repositories.productRepository.save(product);
+    } catch {
+      setPanel('none');
+      setExportJson('');
+      showToast(t('settings.exportError'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const chooseFile = async () => {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    setImportError(null);
+    try {
+      const raw = await backupFiles.select();
+      if (raw === null) {
+        return;
       }
-      await saveCatalog(parsed.value.templates ?? []);
-      await repositories.eanRepository.replaceAll(Object.values(parsed.value.ean));
-      if (parsed.value.shopping !== undefined) {
-        await repositories.shoppingRepository.replaceAll(parsed.value.shopping);
+      const parsed = parseBackup(raw);
+      setPreview(parsed.ok ? parsed.value : null);
+      if (!parsed.ok) {
+        setImportError(parsed.error);
       }
-      setImportText('');
+      setPanel('import');
+    } catch {
+      setPreview(null);
+      setImportError(t('backup.unreadable'));
+      setPanel('import');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onImport = useCallback(async () => {
+    if (!preview || busy) {
+      return;
+    }
+    setBusy(true);
+    setImportError(null);
+    try {
+      await restoreBackup(preview, AsyncStorage, Platform.OS === 'android');
+      setPreview(null);
       setPanel('none');
       try {
-        await scheduleReminders(parsed.value.products, await repositories.settingsRepository.get());
+        await scheduleReminders(preview.products, await repositories.settingsRepository.get());
         reloadStatus();
       } catch {
         showToast(t('inventory.scheduleError'), 'error');
@@ -324,25 +362,30 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       }
       showToast(
         t('settings.imported', {
-          products: parsed.value.products.length,
-          codes: Object.keys(parsed.value.ean).length,
+          products: preview.products.length,
+          codes: Object.keys(preview.ean).length,
         }),
         'info',
       );
-    } catch {
-      setImportError(t('settings.importError'));
+    } catch (error) {
+      setImportError(
+        error instanceof Error && error.message === t('backup.tooLarge')
+          ? error.message
+          : t('settings.importError'),
+      );
     } finally {
       setBusy(false);
     }
-  }, [importText, showToast, t, reloadStatus]);
+  }, [preview, busy, showToast, t, reloadStatus]);
   const onClear = useCallback(async () => {
     setClearError(null);
     setBusy(true);
     try {
+      await backupFiles.clearCache();
       await clearLocalData();
       setForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS));
       setErrors(validateSettingsForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS)));
-      setImportText('');
+      setPreview(null);
       setExportJson('');
       const language = resetPreferencesAfterClear();
       setPanel('none');
@@ -591,8 +634,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
                 title={t('settings.import')}
                 hint={t('settings.importHint')}
                 onPress={() => {
-                  setImportError(null);
-                  setPanel('import');
+                  void chooseFile();
                 }}
                 testID="settings-import-button"
               />
@@ -623,18 +665,35 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       <BottomSheet
         title={t('settings.exportSheetTitle')}
         visible={panel === 'export'}
-        onClose={() => setPanel('none')}
+        onClose={() => {
+          if (!busy) {
+            setPanel('none');
+            setExportJson('');
+          }
+        }}
         testID="settings-export-sheet">
         <View style={styles.sheetBody}>
           <Text style={styles.sheetText}>{t('settings.exportSheetBody')}</Text>
-          <ScrollView
-            nestedScrollEnabled={true}
-            style={styles.codeScroll}
-            contentContainerStyle={styles.codeScrollContent}>
-            <Text selectable={true} style={styles.code} testID="settings-export-json">
-              {exportJson}
-            </Text>
-          </ScrollView>
+          <Button
+            label={t('backup.save')}
+            loading={busy}
+            disabled={busy}
+            onPress={() => {
+              void exportFile(false);
+            }}
+            testID="backup-save"
+          />
+          {backupFiles.share && (
+            <Button
+              label={t('backup.share')}
+              variant="secondary"
+              disabled={busy}
+              onPress={() => {
+                void exportFile(true);
+              }}
+              testID="backup-share"
+            />
+          )}
         </View>
       </BottomSheet>
 
@@ -646,22 +705,27 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
             return;
           }
           setImportError(null);
+          setPreview(null);
           setPanel('none');
         }}
         testID="settings-import-sheet">
         <View style={styles.sheetBody}>
-          <Text style={styles.sheetText}>{t('settings.importSheetBody')}</Text>
-          <TextInput
-            label={t('settings.importLabel')}
-            value={importText}
-            disabled={busy}
-            onChangeText={text => {
-              setImportText(text);
-              setImportError(null);
-            }}
-            multiline={true}
-            testID="settings-import-input"
-          />
+          {preview && (
+            <>
+              <Text style={styles.sheetText}>{t('settings.importSheetBody')}</Text>
+              <Text style={styles.sheetText} testID="backup-preview">
+                {t('backup.summary', {
+                  products: preview.products.length,
+                  codes: Object.keys(preview.ean).length,
+                  templates: preview.templates?.length ?? 0,
+                })}
+                {'\n'}
+                {preview.shopping
+                  ? t('backup.shopping', {items: preview.shopping.length})
+                  : t('backup.keepShopping')}
+              </Text>
+            </>
+          )}
           {importError !== null && (
             <View style={styles.sheetError} accessibilityRole="alert">
               <AlertIcon size={16} color={theme.colors.danger} />
@@ -670,13 +734,24 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
               </Text>
             </View>
           )}
+          {preview && (
+            <Button
+              label={t('settings.importConfirm')}
+              onPress={() => {
+                void onImport();
+              }}
+              disabled={busy}
+              testID="settings-import-confirm"
+            />
+          )}
           <Button
-            label={t('settings.importConfirm')}
+            variant="secondary"
+            label={t('common.cancel')}
+            disabled={busy}
             onPress={() => {
-              void onImport();
+              setPreview(null);
+              setPanel('none');
             }}
-            disabled={busy || importText.trim().length === 0}
-            testID="settings-import-confirm"
           />
         </View>
       </BottomSheet>
@@ -869,20 +944,5 @@ const makeStyles = (theme: Theme) =>
       ...theme.typography.label,
       color: theme.colors.onDangerSoft,
       flex: 1,
-    },
-    codeScroll: {
-      maxHeight: 280,
-      borderRadius: theme.radius.sm,
-      borderWidth: 1,
-      borderColor: theme.colors.outline,
-      backgroundColor: theme.colors.surfaceMuted,
-    },
-    codeScrollContent: {
-      padding: theme.spacing[3],
-    },
-    code: {
-      ...theme.typography.caption,
-      color: theme.colors.onBg,
-      fontFamily: 'monospace',
     },
   });

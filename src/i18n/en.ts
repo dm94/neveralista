@@ -188,9 +188,9 @@ export const en = {
   'settings.dataSection': 'Data and privacy',
   'settings.dataHint': 'Backup, privacy and deletion.',
   'settings.export': 'Export backup',
-  'settings.exportHint': 'Copy products, barcodes, shopping list, favorites and suggestions.',
+  'settings.exportHint': 'Save or share products, barcodes, shopping list and favorites.',
   'settings.import': 'Import backup',
-  'settings.importHint': 'Restore a backup and replace current data.',
+  'settings.importHint': 'Choose a file and review which data will be replaced.',
   'settings.privacy': 'Privacy policy',
   'settings.privacyHint': 'What is stored and what is sent.',
   'settings.clear': 'Delete local data',
@@ -202,10 +202,18 @@ export const en = {
   'settings.clearError': 'Could not delete the data',
   'settings.exportSheetTitle': 'Backup',
   'settings.exportSheetBody':
-    'Copy the text and keep it somewhere safe. It does not include the API key.',
+    'Unencrypted JSON file. Settings and API keys are excluded. Keep the file in a safe place.',
   'settings.importSheetBody':
-    'Paste the text of a backup. It replaces the current inventory and barcodes. If included, the shopping list is also replaced.',
-  'settings.importLabel': 'Backup content',
+    'This replaces inventory, barcodes and suggestions, including favorites. Your settings and API key will stay unchanged.',
+  'backup.tooLarge': 'This backup exceeds the Android storage limit. No data was changed.',
+  'backup.save': 'Save file',
+  'backup.share': 'Share file',
+  'backup.saved': 'Backup saved',
+  'backup.unreadable': 'Cannot read the file. Choose a backup up to 16 MB.',
+  'backup.summary': 'Products · {products}\nBarcodes · {codes}\nSuggestions · {templates}',
+  'backup.shopping': 'Shopping list will be replaced · {items} items',
+  'backup.keepShopping':
+    'This backup does not include shopping items. Your current list will be kept.',
   'settings.importConfirm': 'Replace data',
   'settings.clearTitle': 'Delete local data',
   'settings.clearSheetBody':

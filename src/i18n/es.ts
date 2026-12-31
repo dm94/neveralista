@@ -189,9 +189,9 @@ export const es: Record<TranslationKey, string> = {
   'settings.dataSection': 'Datos y privacidad',
   'settings.dataHint': 'Copia de seguridad, privacidad y borrado.',
   'settings.export': 'Exportar copia',
-  'settings.exportHint': 'Copia productos, códigos, compra, favoritos y sugerencias.',
+  'settings.exportHint': 'Guarda o comparte productos, códigos, compra y favoritos.',
   'settings.import': 'Importar copia',
-  'settings.importHint': 'Restaura una copia y reemplaza los datos actuales.',
+  'settings.importHint': 'Selecciona un archivo y revisa qué datos se reemplazarán.',
   'settings.privacy': 'Política de privacidad',
   'settings.privacyHint': 'Qué se guarda y qué se envía.',
   'settings.clear': 'Borrar datos locales',
@@ -203,10 +203,18 @@ export const es: Record<TranslationKey, string> = {
   'settings.clearError': 'No se pudieron borrar los datos',
   'settings.exportSheetTitle': 'Copia de seguridad',
   'settings.exportSheetBody':
-    'Copia el texto y guárdalo en un lugar seguro. No incluye la API key.',
+    'Archivo JSON sin cifrar. No incluye los ajustes ni la clave de API. Guarda la copia en un lugar seguro.',
   'settings.importSheetBody':
-    'Pega el texto de una copia. Se reemplazan el inventario y los códigos de barras actuales. Si la copia incluye una lista de la compra, también se reemplaza.',
-  'settings.importLabel': 'Contenido de la copia',
+    'Se reemplazarán el inventario, los códigos y las sugerencias, incluidos los favoritos. Se conservarán tus ajustes y tu clave de API.',
+  'backup.tooLarge':
+    'La copia supera el límite de almacenamiento de Android. No se modificaron los datos.',
+  'backup.save': 'Guardar archivo',
+  'backup.share': 'Compartir archivo',
+  'backup.saved': 'Copia guardada',
+  'backup.unreadable': 'No se pudo leer el archivo. Elige una copia de hasta 16 MB.',
+  'backup.summary': 'Productos · {products}\nCódigos · {codes}\nSugerencias · {templates}',
+  'backup.shopping': 'Se reemplazará la lista de la compra · {items} artículos',
+  'backup.keepShopping': 'La copia no incluye la compra. Se conservará tu lista actual.',
   'settings.importConfirm': 'Reemplazar datos',
   'settings.clearTitle': 'Borrar datos locales',
   'settings.clearSheetBody':

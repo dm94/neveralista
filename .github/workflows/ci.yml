@@ -100,8 +100,8 @@ jobs:
           restore-keys: |
             android-${{ runner.os }}-${{ hashFiles('android/gradlew') }}
 
-      - name: Assemble debug + release APKs
-        run: ./gradlew assembleDebug assembleRelease
+      - name: Run Android tests and build APKs and Play bundle
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease
         working-directory: android
 
       - name: Verify APK contents
@@ -113,7 +113,7 @@ jobs:
           done
           unzip -p android/app/build/outputs/apk/release/app-release-unsigned.apk assets/index.android.bundle > "$RUNNER_TEMP/release.bundle"
           test -s "$RUNNER_TEMP/release.bundle"
-          python3 scripts/verify-android-release.py android/app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 scripts/verify-android-release.py android/app/build/outputs/apk/release/app-release-unsigned.apk android/app/build/outputs/bundle/release/app-release.aab
 
       # Debug: NO JS inside — requires Metro (development).
       - name: Upload debug APK artifact
