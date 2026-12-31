@@ -333,6 +333,37 @@ export function FridgeIcon({size = 24, color}: IconProps): React.JSX.Element {
   );
 }
 
+export function HomeIcon({size = 24, color}: IconProps): React.JSX.Element {
+  const stroke = Math.max(2, Math.round(size / 11));
+  return (
+    <Frame size={size}>
+      <View
+        style={{
+          width: size * 0.82,
+          height: size * 0.72,
+          borderWidth: stroke,
+          borderColor: color,
+          borderRadius: size * 0.12,
+          marginTop: size * 0.1,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          bottom: size * 0.14,
+          width: size * 0.34,
+          height: size * 0.4,
+          borderWidth: stroke,
+          borderBottomWidth: 0,
+          borderColor: color,
+          borderTopLeftRadius: size * 0.12,
+          borderTopRightRadius: size * 0.12,
+        }}
+      />
+    </Frame>
+  );
+}
+
 export function BagIcon({size = 24, color}: IconProps): React.JSX.Element {
   const stroke = Math.max(2, Math.round(size / 10));
   return (

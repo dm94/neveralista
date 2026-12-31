@@ -4,6 +4,16 @@ import type {AppSettings, ExpiryStatus, Product} from '../../domain/types';
 import {getExpiryStatus, sortProductsByExpiry} from '../../domain/freshness';
 import {expiryLabel} from '../../services/notifications';
 import type {ProductRepository} from '../../data/repositories/types';
+import type {InventoryFilter, InventorySort} from '../../domain/inventoryView';
+export {
+  DEFAULT_INVENTORY_VIEW,
+  INVENTORY_FILTERS,
+  INVENTORY_SORTS,
+  isInInventoryViewDefault,
+  isInventoryFilter,
+  isInventorySort,
+} from '../../domain/inventoryView';
+export type {InventoryFilter, InventorySort} from '../../domain/inventoryView';
 export type RowAccent = 'primary' | 'accent' | 'danger';
 export interface InventoryRow {
   readonly product: Product;
@@ -65,7 +75,6 @@ export function buildInventoryRows(
     };
   });
 }
-export type InventoryFilter = 'all' | ExpiryStatus;
 export interface InventoryCounts {
   readonly all: number;
   readonly expired: number;
@@ -117,6 +126,29 @@ export function filterInventoryRows(
     }
     return normalizeSearchText(row.product.name).includes(normalizedQuery);
   });
+}
+export function sortInventoryRows(
+  rows: readonly InventoryRow[],
+  sort: InventorySort,
+): readonly InventoryRow[] {
+  if (sort === 'expiry') {
+    return rows;
+  }
+  const indexed = rows.map((row, index) => ({
+    row,
+    index,
+  }));
+  indexed.sort((a, b) => {
+    if (sort === 'name') {
+      const order = normalizeSearchText(a.row.product.name).localeCompare(
+        normalizeSearchText(b.row.product.name),
+      );
+      return order !== 0 ? order : a.index - b.index;
+    }
+    const diff = b.row.product.addedAt - a.row.product.addedAt;
+    return diff !== 0 ? diff : a.index - b.index;
+  });
+  return indexed.map(entry => entry.row);
 }
 export function groupInventoryRowsByStatus(
   rows: readonly InventoryRow[],

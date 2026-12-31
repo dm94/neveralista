@@ -64,6 +64,9 @@ def start():
 
 def offline():
     start()
+    if find("onboarding-card"):
+        tap("onboarding-skip")
+    tap("home-tab-inventory")
     find("inventory-empty-state")
     tap("inventory-add-button")
     tap("add-manual-button", True)
@@ -93,6 +96,7 @@ def offline():
 
 def restore(filename):
     start()
+    tap("home-tab-inventory")
     find("inventory-empty-state")
     tap("inventory-settings-button")
     tap("settings-import-button", True)

@@ -1,9 +1,21 @@
 import {formatQuantity} from '../i18n/units';
 import {reminders, scheduleReminders} from '../../services/reminders';
 import {displayDate} from './addProduct.logic';
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Pressable, ScrollView, SectionList, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  Alert,
+  Animated,
+  Pressable,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {Swipeable} from 'react-native-gesture-handler';
 import {useFocusEffect} from '@react-navigation/native';
+import {hapticLight} from '../theme/haptics';
+import {readInventoryView, saveInventoryView} from '../../data/storage/viewState';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
@@ -27,8 +39,13 @@ import {
   filterInventoryRows,
   groupInventoryRowsByStatus,
   removeProduct,
+  sortInventoryRows,
+  INVENTORY_FILTERS,
+  INVENTORY_SORTS,
+  isInInventoryViewDefault,
   type InventoryFilter,
   type InventoryRow,
+  type InventorySort,
 } from './inventory.logic';
 import {readCatalog, saveCatalog} from '../../data/storage/catalog';
 import {catalogKey} from '../../domain/catalog';
@@ -113,8 +130,17 @@ function filterLabel(filter: InventoryFilter, t: TFunction): string {
       return sectionTitle(filter, t);
   }
 }
-const FILTERS: readonly InventoryFilter[] = ['all', 'expired', 'soon', 'ok', 'none'];
-export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): React.JSX.Element {
+const FILTERS: readonly InventoryFilter[] = INVENTORY_FILTERS;
+export interface InventoryFilterRequest {
+  readonly filter: InventoryFilter;
+  readonly nonce: number;
+}
+export function InventoryScreen({
+  navigation,
+  filterRequest,
+}: RootStackScreenProps<'Home'> & {
+  readonly filterRequest?: InventoryFilterRequest | null;
+}): React.JSX.Element {
   const {theme} = useTheme();
   const {t, language} = useI18n();
   useEffect(() => {
@@ -132,6 +158,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const [undo, setUndo] = useState<Product | null>(null);
   const [failed, setFailed] = useState(false);
   const changing = React.useRef(false);
+  const viewTouched = useRef({filter: false, location: false, sort: false});
   const dismissUndo = useCallback(() => setUndo(null), []);
   useEffect(() => {
     if (!undo) {
@@ -146,6 +173,59 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const [restock, setRestock] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<InventoryFilter>('all');
+  const [sort, setSort] = useState<InventorySort>('expiry');
+  const [viewLoaded, setViewLoaded] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [selectionBusy, setSelectionBusy] = useState(false);
+  const undoAnim = useRef(new Animated.Value(0)).current;
+  const filterRequestRef = useRef(filterRequest);
+  filterRequestRef.current = filterRequest;
+  useEffect(() => {
+    let live = true;
+    void readInventoryView()
+      .then(view => {
+        if (live) {
+          const requested = filterRequestRef.current;
+          if (!viewTouched.current.filter) {
+            setFilter(requested ? requested.filter : view.filter);
+          }
+          if (!viewTouched.current.location) {
+            setLocation(requested ? null : view.location);
+          }
+          if (!viewTouched.current.sort) {
+            setSort(view.sort);
+          }
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) {
+          setViewLoaded(true);
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (viewLoaded) {
+      void saveInventoryView({filter, location, sort}).catch(() => undefined);
+    }
+  }, [viewLoaded, filter, location, sort]);
+  useEffect(() => {
+    if (filterRequest) {
+      setFilter(filterRequest.filter);
+      setLocation(null);
+      setQuery('');
+    }
+  }, [filterRequest]);
+  useEffect(() => {
+    Animated.timing(undoAnim, {
+      toValue: undo ? 1 : 0,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+  }, [undo, undoAnim]);
   const refresh = useCallback(async () => {
     setNowMs(Date.now());
     try {
@@ -155,6 +235,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
       ]);
       setProducts(list);
       setSettings(currentSettings);
+      setSelectedIds(prev => prev.filter(id => list.some(product => product.id === id)));
       void scheduleReminders(list, currentSettings).catch(() => {
         console.warn(t('inventory.scheduleError'));
       });
@@ -179,10 +260,13 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
   const counts = useMemo(() => countInventoryStatuses(rows), [rows]);
   const visibleRows = useMemo(
     () =>
-      filterInventoryRows(rows, filter, query).filter(
-        row => !location || row.product.location === location,
+      sortInventoryRows(
+        filterInventoryRows(rows, filter, query).filter(
+          row => !location || row.product.location === location,
+        ),
+        sort,
       ),
-    [rows, filter, query, location],
+    [rows, filter, query, location, sort],
   );
   const sections = useMemo<readonly InventorySection[]>(
     () =>
@@ -193,11 +277,26 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
       })),
     [visibleRows, t],
   );
-  const hasActiveFilter = !!location || filter !== 'all' || query.trim().length > 0;
+  const hasActiveFilter =
+    !!location || filter !== 'all' || query.trim().length > 0 || sort !== 'expiry';
+  const changeFilter = useCallback((next: InventoryFilter) => {
+    viewTouched.current.filter = true;
+    setFilter(next);
+  }, []);
+  const changeLocation = useCallback((next: StorageLocation | null) => {
+    viewTouched.current.location = true;
+    setLocation(next);
+  }, []);
+  const changeSort = useCallback((next: InventorySort) => {
+    viewTouched.current.sort = true;
+    setSort(next);
+  }, []);
   const clearFilters = useCallback(() => {
+    viewTouched.current = {filter: true, location: true, sort: true};
     setLocation(null);
     setFilter('all');
     setQuery('');
+    setSort('expiry');
   }, []);
   const setBusy = useCallback((id: string, busy: boolean) => {
     setBusyIds(prev => (busy ? [...prev, id] : prev.filter(busyId => busyId !== id)));
@@ -227,11 +326,15 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
           await restoreProduct(product, repositories);
         }
         await refresh();
+        if (action !== 'restore') {
+          hapticLight();
+        }
         if (action !== 'restore' && navigation.isFocused()) {
           setRestock(action === 'consume' && (value ?? 1) >= product.quantity.value);
           setUndo(product);
         }
       } catch {
+        await refresh();
         setFailed(true);
       } finally {
         changing.current = false;
@@ -283,6 +386,128 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
     },
     [buyingIds, setBuying, t],
   );
+  const selecting = selectedIds.length > 0;
+  const selectedProducts = useMemo(
+    () => products.filter(product => selectedIds.includes(product.id)),
+    [products, selectedIds],
+  );
+  const toggleSelect = useCallback((id: string) => {
+    hapticLight();
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(selectedId => selectedId !== id) : [...prev, id],
+    );
+  }, []);
+  const consumeSelected = useCallback(async () => {
+    if (changing.current || selectionBusy || selectedProducts.length === 0) {
+      return;
+    }
+    changing.current = true;
+    setUndo(null);
+    setSelectionBusy(true);
+    setFailed(false);
+    const completed: string[] = [];
+    try {
+      for (const product of selectedProducts) {
+        if (product.quantity.value <= 1) {
+          try {
+            await saveCatalog(await readCatalog(products));
+          } catch {
+            console.warn(t('stock.catalogError'));
+          }
+        }
+        await consumeProduct(product, repositories);
+        completed.push(product.id);
+      }
+      const count = selectedProducts.length;
+      setSelectedIds([]);
+      await refresh();
+      hapticLight();
+      setBuyToast(t('inventory.consumeMany', {count}));
+    } catch {
+      if (completed.length > 0) {
+        setSelectedIds(prev => prev.filter(id => !completed.includes(id)));
+        await refresh();
+      }
+      setFailed(true);
+    } finally {
+      changing.current = false;
+      setSelectionBusy(false);
+    }
+  }, [products, refresh, selectedProducts, selectionBusy, t]);
+  const buySelected = useCallback(async () => {
+    if (selectionBusy || selectedProducts.length === 0) {
+      return;
+    }
+    setSelectionBusy(true);
+    setFailed(false);
+    try {
+      let added = 0;
+      for (const product of selectedProducts) {
+        const item = createShoppingItem({
+          name: product.name,
+          quantity: product.quantity.value,
+          unit: product.unit,
+        });
+        if ((await repositories.shoppingRepository.save(item)) === 'saved') {
+          added += 1;
+        }
+      }
+      setSelectedIds([]);
+      setBuyToast(t('inventory.buyMany', {count: added}));
+    } catch {
+      setFailed(true);
+    } finally {
+      setSelectionBusy(false);
+    }
+  }, [selectedProducts, selectionBusy, t]);
+  const confirmRemoveSelected = useCallback(() => {
+    if (changing.current || selectionBusy || selectedProducts.length === 0) {
+      return;
+    }
+    const targets = selectedProducts;
+    Alert.alert(
+      t('inventory.removeTitle'),
+      t('inventory.removeManyConfirm', {count: targets.length}),
+      [
+        {text: t('common.cancel'), style: 'cancel'},
+        {
+          text: t('inventory.remove'),
+          style: 'destructive',
+          onPress: () => {
+            if (changing.current) {
+              return;
+            }
+            changing.current = true;
+            void (async () => {
+              setUndo(null);
+              setSelectionBusy(true);
+              setFailed(false);
+              const completed: string[] = [];
+              try {
+                for (const product of targets) {
+                  await removeProduct(product, repositories);
+                  completed.push(product.id);
+                }
+                const count = targets.length;
+                setSelectedIds([]);
+                await refresh();
+                setBuyToast(t('inventory.removeMany', {count}));
+              } catch {
+                if (completed.length > 0) {
+                  setSelectedIds(prev => prev.filter(id => !completed.includes(id)));
+                  await refresh();
+                }
+                setFailed(true);
+              } finally {
+                changing.current = false;
+                setSelectionBusy(false);
+              }
+            })();
+          },
+        },
+      ],
+    );
+  }, [refresh, selectedProducts, selectionBusy, t]);
   const isEmpty = rows.length === 0;
   const subtitle = isEmpty
     ? undefined
@@ -313,118 +538,228 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
             displayDate(row.product.expiresAt),
         );
       }
+      const selected = selectedIds.includes(row.product.id);
       return (
-        <Card>
-          <View style={[styles.cardLayout, isRowCard && styles.cardLayoutRow]}>
-            <Pressable
-              style={styles.infoRow}
-              accessibilityRole="button"
-              disabled={busy}
-              onPress={() => {
-                if (!busy) {
-                  navigation.navigate(ROUTES.ADD, {
-                    productId: row.product.id,
-                  });
-                }
-              }}
-              testID={`inventory-card-${row.product.id}`}
-              accessibilityLabel={t('inventory.editA11y', {
-                name: row.product.name,
-                expiry: row.expiryText,
-              })}>
-              <View
-                style={[
-                  styles.statusTile,
-                  {
-                    backgroundColor: status.background,
-                  },
-                ]}>
-                {status.icon}
-              </View>
-              <View style={styles.info}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {row.product.name}
-                </Text>
-                <View style={styles.metaRow}>
-                  <View
-                    style={[
-                      styles.badge,
-                      {
-                        backgroundColor: status.background,
-                      },
-                    ]}>
-                    <View
-                      style={[
-                        styles.badgeDot,
-                        {
-                          backgroundColor: status.foreground,
-                        },
-                      ]}
-                    />
-                    <Text
-                      style={[
-                        styles.badgeText,
-                        {
-                          color: status.foreground,
-                        },
-                      ]}>
-                      {row.expiryText}
-                    </Text>
-                  </View>
-                  <Text style={styles.meta}>{metaParts.join(' · ')}</Text>
-                </View>
-              </View>
-            </Pressable>
-            <View style={[styles.actions, isRowCard && styles.actionsRow]}>
-              <Button
-                variant="tonal"
-                size="sm"
-                label={t('inventory.consume')}
-                icon={<CheckIcon size={16} color={theme.colors.onPrimarySoft} />}
-                accessibilityLabel={t('inventory.consumeA11y', {
-                  name: row.product.name,
-                })}
+        <Swipeable
+          overshootRight={false}
+          renderRightActions={() => (
+            <View style={styles.swipeActions}>
+              <Pressable
                 onPress={() => {
                   void onConsume(row.product);
                 }}
-                loading={busy}
-                disabled={busy}
-                style={isRowCard ? undefined : styles.actionFlex}
-                testID={`inventory-consume-${row.product.id}`}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t('inventory.buy')}
-                icon={<BagIcon size={16} color={theme.colors.onBg} />}
-                accessibilityLabel={t('inventory.buyA11y', {
+                accessibilityRole="button"
+                accessibilityLabel={t('inventory.consumeA11y', {
                   name: row.product.name,
                 })}
-                onPress={() => {
-                  void onBuy(row.product);
-                }}
-                loading={buying}
-                disabled={busy || buying}
-                style={isRowCard ? undefined : styles.actionFlex}
-                testID={`inventory-buy-${row.product.id}`}
-              />
-              <IconButton
-                label={t('inventory.removeA11y', {
-                  name: row.product.name,
-                })}
-                icon={<TrashIcon size={18} color={theme.colors.onBgMuted} />}
-                variant="ghost"
-                size="sm"
+                testID={`inventory-swipe-consume-${row.product.id}`}
+                style={[
+                  styles.swipeAction,
+                  {
+                    backgroundColor: theme.colors.primarySoft,
+                  },
+                ]}>
+                <CheckIcon size={18} color={theme.colors.onPrimarySoft} />
+                <Text style={[styles.swipeText, {color: theme.colors.onPrimarySoft}]}>
+                  {t('inventory.actionConsume')}
+                </Text>
+              </Pressable>
+              <Pressable
                 onPress={() => setPendingRemove(row.product)}
-                disabled={busy}
-                testID={`inventory-remove-${row.product.id}`}
-              />
+                accessibilityRole="button"
+                accessibilityLabel={t('inventory.removeA11y', {
+                  name: row.product.name,
+                })}
+                testID={`inventory-swipe-remove-${row.product.id}`}
+                style={[
+                  styles.swipeAction,
+                  {
+                    backgroundColor: theme.colors.dangerSoft,
+                  },
+                ]}>
+                <TrashIcon size={18} color={theme.colors.onDangerSoft} />
+                <Text style={[styles.swipeText, {color: theme.colors.onDangerSoft}]}>
+                  {t('inventory.actionRemove')}
+                </Text>
+              </Pressable>
             </View>
-          </View>
-        </Card>
+          )}>
+          <Card style={selected ? styles.cardSelected : undefined}>
+            <View style={[styles.cardLayout, isRowCard && styles.cardLayoutRow]}>
+              <Pressable
+                style={styles.infoRow}
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => {
+                  if (busy) {
+                    return;
+                  }
+                  if (selecting) {
+                    toggleSelect(row.product.id);
+                  } else {
+                    navigation.navigate(ROUTES.ADD, {
+                      productId: row.product.id,
+                    });
+                  }
+                }}
+                onLongPress={() => {
+                  if (!busy) {
+                    toggleSelect(row.product.id);
+                  }
+                }}
+                accessibilityState={{
+                  disabled: busy,
+                  selected,
+                }}
+                accessibilityHint={t('inventory.swipeHint')}
+                accessibilityActions={[
+                  {name: 'consume', label: t('inventory.consume')},
+                  {name: 'remove', label: t('inventory.remove')},
+                  {name: 'select', label: t('inventory.selectA11y', {name: row.product.name})},
+                ]}
+                onAccessibilityAction={event => {
+                  switch (event.nativeEvent.actionName) {
+                    case 'consume':
+                      onConsume(row.product);
+                      break;
+                    case 'remove':
+                      setPendingRemove(row.product);
+                      break;
+                    case 'select':
+                      toggleSelect(row.product.id);
+                      break;
+                    default:
+                      break;
+                  }
+                }}
+                testID={`inventory-card-${row.product.id}`}
+                accessibilityLabel={
+                  selecting
+                    ? t('inventory.selectA11y', {name: row.product.name})
+                    : t('inventory.editA11y', {
+                        name: row.product.name,
+                        expiry: row.expiryText,
+                      })
+                }>
+                <View
+                  style={[
+                    styles.statusTile,
+                    {
+                      backgroundColor: status.background,
+                    },
+                  ]}>
+                  {status.icon}
+                </View>
+                <View style={styles.info}>
+                  <Text style={styles.name} numberOfLines={2}>
+                    {row.product.name}
+                  </Text>
+                  <View style={styles.metaRow}>
+                    <View
+                      style={[
+                        styles.badge,
+                        {
+                          backgroundColor: status.background,
+                        },
+                      ]}>
+                      <View
+                        style={[
+                          styles.badgeDot,
+                          {
+                            backgroundColor: status.foreground,
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.badgeText,
+                          {
+                            color: status.foreground,
+                          },
+                        ]}>
+                        {row.expiryText}
+                      </Text>
+                    </View>
+                    <Text style={styles.meta}>{metaParts.join(' · ')}</Text>
+                  </View>
+                </View>
+                {selecting && (
+                  <View
+                    style={[
+                      styles.selectMark,
+                      {
+                        borderColor: selected ? theme.colors.primary : theme.colors.outlineStrong,
+                        backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
+                      },
+                    ]}>
+                    {selected && <CheckIcon size={14} color={theme.colors.onPrimary} />}
+                  </View>
+                )}
+              </Pressable>
+              <View style={[styles.actions, isRowCard && styles.actionsRow]}>
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  label={t('inventory.consume')}
+                  icon={<CheckIcon size={16} color={theme.colors.onPrimarySoft} />}
+                  accessibilityLabel={t('inventory.consumeA11y', {
+                    name: row.product.name,
+                  })}
+                  onPress={() => {
+                    void onConsume(row.product);
+                  }}
+                  loading={busy}
+                  disabled={busy}
+                  style={isRowCard ? undefined : styles.actionFlex}
+                  testID={`inventory-consume-${row.product.id}`}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label={t('inventory.buy')}
+                  icon={<BagIcon size={16} color={theme.colors.onBg} />}
+                  accessibilityLabel={t('inventory.buyA11y', {
+                    name: row.product.name,
+                  })}
+                  onPress={() => {
+                    void onBuy(row.product);
+                  }}
+                  loading={buying}
+                  disabled={busy || buying}
+                  style={isRowCard ? undefined : styles.actionFlex}
+                  testID={`inventory-buy-${row.product.id}`}
+                />
+                <IconButton
+                  label={t('inventory.removeA11y', {
+                    name: row.product.name,
+                  })}
+                  icon={<TrashIcon size={18} color={theme.colors.onBgMuted} />}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setPendingRemove(row.product)}
+                  disabled={busy}
+                  testID={`inventory-remove-${row.product.id}`}
+                />
+              </View>
+            </View>
+          </Card>
+        </Swipeable>
       );
     },
-    [busyIds, buyingIds, isRowCard, navigation, onBuy, onConsume, styles, t, theme],
+    [
+      busyIds,
+      buyingIds,
+      isRowCard,
+      navigation,
+      onBuy,
+      onConsume,
+      selectedIds,
+      selecting,
+      styles,
+      t,
+      theme,
+      toggleSelect,
+    ],
   );
   const total = pending?.quantity.value ?? 0;
   const left = remainingQuantity(total, parseConsumption(amount));
@@ -465,7 +800,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
               count={count}
               variant={filter === item ? 'selected' : 'default'}
               dotColor={dotColor}
-              onPress={() => setFilter(item)}
+              onPress={() => changeFilter(item)}
               disabled={item !== 'all' && count === 0}
               accessibilityLabel={`${filterLabel(item, t)}, ${count}`}
               testID={`inventory-filter-${item}`}
@@ -484,18 +819,48 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
               key={place}
               variant={location === place ? 'selected' : 'default'}
               label={t(`stock.${place}`)}
-              onPress={() => setLocation(location === place ? null : place)}
+              onPress={() => changeLocation(location === place ? null : place)}
             />
           ))}
         </ScrollView>
       )}
-      {hasActiveFilter && (
-        <Text style={styles.showing}>
-          {t('inventory.showing', {
-            shown: visibleRows.length,
-            total: rows.length,
+      <View style={styles.sortRow}>
+        <Text style={styles.sortLabel}>{t('inventory.sortLabel')}</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}>
+          {INVENTORY_SORTS.map(option => {
+            const label = t(`inventory.sort.${option}`);
+            return (
+              <Chip
+                key={option}
+                label={label}
+                variant={sort === option ? 'selected' : 'default'}
+                accessibilityLabel={t('inventory.sortA11y', {label})}
+                onPress={() => changeSort(option)}
+                testID={`inventory-sort-${option}`}
+              />
+            );
           })}
-        </Text>
+        </ScrollView>
+      </View>
+      {hasActiveFilter && (
+        <View style={styles.activeFilterRow}>
+          <Text style={styles.showing}>
+            {t('inventory.showing', {
+              shown: visibleRows.length,
+              total: rows.length,
+            })}
+          </Text>
+          {!isInInventoryViewDefault({filter, location, sort}) && (
+            <Chip
+              label={t('inventory.clearFilters')}
+              onPress={clearFilters}
+              testID="inventory-reset-view"
+            />
+          )}
+        </View>
       )}
     </View>
   );
@@ -517,8 +882,70 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
         secondaryActionTestID="inventory-settings-button"
         testID="inventory-header"
       />
+      {selecting && (
+        <View
+          style={[
+            styles.selectionBar,
+            {
+              backgroundColor: theme.colors.primarySoft,
+            },
+          ]}
+          accessibilityRole="toolbar"
+          accessibilityLabel={t('inventory.selectionBar')}
+          testID="inventory-selection-bar">
+          <Text style={styles.selectionCount} accessibilityLiveRegion="polite">
+            {t('inventory.selected', {count: selectedIds.length})}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.selectionActions}>
+            <Chip
+              label={t('inventory.consume')}
+              disabled={selectionBusy}
+              onPress={() => {
+                void consumeSelected();
+              }}
+              testID="inventory-selection-consume"
+            />
+            <Chip
+              label={t('inventory.buy')}
+              disabled={selectionBusy}
+              onPress={() => {
+                void buySelected();
+              }}
+              testID="inventory-selection-buy"
+            />
+            <Chip
+              label={t('inventory.remove')}
+              disabled={selectionBusy}
+              onPress={confirmRemoveSelected}
+              testID="inventory-selection-remove"
+            />
+            <Chip
+              label={t('common.cancel')}
+              onPress={() => setSelectedIds([])}
+              testID="inventory-selection-cancel"
+            />
+          </ScrollView>
+        </View>
+      )}
       {undo && (
-        <View style={styles.confirm}>
+        <Animated.View
+          style={[
+            styles.confirm,
+            {
+              opacity: undoAnim,
+              transform: [
+                {
+                  translateY: undoAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-8, 0],
+                  }),
+                },
+              ],
+            },
+          ]}>
           <Button
             size="sm"
             variant="tonal"
@@ -538,7 +965,7 @@ export function InventoryScreen({navigation}: RootStackScreenProps<'Home'>): Rea
               }}
             />
           )}
-        </View>
+        </Animated.View>
       )}
       {isEmpty ? (
         <EmptyState
@@ -818,5 +1245,68 @@ const makeStyles = (theme: Theme) =>
     },
     confirmActions: {
       gap: theme.spacing[2],
+    },
+    cardSelected: {
+      borderColor: theme.colors.primary,
+      borderWidth: 2,
+    },
+    selectMark: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    },
+    swipeActions: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      gap: theme.spacing[1],
+      paddingLeft: theme.spacing[1],
+    },
+    swipeAction: {
+      minWidth: 76,
+      borderRadius: theme.radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: theme.spacing[2],
+      gap: 2,
+    },
+    swipeText: {
+      ...theme.typography.caption,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    sortRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing[2],
+    },
+    sortLabel: {
+      ...theme.typography.caption,
+      fontWeight: '600',
+      color: theme.colors.onBgMuted,
+    },
+    activeFilterRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: theme.spacing[2],
+    },
+    selectionBar: {
+      paddingHorizontal: theme.spacing[4],
+      paddingVertical: theme.spacing[2],
+      gap: theme.spacing[2],
+    },
+    selectionCount: {
+      ...theme.typography.label,
+      fontWeight: '700',
+      color: theme.colors.onPrimarySoft,
+    },
+    selectionActions: {
+      gap: theme.spacing[2],
+      paddingRight: theme.spacing[4],
     },
   });

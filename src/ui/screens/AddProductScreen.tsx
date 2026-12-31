@@ -4,6 +4,7 @@ import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {useResponsive} from '../theme/interaction';
+import {hapticSuccess} from '../theme/haptics';
 import {repositories} from '../../data/repositories/repositoryFactory';
 import {readCatalog, saveCatalog} from '../../data/storage/catalog';
 import {catalogKey, remember, purchasedProduct, transfer} from '../../domain/catalog';
@@ -349,6 +350,7 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
           });
         } catch {}
       }
+      hapticSuccess();
       advance();
     } catch (error) {
       const message = purchase

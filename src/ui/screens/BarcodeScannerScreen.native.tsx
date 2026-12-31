@@ -12,6 +12,7 @@ import {
 import {useTheme} from '../theme/useTheme';
 import {Header} from '../components/Header';
 import {normalizeScannedCode, queueCode} from './scanBarcode.logic';
+import {hapticSuccess} from '../theme/haptics';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
 import {useI18n} from '../i18n/useI18n';
 const CameraOrNull: React.ComponentType<Record<string, unknown>> | null = (() => {
@@ -62,6 +63,7 @@ export function BarcodeScannerScreen({
     if (ean === null) {
       return;
     }
+    hapticSuccess();
     if (multiple) {
       setCodes(prev => queueCode(prev, ean));
       return;

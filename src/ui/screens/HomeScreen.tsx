@@ -1,15 +1,18 @@
-import React, {useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {Platform, Pressable, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {useTheme} from '../theme/useTheme';
 import type {Theme} from '../theme/tokens';
 import {focusRing, useInteraction, useResponsive} from '../theme/interaction';
 import {ROUTES, type RootStackScreenProps} from '../../app/navigation/types';
-import {InventoryScreen} from './InventoryScreen';
+import type {InventoryFilter} from '../../domain/inventoryView';
+import {readOnboardingDone, saveOnboardingDone} from '../../data/storage/viewState';
+import {DashboardScreen} from './DashboardScreen';
+import {InventoryScreen, type InventoryFilterRequest} from './InventoryScreen';
 import {ShoppingListScreen} from './ShoppingListScreen';
 import {useI18n} from '../i18n/useI18n';
-import {BagIcon, FridgeIcon, SlidersIcon} from '../components/icons';
-type HomeTab = 'inventory' | 'shopping';
-type NavIcon = 'inventory' | 'shopping';
+import {BagIcon, FridgeIcon, HomeIcon, PlusIcon, SlidersIcon} from '../components/icons';
+type HomeTab = 'home' | 'inventory' | 'shopping';
+type NavIcon = 'home' | 'inventory' | 'shopping';
 type Props = RootStackScreenProps<'Home'>;
 function NavButton({
   active,
@@ -41,6 +44,7 @@ function NavButton({
       accessibilityState={{
         selected: active,
       }}
+      accessibilityLabel={label}
       testID={testID}
       style={[
         compact ? styles.tab : styles.sideNavItem,
@@ -53,12 +57,15 @@ function NavButton({
         },
         focusRing(focused, theme.colors.primary),
       ]}>
-      {icon === 'inventory' ? (
+      {icon === 'home' ? (
+        <HomeIcon size={20} color={color} />
+      ) : icon === 'inventory' ? (
         <FridgeIcon size={20} color={color} />
       ) : (
         <BagIcon size={20} color={color} />
       )}
       <Text
+        numberOfLines={1}
         style={[
           compact ? styles.tabText : styles.sideNavText,
           {
@@ -87,16 +94,79 @@ export function HomeScreen(props: Props): React.JSX.Element {
           flexBasis: 'auto' as const,
         }
       : null;
-  const [tab, setTab] = useState<HomeTab>('inventory');
-  const {hovered, focused, hoverHandlers, focusHandlers} = useInteraction();
+  const [tab, setTab] = useState<HomeTab>('home');
+  const [introVisible, setIntroVisible] = useState(false);
+  const [filterRequest, setFilterRequest] = useState<InventoryFilterRequest | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readOnboardingDone()
+      .then(done => {
+        if (live) {
+          setIntroVisible(!done);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const dismissIntro = useCallback(() => {
+    setIntroVisible(false);
+    void saveOnboardingDone(true).catch(() => undefined);
+  }, []);
+  const openInventory = useCallback((filter: InventoryFilter) => {
+    setFilterRequest({
+      filter,
+      nonce: Date.now(),
+    });
+    setTab('inventory');
+  }, []);
+  const addInteraction = useInteraction();
+  const settingsInteraction = useInteraction();
   const content = (
     <View key="content" style={styles.content}>
-      {tab === 'inventory' ? (
-        <InventoryScreen navigation={navigation} route={props.route} />
+      {tab === 'home' ? (
+        <DashboardScreen
+          navigation={navigation}
+          onOpenInventory={openInventory}
+          onOpenShopping={() => setTab('shopping')}
+          introVisible={introVisible}
+          onDismissIntro={dismissIntro}
+        />
+      ) : tab === 'inventory' ? (
+        <InventoryScreen
+          navigation={navigation}
+          route={props.route}
+          filterRequest={filterRequest}
+        />
       ) : (
         <ShoppingListScreen navigation={navigation} />
       )}
     </View>
+  );
+  const addButton = (
+    <Pressable
+      onPress={() => navigation.navigate(ROUTES.ADD)}
+      onHoverIn={addInteraction.hoverHandlers.onHoverIn}
+      onHoverOut={addInteraction.hoverHandlers.onHoverOut}
+      onFocus={addInteraction.focusHandlers.onFocus}
+      onBlur={addInteraction.focusHandlers.onBlur}
+      accessibilityRole="button"
+      accessibilityLabel={t('nav.addProduct')}
+      testID="home-tab-add"
+      style={[
+        isWide ? styles.sideAdd : styles.tabAdd,
+        {
+          backgroundColor: addInteraction.hovered
+            ? theme.colors.primaryPressed
+            : theme.colors.primary,
+          borderColor: addInteraction.focused ? theme.colors.onBg : 'transparent',
+        },
+        focusRing(addInteraction.focused, theme.colors.primary),
+      ]}>
+      <PlusIcon size={20} color={theme.colors.onPrimary} />
+      {isWide && <Text style={styles.sideAddText}>{t('nav.addProduct')}</Text>}
+    </Pressable>
   );
   if (isWide) {
     return (
@@ -109,6 +179,13 @@ export function HomeScreen(props: Props): React.JSX.Element {
             <Text style={styles.brandName}>NeveraLista</Text>
           </View>
           <View style={styles.sideNav}>
+            <NavButton
+              active={tab === 'home'}
+              icon="home"
+              label={t('nav.home')}
+              onPress={() => setTab('home')}
+              testID="home-tab-home"
+            />
             <NavButton
               active={tab === 'inventory'}
               icon="inventory"
@@ -124,20 +201,23 @@ export function HomeScreen(props: Props): React.JSX.Element {
               testID="home-tab-shopping"
             />
           </View>
+          {addButton}
           <Pressable
             onPress={() => navigation.navigate(ROUTES.SETTINGS)}
-            onHoverIn={hoverHandlers.onHoverIn}
-            onHoverOut={hoverHandlers.onHoverOut}
-            onFocus={focusHandlers.onFocus}
-            onBlur={focusHandlers.onBlur}
+            onHoverIn={settingsInteraction.hoverHandlers.onHoverIn}
+            onHoverOut={settingsInteraction.hoverHandlers.onHoverOut}
+            onFocus={settingsInteraction.focusHandlers.onFocus}
+            onBlur={settingsInteraction.focusHandlers.onBlur}
             accessibilityRole="button"
             accessibilityLabel={t('inventory.openSettings')}
             style={[
               styles.sideFooter,
               {
-                backgroundColor: hovered ? theme.colors.surfaceMuted : 'transparent',
+                backgroundColor: settingsInteraction.hovered
+                  ? theme.colors.surfaceMuted
+                  : 'transparent',
               },
-              focusRing(focused, theme.colors.primary),
+              focusRing(settingsInteraction.focused, theme.colors.primary),
             ]}>
             <SlidersIcon size={18} color={theme.colors.onBgMuted} />
             <Text style={styles.sideFooterText}>{t('nav.settings')}</Text>
@@ -150,7 +230,15 @@ export function HomeScreen(props: Props): React.JSX.Element {
   return (
     <View style={[styles.screen, webViewport]} testID="home-screen">
       {content}
-      <View style={styles.tabBar}>
+      <View style={styles.tabBar} accessibilityRole="tablist">
+        <NavButton
+          active={tab === 'home'}
+          icon="home"
+          label={t('nav.home')}
+          onPress={() => setTab('home')}
+          testID="home-tab-home"
+          compact={true}
+        />
         <NavButton
           active={tab === 'inventory'}
           icon="inventory"
@@ -167,6 +255,7 @@ export function HomeScreen(props: Props): React.JSX.Element {
           testID="home-tab-shopping"
           compact={true}
         />
+        {addButton}
       </View>
     </View>
   );
@@ -189,7 +278,7 @@ const makeStyles = (theme: Theme) =>
       borderRightColor: theme.colors.outline,
       paddingHorizontal: theme.spacing[4],
       paddingVertical: theme.spacing[5],
-      gap: theme.spacing[5],
+      gap: theme.spacing[4],
     },
     brand: {
       flexDirection: 'row',
@@ -227,6 +316,22 @@ const makeStyles = (theme: Theme) =>
       ...theme.typography.label,
       fontSize: 15,
     },
+    sideAdd: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: theme.spacing[2],
+      minHeight: 44,
+      paddingHorizontal: theme.spacing[3],
+      borderRadius: theme.radius.md,
+      borderWidth: 1,
+      cursor: 'pointer',
+    },
+    sideAddText: {
+      ...theme.typography.label,
+      fontWeight: '700',
+      color: theme.colors.onPrimary,
+    },
     sideFooter: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -247,26 +352,38 @@ const makeStyles = (theme: Theme) =>
     },
     tabBar: {
       flexDirection: 'row',
-      gap: theme.spacing[2],
+      alignItems: 'stretch',
+      gap: theme.spacing[1],
       borderTopWidth: 1,
       borderTopColor: theme.colors.outline,
       backgroundColor: theme.colors.surface,
-      paddingHorizontal: theme.spacing[3],
+      paddingHorizontal: theme.spacing[2],
       paddingTop: theme.spacing[2],
       paddingBottom: theme.spacing[2],
     },
     tab: {
       flex: 1,
-      flexDirection: 'row',
+      flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: theme.spacing[2],
-      minHeight: 46,
+      gap: 2,
+      minHeight: 48,
+      paddingHorizontal: theme.spacing[1],
       borderRadius: theme.radius.md,
       cursor: 'pointer',
     },
     tabText: {
       ...theme.typography.caption,
-      fontSize: 13,
+      fontSize: 12,
+      textAlign: 'center',
+    },
+    tabAdd: {
+      width: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radius.md,
+      borderWidth: 1,
+      cursor: 'pointer',
     },
   });

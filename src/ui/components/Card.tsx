@@ -43,6 +43,7 @@ export function Card({
   const shadow = isInteractive && hovered && !pressed ? theme.shadows[2] : theme.shadows[1];
   const body = (
     <View
+      testID={testID}
       style={[
         styles.base,
         {
@@ -77,7 +78,6 @@ export function Card({
         onBlur={focusHandlers.onBlur}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        testID={testID}
         style={[styles.stretch, focusRing(focused, theme.colors.primary)]}>
         {body}
       </Pressable>

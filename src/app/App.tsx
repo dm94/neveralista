@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {StatusBar, StyleSheet, View} from 'react-native';
 import {NavigationContainer, DarkTheme, DefaultTheme} from '@react-navigation/native';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {ThemeProvider} from '../ui/theme/ThemeContext';
 import {useTheme} from '../ui/theme/useTheme';
 import {RootNavigator} from './navigation/RootNavigator';
@@ -74,9 +75,11 @@ function ThemedApp(): React.JSX.Element {
 }
 export function App(): React.JSX.Element {
   return (
-    <ThemeProvider>
-      <ThemedApp />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{flex: 1}}>
+      <ThemeProvider>
+        <ThemedApp />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 export default App;
