@@ -1,81 +1,52 @@
 # NeveraLista
 
-[Download APK](https://github.com/dm94/neveralista/releases/latest/download/app-release.apk) · [Website](https://dm94.github.io/neveralista/) · [Obtainium](https://dm94.github.io/neveralista/obtainium/)
+See what’s in your fridge, what expires next and what to buy on your next trip. NeveraLista works offline on Android, with no account required. Available in English and Spanish.
 
-Fridge inventory with **photo → AI → confirmation**, expiry alerts and
-barcodes (EAN). **Offline-first MVP:** no backend, no accounts, one
-user, data stored locally on the device.
+**[Download the Android APK](https://github.com/dm94/neveralista/releases/latest/download/app-release.apk)** · [Install with Obtainium](https://dm94.github.io/neveralista/obtainium/) · [Release notes](https://github.com/dm94/neveralista/releases/latest) · [Website](https://dm94.github.io/neveralista/)
 
-> Stack: React Native CLI 0.77.3 + strict TypeScript + React Native Web + Jest.
+<p>
+  <img src="docs/play/screenshots/en/01-inventory.png" width="30%" alt="Fridge inventory sorted by expiry date">
+  <img src="docs/play/screenshots/en/02-shopping.png" width="30%" alt="Shopping list with pending and purchased items">
+  <img src="docs/play/screenshots/en/04-add.png" width="30%" alt="Options to add food by photo, barcode or manual entry">
+</p>
 
----
+## From the grocery bag to the next shopping trip
 
-## Android 1.0.1
+1. **Add your groceries.** Tap **+** and enter a name, quantity and expiry date. You can also scan a barcode or take a photo of the label. Review and edit the details before saving.
+2. **See what to use first.** The inventory puts expired items first, followed by those expiring soonest. Products without a date stay at the bottom.
+3. **Set a daily reminder.** In Settings, choose a time and how many days in advance to get a warning. Allow Android notifications to receive a summary of expired and soon-to-expire items.
+4. **Restock as you go.** Update quantities as you use things up. Add items to your shopping list directly from the inventory and check them off at the store.
 
-[Distribution checklist](ANDROID_DISTRIBUTION.md) · [Privacy](https://dm94.github.io/neveralista/privacy/) · [Security](SECURITY.md)
+## Your data and optional online features
 
-Keep an inventory and shopping list in English or Spanish. Export and restore local JSON backups.
+Your inventory, shopping list and reminders work offline. NeveraLista stores your data on your device. **Before switching phones or uninstalling**, export a JSON backup from Settings. You can import it on the new device.
 
-### Working features
+- **Barcodes.** NeveraLista remembers products you’ve saved with a barcode. For an unfamiliar code, you can approve a lookup on [Open Food Facts](https://world.openfoodfacts.org/) or enter the details yourself.
+- **Photo recognition.** Configure an OpenAI-compatible vision service in Settings. You choose whether to send each photo to that service. It can suggest a product name, quantity and expiry date. Always check the date against the label.
 
-| Capability   | Detail                                                                                                                                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inventory    | Products sorted by expiry (expired first, no date last) with status 🟢 🟡 🔴 ⚪ and label («Expires in 3d»). Actions **Consume** (subtract 1, remove when empty) and **Remove**                                             |
-| Add by photo | Camera or gallery (native on Android, `<input type=file>` on web) → vision AI suggests name/expiry/quantity → **the human confirms and edits** before saving                                                                |
-| Manual add   | Name, quantity with unit, date, optional EAN                                                                                                                                                                                |
-| EAN          | **Scan with the camera** (native reader, no AI) or typed. Learned local DB (instant pre-fill, no network) → if new, confirm a lookup with **Open Food Facts**; on save the local record is learned (`timesUsed` cumulative) |
-| Settings     | OpenAI-compatible vision API (base URL, model, masked API key), alert days (0–30), hour (0–23)                                                                                                                              |
-| Alerts       | Android schedules a daily summary at the chosen local time with expired products and those within the alert window. Requires notification permission. Battery saver may delay it. On web the alert shows when opening.      |
-| Editing      | Tap a product to change it. Enter the quantity with the keyboard and the date in DD/MM/YYYY format.                                                                                                                         |
+[Privacy policy](https://dm94.github.io/neveralista/privacy/) · [Report a security issue](SECURITY.md)
 
-### Out of MVP (phase 2)
+## Development
 
-- Recipes from fridge contents
-- iOS (parked; scaffolding regenerates with `npx react-native init` if resumed)
+NeveraLista uses React Native, TypeScript and Jest. To run it locally, install Node.js 20 or later and run `npm ci` from the repository root.
 
----
+### Android
 
-## Run
+Set up the Android SDK and JDK, then connect a device or start an emulator.
 
-```bash
-npm install
+```sh
+npm run android
+```
 
-# Tests, types, lint
-npm test
-npm run typecheck
-npm run typecheck:tests
-npm run lint:check
-npm run format:check
+For a debug APK, run `npm run android:apk:debug` and start Metro with `npm run dev`. For a standalone build, run `npm run android:apk`. The output at `android/app/build/outputs/apk/release/app-release-unsigned.apk` needs signing before installation.
 
-# Web (static bundle + dev server)
+### Web
+
+```sh
 npm run build:web
 npm run web
-
-# Connected Android (requires JDK/SDK + device/emulator)
-npm run android
-
-# Build standalone release APK (JS+Hermes embedded; no Metro needed)
-npm run android:apk
-# Output: android/app/build/outputs/apk/release/app-release-unsigned.apk
-
-# Build debug APK (for development with Metro)
-npm run android:apk:debug
-# Output: android/app/build/outputs/apk/debug/app-debug.apk
-
-# Install the signed APK downloaded from a release
-adb install -r app-release.apk
 ```
 
-## Architecture (summary)
+The web version uses a file picker for photos and shows expiry alerts when you open the app.
 
-```
-src/
-  domain/       # Pure: types, validation (EAN-13, dates), freshness, alert plan
-  data/         # AsyncStorage repositories (repository = only storage consumer)
-  services/     # External clients: vision (OpenAI-compatible), Open Food Facts
-  ui/           # Screens, components (design system), theme tokens
-  app/          # Navigation (pure JS stack) and App root
-```
-
-Rules: domain imports neither RN nor storage; screens never touch AsyncStorage
-directly (they go through repositories); AI **suggests**, human confirms.
+See the [contributing guide](CONTRIBUTING.md) for tests and code checks, and the [Android distribution guide](ANDROID_DISTRIBUTION.md) for signing and publishing.
