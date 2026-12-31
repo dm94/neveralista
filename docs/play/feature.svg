@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+<rect width="1024" height="500" fill="#11583d"/>
+<circle cx="847" cy="252" r="329" fill="#196948"/>
+<circle cx="840" cy="252" r="259" fill="#247a52"/>
+<g transform="translate(537 24) scale(.85)">
+<g fill="#fff9df">
+<path d="M116 200v-76q0-50 50-50h180q50 0 50 50v76Z"/>
+<path d="M116 218h280v156q0 48-48 48H164q-48 0-48-48Z"/>
+<rect x="149" y="406" width="41" height="37" rx="10"/><rect x="322" y="406" width="41" height="37" rx="10"/>
+</g>
+<path d="M157 133v33m0 89v56" fill="none" stroke="#11583d" stroke-width="21" stroke-linecap="round"/>
+<circle cx="345" cy="331" r="102" fill="#11583d"/>
+<circle cx="345" cy="331" r="86" fill="#fabc47"/>
+<path d="m303 332 29 29 56-62" stroke="#11583d" stroke-width="24" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M343 151q-66 3-65-48 62-2 65 48" fill="#78af53"/>
+<path d="M340 151q-5-82 85-91-1 86-85 91" fill="#bce873"/>
+</g>
+<g transform="translate(573 358) rotate(-23)">
+<path d="M-38 0Q-40-48 24-36T14 96Q-1 116-38 0" fill="#ff984b"/>
+<path d="M0-28Q-62-48-55-93Q-7-90 0-28M0-28Q-31-112 13-118Q40-96 0-28M0-28Q10-89 59-88Q58-49 0-28" fill="#bce873"/>
+<path d="M-31-3h26M-18 29H3" stroke="#dc5c27" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g transform="translate(930 170) rotate(21)">
+<circle r="49" fill="#ff765b"/><path d="M0-30l-36-7 24-8-8-24 23 19 25-16-9 24 20 11-27 1-13 22Z" fill="#104a35"/>
+<path d="M-28 1q-2 12 9 19" fill="none" stroke="#ffb88d" stroke-width="8" stroke-linecap="round"/></g>
+<path d="M565 75q0 32 31 32-31 0-31 32 0-32-31-32 31 0 31-32M944 314q0 24 24 24-24 0-24 24 0-24-24-24 24 0 24-24" fill="#fabc47"/>
+<g font-family="Segoe UI" fill="#fff9df">
+<text x="74" y="221" font-size="79" font-weight="800" letter-spacing="-3">Nevera<tspan fill="#bce873">Lista</tspan></text>
+<text x="80" y="286" font-size="34" font-weight="500">See what expires next.</text>
+<text x="80" y="332" font-size="34" font-weight="500">Plan your grocery run.</text>
+</g></svg>

@@ -1,6 +1,6 @@
 # NeveraLista Android distribution
 
-Package `com.neveralista` · version 1.0.0 · code 1
+Package `com.neveralista` · version 1.0.1 · code 2
 
 ## First release
 
@@ -15,7 +15,8 @@ Package `com.neveralista` · version 1.0.0 · code 1
 - [GitHub Pages](https://dm94.github.io/neveralista/) uses main /docs. Check the [privacy page](https://dm94.github.io/neveralista/privacy/) and [Obtainium guide](https://dm94.github.io/neveralista/obtainium/) after changes.
 - [x] Verify the QR code and import the GitHub source in Obtainium 1.7.6. It identified v1.0.0 as installed and latest, with the expected certificate and app-release.apk.
 - [ ] Test an upgrade through Obtainium when the next version ships.
-- [ ] Capture English and Spanish screenshots using sample products. Prepare a 512 × 512 icon and 1024 × 500 graphic.
+- [x] Prepare six 1080 × 1920 screenshots per language, a 512 × 512 store icon and localized 1024 × 500 feature graphics. See the [Play listing](docs/play/listing.md) and [Uptodown listing](docs/play/uptodown.md).
+- [x] Use the store artwork for adaptive and legacy Android launcher icons in 1.0.1.
 - [ ] Use the signed AAB for Play and the same GitHub APK for Uptodown. Review signing compatibility, privacy disclosures, audience and ratings before submission.
 
 ## Store copy

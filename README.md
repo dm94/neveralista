@@ -10,7 +10,7 @@ user, data stored locally on the device.
 
 ---
 
-## Android 1.0.0
+## Android 1.0.1
 
 [Distribution checklist](ANDROID_DISTRIBUTION.md) · [Privacy](https://dm94.github.io/neveralista/privacy/) · [Security](SECURITY.md)
 
