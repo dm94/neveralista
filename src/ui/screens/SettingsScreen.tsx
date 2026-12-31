@@ -6,6 +6,7 @@ import type {Theme, ThemeMode} from '../theme/tokens';
 import {focusRing, useInteraction, useResponsive} from '../theme/interaction';
 import {useI18n} from '../i18n/useI18n';
 import type {Language, MessageKey} from '../../i18n';
+import {translate} from '../../i18n';
 import {repositories, clearLocalData} from '../../data/repositories/repositoryFactory';
 import {DEFAULT_APP_SETTINGS, type AppSettings} from '../../domain/types';
 import {createBackup, parseBackup} from '../../data/storage/backup';
@@ -25,6 +26,7 @@ import {
   SlidersIcon,
   TrashIcon,
   UploadIcon,
+  AlertIcon,
 } from '../components/icons';
 import {
   isSettingsFormValid,
@@ -152,7 +154,7 @@ function ActionRow({
   );
 }
 export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): React.JSX.Element {
-  const {theme, preferences, setThemeMode} = useTheme();
+  const {theme, preferences, setThemeMode, resetPreferencesAfterClear} = useTheme();
   const {t, setLanguage} = useI18n();
   const {isCompact} = useResponsive();
   const styles = makeStyles(theme);
@@ -170,6 +172,8 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
   const [panel, setPanel] = useState<SettingsPanel>('none');
   const [exportJson, setExportJson] = useState('');
   const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const [clearError, setClearError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -257,9 +261,10 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
   const onImport = useCallback(async () => {
     const parsed = parseBackup(importText);
     if (!parsed.ok) {
-      showToast(parsed.error, 'error');
+      setImportError(parsed.error);
       return;
     }
+    setImportError(null);
     setBusy(true);
     try {
       const current = await repositories.productRepository.list();
@@ -283,22 +288,29 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
         'info',
       );
     } catch {
-      showToast(t('settings.importError'), 'error');
+      setImportError(t('settings.importError'));
     } finally {
       setBusy(false);
     }
   }, [importText, showToast, t]);
   const onClear = useCallback(async () => {
+    setClearError(null);
+    setBusy(true);
     try {
       await clearLocalData();
       setForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS));
       setErrors(validateSettingsForm(settingsFormFromSettings(DEFAULT_APP_SETTINGS)));
+      setImportText('');
+      setExportJson('');
+      const language = resetPreferencesAfterClear();
       setPanel('none');
-      showToast(t('settings.cleared'), 'info');
+      showToast(translate(language, 'settings.cleared'), 'info');
     } catch {
-      showToast(t('settings.clearError'), 'error');
+      setClearError(t('settings.clearError'));
+    } finally {
+      setBusy(false);
     }
-  }, [showToast, t]);
+  }, [resetPreferencesAfterClear, showToast, t]);
   return (
     <View style={styles.screen} testID="settings-screen">
       <Header
@@ -470,7 +482,10 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
                 icon={<UploadIcon size={18} color={theme.colors.primary} />}
                 title={t('settings.import')}
                 hint={t('settings.importHint')}
-                onPress={() => setPanel('import')}
+                onPress={() => {
+                  setImportError(null);
+                  setPanel('import');
+                }}
                 testID="settings-import-button"
               />
               <ActionRow
@@ -484,7 +499,10 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
                 icon={<TrashIcon size={18} color={theme.colors.danger} />}
                 title={t('settings.clear')}
                 hint={t('settings.clearHint')}
-                onPress={() => setPanel('clear')}
+                onPress={() => {
+                  setClearError(null);
+                  setPanel('clear');
+                }}
                 testID="settings-clear-button"
                 destructive={true}
                 last={true}
@@ -515,17 +533,35 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       <BottomSheet
         title={t('settings.import')}
         visible={panel === 'import'}
-        onClose={() => setPanel('none')}
+        onClose={() => {
+          if (busy) {
+            return;
+          }
+          setImportError(null);
+          setPanel('none');
+        }}
         testID="settings-import-sheet">
         <View style={styles.sheetBody}>
           <Text style={styles.sheetText}>{t('settings.importSheetBody')}</Text>
           <TextInput
             label={t('settings.importLabel')}
             value={importText}
-            onChangeText={setImportText}
+            disabled={busy}
+            onChangeText={text => {
+              setImportText(text);
+              setImportError(null);
+            }}
             multiline={true}
             testID="settings-import-input"
           />
+          {importError !== null && (
+            <View style={styles.sheetError} accessibilityRole="alert">
+              <AlertIcon size={16} color={theme.colors.danger} />
+              <Text style={styles.sheetErrorText} testID="settings-import-error">
+                {importError}
+              </Text>
+            </View>
+          )}
           <Button
             label={t('settings.importConfirm')}
             onPress={() => {
@@ -540,16 +576,32 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
       <BottomSheet
         title={t('settings.clearTitle')}
         visible={panel === 'clear'}
-        onClose={() => setPanel('none')}
+        onClose={() => {
+          if (busy) {
+            return;
+          }
+          setClearError(null);
+          setPanel('none');
+        }}
         testID="settings-clear-sheet">
         <View style={styles.sheetBody}>
           <Text style={styles.sheetText}>{t('settings.clearSheetBody')}</Text>
+          {clearError !== null && (
+            <View style={styles.sheetError} accessibilityRole="alert">
+              <AlertIcon size={16} color={theme.colors.danger} />
+              <Text style={styles.sheetErrorText} testID="settings-clear-error">
+                {clearError}
+              </Text>
+            </View>
+          )}
           <Button
             variant="destructive"
             label={t('settings.clearConfirm')}
             onPress={() => {
               void onClear();
             }}
+            disabled={busy}
+            loading={busy}
             testID="settings-clear-confirm"
           />
         </View>
@@ -560,7 +612,7 @@ export function SettingsScreen({navigation}: RootStackScreenProps<'Settings'>): 
           visible={true}
           message={toast.message}
           variant={toast.variant}
-          duration={0}
+          duration={4000}
           onDismiss={() => setToast(null)}
           testID="settings-toast"
         />
@@ -696,6 +748,19 @@ const makeStyles = (theme: Theme) =>
       ...theme.typography.caption,
       color: theme.colors.onBgMuted,
       lineHeight: 18,
+    },
+    sheetError: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing[2],
+      padding: theme.spacing[3],
+      borderRadius: theme.radius.sm,
+      backgroundColor: theme.colors.dangerSoft,
+    },
+    sheetErrorText: {
+      ...theme.typography.label,
+      color: theme.colors.onDangerSoft,
+      flex: 1,
     },
     codeScroll: {
       maxHeight: 280,

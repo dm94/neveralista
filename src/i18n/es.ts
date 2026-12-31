@@ -216,6 +216,7 @@ export const es: Record<TranslationKey, string> = {
   'vision.err.invalidProductJson': 'El modelo no devolvió un JSON de producto válido.',
   'vision.err.notObject': 'El modelo no devolvió un objeto JSON de producto.',
   'vision.err.noName': 'El modelo no identificó el nombre del producto.',
+  'vision.err.http': 'El servicio de visión respondió con error HTTP {status}.',
   'backup.empty': 'La copia está vacía.',
   'backup.invalidJson': 'La copia no es JSON válido.',
   'backup.badFormat': 'La copia no tiene el formato esperado.',

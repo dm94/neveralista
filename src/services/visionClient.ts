@@ -131,7 +131,11 @@ export async function recognizeProduct(
     clearTimeout(timer);
   }
   if (!response.ok) {
-    throw new Error(`El servicio de visión respondió con error HTTP ${response.status}.`);
+    throw new Error(
+      t('vision.err.http', {
+        status: response.status,
+      }),
+    );
   }
   let outer: unknown;
   try {

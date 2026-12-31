@@ -23,6 +23,7 @@ export interface ThemeContextValue {
   readonly theme: Theme;
   readonly preferences: Preferences;
   readonly isLoading: boolean;
+  resetPreferencesAfterClear(): Language;
   setThemeMode(mode: ThemeMode): void;
   setLanguage(language: Language): void;
 }
@@ -106,6 +107,11 @@ export function ThemeProvider({
       }),
     [updatePreferences],
   );
+  const resetPreferencesAfterClear = useCallback(() => {
+    const language = detectDeviceLanguage();
+    setPreferences({...DEFAULT_PREFERENCES, language});
+    return language;
+  }, []);
   const resolved = resolveMode(preferences, effectiveSystem);
   const theme = useMemo(() => makeTheme(resolved), [resolved]);
   const value = useMemo<ThemeContextValue>(
@@ -113,10 +119,11 @@ export function ThemeProvider({
       theme,
       preferences,
       isLoading,
+      resetPreferencesAfterClear,
       setThemeMode,
       setLanguage,
     }),
-    [theme, preferences, isLoading, setThemeMode, setLanguage],
+    [theme, preferences, isLoading, setThemeMode, setLanguage, resetPreferencesAfterClear],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

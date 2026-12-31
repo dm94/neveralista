@@ -310,6 +310,23 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
       </View>
     );
   }
+  const consentSheet = consent !== null && (
+    <AiConsent
+      photo={consent.kind === 'photo'}
+      endpoint={consent.kind === 'ean' ? OFF_BASE_URL : t('add.visionEndpoint')}
+      visible={true}
+      onCancel={() => setConsent(null)}
+      onSend={() => {
+        const current = consent;
+        setConsent(null);
+        if (current.kind === 'photo') {
+          void sendPhoto(current.base64, current.mimeType);
+        } else {
+          void lookupRemote(current.ean);
+        }
+      }}
+    />
+  );
   if (mode === 'menu') {
     return (
       <View style={styles.screen} testID="add-screen">
@@ -401,6 +418,7 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
             </View>
           </View>
         </ScrollView>
+        {consentSheet}
         {toast !== null && (
           <Toast
             visible={true}
@@ -559,23 +577,7 @@ function ProductEditor({navigation, route}: RootStackScreenProps<'Add'>): React.
           </View>
         </View>
       </ScrollView>
-      {consent !== null && (
-        <AiConsent
-          photo={consent.kind === 'photo'}
-          endpoint={consent.kind === 'ean' ? OFF_BASE_URL : t('add.visionEndpoint')}
-          visible={true}
-          onCancel={() => setConsent(null)}
-          onSend={() => {
-            const current = consent;
-            setConsent(null);
-            if (current.kind === 'photo') {
-              void sendPhoto(current.base64, current.mimeType);
-            } else {
-              void lookupRemote(current.ean);
-            }
-          }}
-        />
-      )}
+      {consentSheet}
       {toast !== null && (
         <Toast
           visible={true}

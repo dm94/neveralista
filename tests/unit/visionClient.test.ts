@@ -1,3 +1,4 @@
+import {getActiveLanguage, setActiveLanguage} from '../../src/i18n';
 import type {AppSettings} from '../../src/domain/types';
 import {DEFAULT_APP_SETTINGS} from '../../src/domain/types';
 import {
@@ -210,17 +211,24 @@ describe('recognizeProduct', () => {
       }),
     ).rejects.toThrow(/no identificó el nombre/);
   });
-  it('HTTP 401 → excepción con el status (y sin la API key en el mensaje)', async () => {
+  it.each([
+    ['es', 'El servicio de visión respondió con error HTTP 401.'],
+    ['en', 'The vision service responded with HTTP error 401.'],
+  ] as const)('HTTP 401 en %s sin revelar la API key', async (language, message) => {
     const fetchImpl = fakeFetch(() => ({
       ok: false,
       status: 401,
       text: 'unauthorized',
     }));
-    await expect(
-      recognizeProduct('BASE64', SETTINGS, {
-        fetchImpl,
-      }),
-    ).rejects.toThrow(/401/);
+    const previous = getActiveLanguage();
+    try {
+      setActiveLanguage(language);
+      await expect(recognizeProduct('BASE64', SETTINGS, {fetchImpl})).rejects.toThrow(
+        new Error(message),
+      );
+    } finally {
+      setActiveLanguage(previous);
+    }
   });
   it('error de red → excepción clara (no colgado)', async () => {
     const fetchImpl = fakeFetch((): Promise<never> => Promise.reject(new Error('ECONNRESET')));

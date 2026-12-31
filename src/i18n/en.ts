@@ -214,6 +214,7 @@ export const en = {
   'vision.err.invalidProductJson': 'The model did not return a valid product JSON.',
   'vision.err.notObject': 'The model did not return a product JSON object.',
   'vision.err.noName': 'The model did not identify the product name.',
+  'vision.err.http': 'The vision service responded with HTTP error {status}.',
   'backup.empty': 'The backup is empty.',
   'backup.invalidJson': 'The backup is not valid JSON.',
   'backup.badFormat': 'The backup does not have the expected format.',
