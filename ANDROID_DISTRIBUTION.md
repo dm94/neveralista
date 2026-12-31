@@ -1,6 +1,6 @@
 # NeveraLista Android distribution
 
-Package `com.neveralista` · version 1.0.1 · code 2
+Package `com.neveralista` · version 1.2.0 · code 3
 
 ## First release
 
@@ -35,9 +35,9 @@ Consulta qué alimentos conviene gastar primero y elige la hora del aviso diario
 
 ## 1.2 pre-submission review
 
-The [Play listing](docs/play/listing.md) and [Uptodown listing](docs/play/uptodown.md) are drafts. Keep the published 1.0.1 downloads and screenshots until the new binaries are released.
+The [Play listing](docs/play/listing.md) and [Uptodown listing](docs/play/uptodown.md) are drafts. The 1.2 screenshots are in docs/play/screenshots/1.2/.
 
 - Compare the installed app signing certificate with the SHA-256 above before testing upgrades. To support updates between stores, enroll the existing app signing key in [Play App Signing](https://developer.android.com/studio/publish/app-signing). The upload certificate alone cannot establish compatibility. Verify the Play-delivered APK, not only the uploaded AAB.
-- Increment the version code above 2 and align the version name and tag before release. Verify the production signatures, 16 KB alignment and checksums from the release workflow. A local test certificate cannot update public installs.
+- Use version code 3 and tag `v1.2.0` for this build. Verify the production signatures, 16 KB alignment and checksums from the release workflow. A local test certificate cannot update public installs.
 - Review [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) against the release build. Manual inventory, shopping, templates and reminders are local. Optional requests transmit a barcode to Open Food Facts or a selected photo and authentication to a user-configured provider. Check provider retention and IP handling before claiming ephemeral processing. Users choose recipients for plain JSON backups and shopping lists. The app excludes settings and API keys from backups.
 - Confirm the [target audience](https://support.google.com/googleplay/android-developer/answer/9285070) with the publisher. The listing addresses people managing household groceries. It does not market to children. Complete the [content rating questionnaire](https://support.google.com/googleplay/android-developer/answer/9859655) for the actual build, including optional network features and external sharing. Record the assigned ratings in each console before submission.

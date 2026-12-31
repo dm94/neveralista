@@ -1,6 +1,6 @@
 # NeveraLista 1.2 · Uptodown
 
-Draft for Android · com.neveralista · pending release build and signing
+Draft for Android · com.neveralista · version 1.2.0 · version code 3
 
 | Field     | Proposed value                                                                  |
 | --------- | ------------------------------------------------------------------------------- |
