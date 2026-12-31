@@ -1,6 +1,6 @@
 # NeveraLista Android distribution
 
-Package `com.neveralista` · version 1.2.0 · code 3
+Package `com.neveralista` · version 1.3.0 · code 4
 
 ## First release
 
@@ -33,11 +33,11 @@ See which groceries to use first and choose when to receive a daily reminder. Ad
 
 Consulta qué alimentos conviene gastar primero y elige la hora del aviso diario. Añade productos a mano, escanea un código de barras o conecta tu propio proveedor de IA para leer etiquetas. Revisa las sugerencias antes de guardarlas. Lleva la lista de la compra en el móvil y exporta una copia al cambiar de dispositivo.
 
-## 1.2 pre-submission review
+## 1.3 pre-submission review
 
-The [Play listing](docs/play/listing.md) and [Uptodown listing](docs/play/uptodown.md) are drafts. The 1.2 screenshots are in docs/play/screenshots/1.2/.
+The [Play listing](docs/play/listing.md) and [Uptodown listing](docs/play/uptodown.md) are drafts. The 1.2 screenshots are in docs/play/screenshots/1.2/; no 1.3 screenshots exist yet.
 
 - Compare the installed app signing certificate with the SHA-256 above before testing upgrades. To support updates between stores, enroll the existing app signing key in [Play App Signing](https://developer.android.com/studio/publish/app-signing). The upload certificate alone cannot establish compatibility. Verify the Play-delivered APK, not only the uploaded AAB.
-- Use version code 3 and tag `v1.2.0` for this build. Verify the production signatures, 16 KB alignment and checksums from the release workflow. A local test certificate cannot update public installs.
+- Use version code 4 and tag `v1.3.0` for this build. Verify the production signatures, 16 KB alignment and checksums from the release workflow. A local test certificate cannot update public installs.
 - Review [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) against the release build. Manual inventory, shopping, templates and reminders are local. Optional requests transmit a barcode to Open Food Facts or a selected photo and authentication to a user-configured provider. Check provider retention and IP handling before claiming ephemeral processing. Users choose recipients for plain JSON backups and shopping lists. The app excludes settings and API keys from backups.
 - Confirm the [target audience](https://support.google.com/googleplay/android-developer/answer/9285070) with the publisher. The listing addresses people managing household groceries. It does not market to children. Complete the [content rating questionnaire](https://support.google.com/googleplay/android-developer/answer/9859655) for the actual build, including optional network features and external sharing. Record the assigned ratings in each console before submission.

@@ -1,6 +1,6 @@
-# NeveraLista 1.2 · Google Play
+# NeveraLista 1.3 · Google Play
 
-Draft for Android · com.neveralista · version 1.2.0 · version code 3
+Draft for Android · com.neveralista · version 1.3.0 · version code 4
 
 | Field     | Proposed value                                                                  |
 | --------- | ------------------------------------------------------------------------------- |
