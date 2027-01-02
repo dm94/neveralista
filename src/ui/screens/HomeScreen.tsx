@@ -94,7 +94,7 @@ export function HomeScreen(props: Props): React.JSX.Element {
           flexBasis: 'auto' as const,
         }
       : null;
-  const [tab, setTab] = useState<HomeTab>('home');
+  const [tab, selectTab] = useState<HomeTab>('home');
   const [introVisible, setIntroVisible] = useState(false);
   const [filterRequest, setFilterRequest] = useState<InventoryFilterRequest | null>(null);
   useEffect(() => {
@@ -114,12 +114,18 @@ export function HomeScreen(props: Props): React.JSX.Element {
     setIntroVisible(false);
     void saveOnboardingDone(true).catch(() => undefined);
   }, []);
+  const setTab = (next: HomeTab) => {
+    if (next !== 'inventory') {
+      setFilterRequest(null);
+    }
+    selectTab(next);
+  };
   const openInventory = useCallback((filter: InventoryFilter) => {
     setFilterRequest({
       filter,
       nonce: Date.now(),
     });
-    setTab('inventory');
+    selectTab('inventory');
   }, []);
   const addInteraction = useInteraction();
   const settingsInteraction = useInteraction();

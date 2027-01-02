@@ -28,9 +28,9 @@ export function dashboardSummary(rows: readonly InventoryRow[]): DashboardSummar
 }
 
 export function nextToConsume(rows: readonly InventoryRow[], limit = 3): readonly InventoryRow[] {
-  const dated = rows.filter(row => row.expiryStatus !== 'none');
-  const undated = rows.filter(row => row.expiryStatus === 'none');
-  return [...dated, ...undated].slice(0, Math.max(0, limit));
+  return rows
+    .filter(row => row.expiryStatus === 'soon' || row.expiryStatus === 'ok')
+    .slice(0, Math.max(0, limit));
 }
 
 export function buildDashboard(

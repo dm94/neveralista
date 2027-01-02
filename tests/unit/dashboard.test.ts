@@ -54,16 +54,30 @@ describe('dashboard logic', () => {
       none: 1,
     });
   });
-  it('offers the most urgent dated products first and undated ones last', () => {
+  it('only suggests dated products that have not expired, in urgency order', () => {
     const rows = buildInventoryRows(products, settings, NOW);
-    expect(nextToConsume(rows).map(row => row.product.id)).toEqual(['Bread', 'Apple', 'Yogurt']);
-    expect(nextToConsume(rows, 4).map(row => row.product.id)).toEqual([
-      'Bread',
-      'Apple',
-      'Yogurt',
-      'Salt',
-    ]);
+    expect(nextToConsume(rows).map(row => row.product.id)).toEqual(['Apple', 'Yogurt']);
+    expect(nextToConsume(rows, 1).map(row => row.product.id)).toEqual(['Apple']);
+    expect(
+      nextToConsume(
+        rows.filter(row => row.expiryStatus === 'expired' || row.expiryStatus === 'none'),
+      ),
+    ).toEqual([]);
     expect(nextToConsume(rows, 0)).toEqual([]);
+  });
+  it('retains today and distinguishes best before dates without suggesting past dates', () => {
+    const {next, summary} = buildDashboard(
+      [
+        product('Past', -1, {bestBefore: true}),
+        product('Today', 0, {bestBefore: true}),
+        product('Tomorrow', 1),
+      ],
+      settings,
+      NOW,
+    );
+    expect(summary.expired).toBe(1);
+    expect(next.map(row => row.product.id)).toEqual(['Today', 'Tomorrow']);
+    expect(next[0]?.expiryText).toBe('Consumo preferente hoy');
   });
   it('keeps quantity, location and expiry text for the quick list', () => {
     const {next} = buildDashboard(

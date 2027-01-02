@@ -1,3 +1,7 @@
+import {consumeFromStock} from './consumeFromStock';
+import {restoreProduct} from './inventory.logic';
+import {ConsumptionSheet} from './ConsumptionSheet';
+import {Toast} from '../components/Toast';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Animated, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
@@ -102,9 +106,45 @@ export function DashboardScreen({
       // Keep the last successful shopping count when the read fails.
     }
   }, []);
+  const [pending, setPending] = useState<Product | null>(null);
+  const [undo, setUndo] = useState<Product | null>(null);
+  const [failed, setFailed] = useState(false);
+  const changing = React.useRef(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!undo) {
+      return;
+    }
+    const timer = setTimeout(() => setUndo(null), 8000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  const change = async (product: Product, action: 'consume' | 'restore', value?: number) => {
+    if (changing.current) {
+      return;
+    }
+    changing.current = true;
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (action === 'restore') {
+        await restoreProduct(product, repositories);
+      } else {
+        await consumeFromStock(product, products, t, value);
+      }
+      setUndo(action === 'consume' && navigation.isFocused() ? product : null);
+      hapticLight();
+      await refresh();
+    } catch {
+      setFailed(true);
+    } finally {
+      changing.current = false;
+      setBusy(false);
+    }
+  };
   useFocusEffect(
     useCallback(() => {
       void refresh();
+      return () => setUndo(null);
     }, [refresh]),
   );
   useEffect(() => {
@@ -220,6 +260,14 @@ export function DashboardScreen({
             />
           ))}
         </View>
+        {summary.none > 0 && (
+          <Button
+            variant="tonal"
+            label={t('dashboard.undated', {count: summary.none})}
+            onPress={() => onOpenInventory('none')}
+            testID="dashboard-undated"
+          />
+        )}
         <Card style={styles.card} testID="dashboard-shopping-card">
           <View style={styles.cardHeader}>
             <BagIcon size={20} color={theme.colors.primary} />
@@ -286,38 +334,58 @@ export function DashboardScreen({
                   }
                   meta.push(row.expiryText);
                   return (
-                    <Pressable
+                    <View
                       key={row.product.id}
-                      onPress={() => openRow(row)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('dashboard.nextA11y', {
-                        name: row.product.name,
-                        expiry: row.expiryText,
-                      })}
-                      testID={`dashboard-next-${row.product.id}`}
                       style={[styles.nextRow, index < next.length - 1 && styles.nextRowBorder]}>
-                      <View
-                        style={[
-                          styles.nextDot,
-                          {
-                            backgroundColor: dotColor,
-                          },
-                        ]}
+                      <Pressable
+                        disabled={busy}
+                        onPress={() => openRow(row)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('dashboard.nextA11y', {
+                          name: row.product.name,
+                          expiry: row.expiryText,
+                        })}
+                        testID={`dashboard-next-${row.product.id}`}
+                        style={styles.editRow}>
+                        <View
+                          style={[
+                            styles.nextDot,
+                            {
+                              backgroundColor: dotColor,
+                            },
+                          ]}
+                        />
+                        <View style={styles.nextInfo}>
+                          <Text style={styles.nextName} numberOfLines={1}>
+                            {row.product.name}
+                          </Text>
+                          <Text style={styles.nextMeta} numberOfLines={2}>
+                            {meta.join(' · ')}
+                          </Text>
+                        </View>
+                        {row.expiryStatus === 'ok' ? (
+                          <CheckIcon size={18} color={theme.colors.primary} />
+                        ) : row.expiryStatus === 'expired' || row.expiryStatus === 'soon' ? (
+                          <AlertIcon size={18} color={dotColor} />
+                        ) : null}
+                      </Pressable>
+                      <Button
+                        size="sm"
+                        variant="tonal"
+                        disabled={busy}
+                        label={t('inventory.consume')}
+                        accessibilityLabel={t('inventory.consumeA11y', {name: row.product.name})}
+                        testID={`dashboard-consume-${row.product.id}`}
+                        onPress={() => {
+                          const {product} = row;
+                          if (product.unit === 'unit' || product.unit === 'pack') {
+                            void change(product, 'consume');
+                          } else {
+                            setPending(product);
+                          }
+                        }}
                       />
-                      <View style={styles.nextInfo}>
-                        <Text style={styles.nextName} numberOfLines={1}>
-                          {row.product.name}
-                        </Text>
-                        <Text style={styles.nextMeta} numberOfLines={2}>
-                          {meta.join(' · ')}
-                        </Text>
-                      </View>
-                      {row.expiryStatus === 'ok' ? (
-                        <CheckIcon size={18} color={theme.colors.primary} />
-                      ) : row.expiryStatus === 'expired' || row.expiryStatus === 'soon' ? (
-                        <AlertIcon size={18} color={dotColor} />
-                      ) : null}
-                    </Pressable>
+                    </View>
                   );
                 })}
               </Animated.View>
@@ -325,6 +393,33 @@ export function DashboardScreen({
           </View>
         )}
       </ScrollView>
+      {undo && (
+        <Button
+          testID="dashboard-undo"
+          disabled={busy}
+          label={t('inventory.undo', {name: undo.name})}
+          onPress={() => {
+            void change(undo, 'restore');
+          }}
+        />
+      )}
+      {pending && (
+        <ConsumptionSheet
+          product={pending}
+          onClose={() => setPending(null)}
+          onConfirm={value => {
+            void change(pending, 'consume', value);
+          }}
+        />
+      )}
+      {failed && (
+        <Toast
+          visible
+          variant="error"
+          message={t('inventory.changeFailed')}
+          onDismiss={() => setFailed(false)}
+        />
+      )}
     </View>
   );
 }
@@ -394,6 +489,14 @@ const makeStyles = (theme: Theme) =>
     },
     onboardingActions: {
       gap: theme.spacing[2],
+    },
+    editRow: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing[2],
+      minHeight: 48,
     },
     nextRow: {
       flexDirection: 'row',

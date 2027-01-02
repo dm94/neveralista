@@ -1,4 +1,5 @@
-import {formatQuantity} from '../i18n/units';
+import {consumeFromStock} from './consumeFromStock';
+import {ConsumptionSheet} from './ConsumptionSheet';
 import {reminders, scheduleReminders} from '../../services/reminders';
 import {displayDate} from './addProduct.logic';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -32,8 +33,6 @@ import {
 import {
   buildInventoryRows,
   consumeProduct,
-  parseConsumption,
-  remainingQuantity,
   restoreProduct,
   countInventoryStatuses,
   filterInventoryRows,
@@ -154,7 +153,6 @@ export function InventoryScreen({
   const [busyIds, setBusyIds] = useState<readonly string[]>([]);
   const [buyingIds, setBuyingIds] = useState<readonly string[]>([]);
   const [pending, setPending] = useState<Product | null>(null);
-  const [amount, setAmount] = useState('');
   const [undo, setUndo] = useState<Product | null>(null);
   const [failed, setFailed] = useState(false);
   const changing = React.useRef(false);
@@ -312,14 +310,7 @@ export function InventoryScreen({
       setUndo(null);
       try {
         if (action === 'consume') {
-          if ((value ?? 1) >= product.quantity.value) {
-            try {
-              await saveCatalog(await readCatalog(products));
-            } catch {
-              console.warn(t('stock.catalogError'));
-            }
-          }
-          await consumeProduct(product, repositories, value);
+          await consumeFromStock(product, products, t, value);
         } else if (action === 'remove') {
           await removeProduct(product, repositories);
         } else {
@@ -348,7 +339,6 @@ export function InventoryScreen({
       if (product.unit === 'unit' || product.unit === 'pack') {
         void change(product, 'consume');
       } else {
-        setAmount('');
         setPending(product);
       }
     },
@@ -761,10 +751,6 @@ export function InventoryScreen({
       toggleSelect,
     ],
   );
-  const total = pending?.quantity.value ?? 0;
-  const left = remainingQuantity(total, parseConsumption(amount));
-  const presets =
-    pending?.unit === 'kg' || pending?.unit === 'l' ? [0.1, 0.25, 0.5] : [50, 100, 250];
   const listHeader = (
     <View style={styles.listHeader}>
       <TextInput
@@ -1013,50 +999,13 @@ export function InventoryScreen({
         />
       )}
       {pending && (
-        <BottomSheet title={pending.name} visible onClose={() => setPending(null)}>
-          <View style={styles.confirm}>
-            <Text style={styles.confirmText}>
-              {t('inventory.available', {value: formatQuantity(total, pending.unit, t)})}
-            </Text>
-            <View style={styles.choices}>
-              {[...presets.filter(n => n < total), total].map(n => (
-                <Chip
-                  key={n}
-                  label={
-                    n === total ? t('inventory.allAmount') : formatQuantity(n, pending.unit, t)
-                  }
-                  variant={parseConsumption(amount) === n ? 'selected' : 'default'}
-                  onPress={() => setAmount(String(n))}
-                />
-              ))}
-            </View>
-            <TextInput
-              type="numeric"
-              label={t('inventory.amount', {unit: pending.unit})}
-              value={amount}
-              onChangeText={setAmount}
-              testID="inventory-amount"
-            />
-            <Text accessibilityLiveRegion="polite" style={styles.confirmText}>
-              {left === null
-                ? amount
-                  ? t('inventory.invalidAmount')
-                  : ''
-                : t('inventory.left', {value: formatQuantity(left, pending.unit, t)})}
-            </Text>
-            <Button
-              label={t('inventory.consume')}
-              disabled={left === null}
-              testID="inventory-confirm-consume"
-              onPress={() => {
-                if (left !== null) {
-                  setPending(null);
-                  void change(pending, 'consume', parseConsumption(amount));
-                }
-              }}
-            />
-          </View>
-        </BottomSheet>
+        <ConsumptionSheet
+          product={pending}
+          onClose={() => setPending(null)}
+          onConfirm={value => {
+            void change(pending, 'consume', value);
+          }}
+        />
       )}
       <BottomSheet
         title={t('inventory.removeTitle')}
@@ -1234,7 +1183,6 @@ const makeStyles = (theme: Theme) =>
     actionFlex: {
       flex: 1,
     },
-    choices: {flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2]},
     confirm: {
       paddingHorizontal: theme.spacing[5],
       gap: theme.spacing[4],
